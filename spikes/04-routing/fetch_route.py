@@ -10,7 +10,7 @@ Services and their terms (checked 2026-12-05):
 - Photon (photon.komoot.io): "please be fair - extensive usage will be throttled".
   One query per endpoint, results cached in out/geocode.json.
 - BRouter public server (brouter.de): no published quota; one request per profile.
-- OpenRouteService (HeiGIT) only when ors.apiKey is set in ../../secrets.properties.
+- OpenRouteService (HeiGIT, api.heigit.org) only when ors.apiKey is set in ../../secrets.properties.
   The key is never printed or written to disk.
 """
 import argparse
@@ -117,7 +117,9 @@ def ors(start, end, profile, key):
         "elevation": True,
         "extra_info": ["surface", "waytype", "steepness"],
     }).encode()
-    url = f"https://api.openrouteservice.org/v2/directions/{profile}/geojson"
+    # api.openrouteservice.org was shut down in November 2026 (HTTP 410), replaced by api.heigit.org:
+    # https://ask.openrouteservice.org/t/deprecating-api-openrouteservice-org-in-favour-of-api-heigit-org/7912
+    url = f"https://api.heigit.org/openrouteservice/v2/directions/{profile}/geojson"
     return http(url, data=body, headers={"Authorization": key, "Content-Type": "application/json"})
 
 

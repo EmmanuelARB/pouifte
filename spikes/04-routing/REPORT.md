@@ -1,7 +1,7 @@
 # Spike 04 — Routing Paris → Berlin
 
-**Verdict: GO with BRouter public, `fastbike` profile, split into legs of about 100 km.**
-OpenRouteService comparison is pending (API key not yet created).
+**Verdict: GO. Primary router: OpenRouteService `cycling-road` (one request, 0 km unpaved).
+Fallback: BRouter public `fastbike`, split into legs of about 100 km.**
 
 Date: 2026-12-05. Scripts: `fetch_route.py` (geocoding + routing, written by the supervisor),
 `analyze_route.py` (analysis, written by a worker, rules corrected by the supervisor, 12 tests).
@@ -14,7 +14,7 @@ Raw routes and reports stay in `out/` (gitignored, about 2 MB per route).
 | Photon `photon.komoot.io` | "please be fair - extensive usage will be throttled"; no availability guarantee | OK: a handful of queries per trip, cached |
 | Nominatim (OSMF) | **max 1 request/s**, identifying User-Agent, visible attribution, cache results; periodic app requests discouraged ([policy](https://operations.osmfoundation.org/policies/nominatim/)) | OK as a fallback with the same discipline |
 | BRouter `brouter.de` | no published quota; **each request is killed after ~2–5 s of CPU** ("thread-priority-watchdog") | OK if the route is split into legs |
-| OpenRouteService (HeiGIT) | free key required, sign-up now on `account.heigit.org` | quotas to read from the dashboard |
+| OpenRouteService (HeiGIT) | free key (sign-up on `account.heigit.org`); **2 000 directions requests per day** (`X-Ratelimit-Limit` header). **`api.openrouteservice.org` is shut down (HTTP 410) since November 2026: use `api.heigit.org/openrouteservice/v2/...`** ([migration notice](https://ask.openrouteservice.org/t/deprecating-api-openrouteservice-org-in-favour-of-api-heigit-org/7912)) | OK: one request per trip |
 
 ## Measured on BRouter public
 
@@ -37,7 +37,22 @@ Elevation: the route stays between 30 and 630 m. 85–90 % of the distance is be
 Total ascent from the 50 m-resampled profile is ~10.9 km against BRouter's filtered 8.0 km: SRTM
 noise, irrelevant for resistance control, which uses the 200 m-window grade.
 
-## Why `fastbike` fits a virtual trip
+## OpenRouteService (api.heigit.org), same endpoints
+
+`summarize_ors.py` gives the same metrics, using ORS's coded extras for surface and way type
+(code tables from the official ORS docs).
+
+| Profile | Requests | Time | Length | Unpaved | Steep (> 12 % over 200 m) | Way types |
+|---|---|---|---|---|---|---|
+| **`cycling-road`** | **1** | **0.5 s** | **1 087 km** | **0 km** | 1 section, 15.1 % | 1 001 km "road" (secondary/tertiary), 38 km main roads, 17 km tracks |
+| `cycling-regular` | 1 | 0.6 s | 1 169 km | 85 km (28 stretches > 1 km) | none | 255 km paths, 208 km cycleways, 136 km tracks |
+
+The whole of Paris → Berlin is one request: no leg splitting needed. `cycling-road` is the best of
+the four routes on every criterion that matters for a virtual trip: shortest, fully paved, mostly
+secondary roads. Its only non-road bits are ~150 m of footway and steps at the Paris start point.
+The elevation range is 26–421 m, a different corridor from BRouter's 30–628 m.
+
+## Why road profiles fit a virtual trip
 
 On a home trainer traffic does not matter, but the route must be paved, plausibly ridden on a
 road bike, and well covered by street imagery. Main roads have the best Street View and Mapillary
@@ -55,19 +70,18 @@ coverage. `trekking` optimises for quiet roads and bike paths, which is the oppo
 
 ## Consequences for the app
 
-1. Route = **list of legs computed once, then frozen**. Each leg is one BRouter request. The
-   waypoints the user adds become leg boundaries, which matches the "fix with a waypoint, never a
-   full recompute" rule.
+1. Route = **list of legs computed once, then frozen**. With ORS one leg per user waypoint is
+   enough. With the BRouter fallback, legs are additionally split near 100 km. Waypoints become
+   leg boundaries, which matches the "fix with a waypoint, never a full recompute" rule.
 2. Show the problem stretches (unpaved > 1 km, steps, not cyclable) on the map before the trip
    starts, each one with a "add a waypoint here" action.
 3. Store the 50 m-resampled elevation and the 200 m grade with the frozen polyline (the physics
    and the resistance use it). 1 137 km at 50 m is ~23 000 points, which is small.
-4. Fallback if brouter.de becomes unavailable: self-hosted BRouter (Java, segment files per
-   5° × 5° tile) or ORS. To be decided only if needed.
+4. If both public services become unavailable: self-hosted BRouter (Java, segment files per
+   5° × 5° tile). To be decided only if needed.
 
 ## Still to do
 
-- OpenRouteService: run `fetch_route.py` again once `ors.apiKey` is in `secrets.properties`, and
-  compare length, surfaces and response time. Quotas to read from the HeiGIT dashboard.
+- Check the ORS maximum route length (1 087 km passed; trips like Paris → Rome would need it).
 - Elevation quality is checked statistically only. A visual check of the profile will come with
   the map spike.

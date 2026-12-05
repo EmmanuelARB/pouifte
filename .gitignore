@@ -13,3 +13,4 @@ captures/
 # Raw BLE logs: they include nearby devices names and MAC addresses
 spikes/*/logs/
 spikes/04-routing/out/
+__pycache__/

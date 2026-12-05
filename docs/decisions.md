@@ -4,6 +4,10 @@ Decisions taken after the initial specification, with their reason. Newest first
 
 ## 2026-12-05
 
+- **Router: OpenRouteService `cycling-road`** via `api.heigit.org/openrouteservice/v2/directions`
+  (the old `api.openrouteservice.org` is shut down). BRouter public `fastbike`, split in ~100 km
+  legs, is the fallback. See `spikes/04-routing/REPORT.md`.
+
 - **No Google Cloud account yet.** Spike 3 (street images) will start with Mapillary. Street View is
   only tested if an account is created later.
 - **Grade difficulty factor**: a setting that scales the grade sent to the trainer, **100 % by
