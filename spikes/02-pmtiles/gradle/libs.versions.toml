@@ -1,0 +1,16 @@
+# Versions aligned on ~/projets/debunkax and spike 01.
+[versions]
+agp = "8.13.0"
+kotlin = "2.4.20"
+activity = "1.13.0"
+# Latest stable on Maven Central (2026-12-05); PMTiles via pmtiles://file:// supported since 11.x.
+maplibre = "13.8.0"
+
+[libraries]
+activity = { group = "androidx.activity", name = "activity-ktx", version.ref = "activity" }
+maplibre-android = { group = "org.maplibre.gl", name = "android-sdk", version.ref = "maplibre" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

@@ -1,0 +1,53 @@
+{
+  "version": 8,
+  "name": "pouifte-spike",
+  "glyphs": "asset://fonts/{fontstack}/{range}.pbf",
+  "sources": {
+    "protomaps": {
+      "type": "vector",
+      "url": "pmtiles://file://__PMTILES_PATH__",
+      "attribution": "© OpenStreetMap contributors, Protomaps"
+    }
+  },
+  "layers": [
+    { "id": "background", "type": "background", "paint": { "background-color": "#e8e4da" } },
+    { "id": "earth", "type": "fill", "source": "protomaps", "source-layer": "earth",
+      "paint": { "fill-color": "#f2efe6" } },
+    { "id": "landcover", "type": "fill", "source": "protomaps", "source-layer": "landcover",
+      "paint": { "fill-color": ["match", ["get", "kind"], ["forest"], "#cfe0c0", ["grassland", "farmland"], "#e6ecd2", "#ece8dc"],
+                 "fill-opacity": 0.7 } },
+    { "id": "landuse-green", "type": "fill", "source": "protomaps", "source-layer": "landuse",
+      "filter": ["in", ["get", "kind"], ["literal", ["park", "forest", "wood", "nature_reserve", "grass", "meadow", "farmland", "orchard", "vineyard"]]],
+      "paint": { "fill-color": ["match", ["get", "kind"], ["forest", "wood", "nature_reserve"], "#c4dab3", ["farmland", "orchard", "vineyard"], "#e8edcf", "#d4e6c3"] } },
+    { "id": "landuse-urban", "type": "fill", "source": "protomaps", "source-layer": "landuse",
+      "filter": ["in", ["get", "kind"], ["literal", ["residential", "industrial", "commercial", "retail"]]],
+      "paint": { "fill-color": "#e6e1d8" } },
+    { "id": "water", "type": "fill", "source": "protomaps", "source-layer": "water",
+      "filter": ["==", ["geometry-type"], "Polygon"],
+      "paint": { "fill-color": "#a9cbe6" } },
+    { "id": "waterways", "type": "line", "source": "protomaps", "source-layer": "water",
+      "filter": ["==", ["geometry-type"], "LineString"],
+      "paint": { "line-color": "#a9cbe6", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.5, 15, 3] } },
+    { "id": "buildings", "type": "fill", "source": "protomaps", "source-layer": "buildings", "minzoom": 13,
+      "paint": { "fill-color": "#d9d2c5" } },
+    { "id": "roads-minor", "type": "line", "source": "protomaps", "source-layer": "roads",
+      "filter": ["in", ["get", "kind"], ["literal", ["minor_road", "path", "other"]]],
+      "paint": { "line-color": "#ffffff", "line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 11, 0.4, 15, 4] } },
+    { "id": "roads-medium", "type": "line", "source": "protomaps", "source-layer": "roads",
+      "filter": ["==", ["get", "kind"], "medium_road"],
+      "paint": { "line-color": "#ffffff", "line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 8, 0.6, 15, 7] } },
+    { "id": "roads-major", "type": "line", "source": "protomaps", "source-layer": "roads",
+      "filter": ["in", ["get", "kind"], ["literal", ["major_road", "highway"]]],
+      "paint": { "line-color": "#f7d58b", "line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 5, 0.6, 15, 9] } },
+    { "id": "boundaries", "type": "line", "source": "protomaps", "source-layer": "boundaries",
+      "paint": { "line-color": "#9e8fb0", "line-dasharray": [3, 2], "line-width": 1 } },
+    { "id": "place-labels", "type": "symbol", "source": "protomaps", "source-layer": "places",
+      "filter": ["in", ["get", "kind"], ["literal", ["locality", "region", "country"]]],
+      "layout": {
+        "text-field": ["get", "name"],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 6, 11, 14, 16]
+      },
+      "paint": { "text-color": "#333333", "text-halo-color": "#ffffff", "text-halo-width": 1.5 } }
+  ]
+}
