@@ -10,7 +10,7 @@ android {
 
     defaultConfig {
         applicationId = "app.pouifte.spike.ble"
-        minSdk = 31
+        minSdk = 33 // spike only: uses the API 33 GATT write methods (tablet runs Android 16)
         targetSdk = 36
         versionCode = 1
         versionName = "0.1"
