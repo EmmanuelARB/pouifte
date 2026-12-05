@@ -20,6 +20,9 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.pouifte.spike.ble.protocol.ControlPointResponse
+import app.pouifte.spike.ble.protocol.Fec
+import app.pouifte.spike.ble.protocol.FecPage
+import app.pouifte.spike.ble.protocol.parseFecPage
 import app.pouifte.spike.ble.protocol.FtmsControlPoint
 import app.pouifte.spike.ble.protocol.cadenceRpm
 import app.pouifte.spike.ble.protocol.parseControlPointResponse
@@ -45,7 +48,9 @@ private val CCCD = sig(0x2902)
 
 /** Proprietary trainer-control channels, only logged to identify the protocol in use. */
 private val WAHOO_TRAINER = UUID.fromString("a026e005-0a7d-4ab3-97fa-f1500f9feb8b")
+private val FEC_SERVICE = UUID.fromString("6e40fec1-b5a3-f393-e0a9-e50e24dcca9e")
 private val FEC_OVER_BLE_RX = UUID.fromString("6e40fec2-b5a3-f393-e0a9-e50e24dcca9e")
+private val FEC_OVER_BLE_TX = UUID.fromString("6e40fec3-b5a3-f393-e0a9-e50e24dcca9e")
 
 /** Human-readable names for the UUIDs we expect to meet; anything else is shown raw. */
 private val KNOWN = mapOf(
@@ -67,9 +72,9 @@ private val KNOWN = mapOf(
     FTMS_CONTROL_POINT to "FTMS Control Point",
     FTMS_STATUS to "FTMS Status",
     WAHOO_TRAINER to "Wahoo trainer extension (?)",
-    UUID.fromString("6e40fec1-b5a3-f393-e0a9-e50e24dcca9e") to "FE-C over BLE service (?)",
-    FEC_OVER_BLE_RX to "FE-C over BLE notify (?)",
-    UUID.fromString("6e40fec3-b5a3-f393-e0a9-e50e24dcca9e") to "FE-C over BLE write (?)",
+    FEC_SERVICE to "FE-C over BLE",
+    FEC_OVER_BLE_RX to "FE-C rx",
+    FEC_OVER_BLE_TX to "FE-C tx",
 )
 
 private fun ByteArray.hex() = joinToString(" ") { "%02X".format(it) }
@@ -115,6 +120,11 @@ class BleSession(private val context: Context) {
         private set
     var lastControlResponse by mutableStateOf("-")
         private set
+    var trainerState by mutableStateOf("-")
+        private set
+
+    /** ANT channel byte of the FE-C commands we send: 0x05 in Tacx-oriented code, 0x00 in the trainer's own frames. */
+    var fecChannel by mutableStateOf(Fec.DEFAULT_CHANNEL)
     val logTail = mutableStateListOf<String>()
 
     val logPath: String get() = logFile.absolutePath
@@ -246,8 +256,27 @@ class BleSession(private val context: Context) {
         }
     }
 
-    /** Requests control once, then sets the simulated grade (wind 0, default Crr/Cw). */
+    private fun writeFec(label: String, page: ByteArray) {
+        val g = gatt ?: return
+        val c = g.getService(FEC_SERVICE)?.getCharacteristic(FEC_OVER_BLE_TX) ?: return
+        val bytes = Fec.encode(page, channel = fecChannel)
+        enqueue("write FE-C $label [${bytes.hex()}]") {
+            g.writeCharacteristic(c, bytes, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) ==
+                BluetoothStatusCodes.SUCCESS
+        }
+    }
+
+    /**
+     * Sets the simulated grade. The Noza S has no FTMS, only FE-C over BLE: page 51 (track
+     * resistance), then a page 70 request for page 71 (command status) to learn whether the
+     * trainer accepted it, instead of relying on the rider's feeling alone.
+     */
     fun setGrade(percent: Double) {
+        if (gatt?.getService(FEC_SERVICE) != null && gatt?.getService(FTMS_SERVICE) == null) {
+            writeFec("grade $percent %", Fec.trackResistance(percent))
+            main.postDelayed({ writeFec("request page 71", Fec.requestDataPage(0x47)) }, 500)
+            return
+        }
         if (!hasControl) {
             writeControlPoint("requestControl", FtmsControlPoint.requestControl())
             writeControlPoint("startOrResume", FtmsControlPoint.startOrResume())
@@ -309,7 +338,7 @@ class BleSession(private val context: Context) {
 
             CYCLING_POWER_MEASUREMENT -> parseCyclingPowerMeasurement(v)?.let { m ->
                 // FTMS power wins when both are present: same trainer, one source of truth.
-                if (powerSource != "FTMS Indoor Bike Data") {
+                if (powerSource == "-" || powerSource == "Cycling Power") {
                     power = m.power
                     powerSource = "Cycling Power"
                 }
@@ -327,6 +356,27 @@ class BleSession(private val context: Context) {
             }
 
             FTMS_STATUS -> log("STATUS ${parseFitnessMachineStatus(v)}")
+
+            FEC_OVER_BLE_RX -> onFec(v)
+        }
+    }
+
+    private fun onFec(v: ByteArray) {
+        val frame = Fec.decode(v) ?: run { log("FE-C BAD FRAME"); return }
+        when (val p = parseFecPage(frame.page)) {
+            is FecPage.SpecificTrainerData -> {
+                p.powerW?.let { power = it; powerSource = "FE-C page 25" }
+                p.cadenceRpm?.let { cadence = it.toDouble() }
+                trainerState = "FE state ${p.feState}, trainer status bits 0b${p.trainerStatus.toString(2)}"
+            }
+            is FecPage.GeneralFeData -> p.speedMps?.let { speedKmh = it * 3.6 }
+            is FecPage.CommandStatus -> {
+                lastControlResponse = "FE-C page 71: last cmd 0x%02X seq %d status %d data [%s]"
+                    .format(p.lastCommand, p.sequence, p.status, p.data.hex())
+                log("CMD STATUS $lastControlResponse")
+            }
+            is FecPage.TrackResistance -> log("TRACK RESISTANCE echo ${p.gradePercent} % crr ${p.crr}")
+            is FecPage.Other, null -> Unit
         }
     }
 }

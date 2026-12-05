@@ -88,7 +88,12 @@ class MainActivity : ComponentActivity() {
             )
             Text("Power source: ${s.powerSource}")
 
-            Text("Simulated grade (FTMS 0x11):")
+            Text("Trainer: ${s.trainerState}")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("FE-C channel byte: 0x%02X".format(s.fecChannel))
+                OutlinedButton(onClick = { s.fecChannel = if (s.fecChannel == 0x05) 0x00 else 0x05 }) { Text("Toggle 0x05/0x00") }
+            }
+            Text("Simulated grade (FE-C page 51, or FTMS 0x11 if present):")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(-5.0, 0.0, 5.0, 10.0).forEach { g ->
                     Button(onClick = { s.setGrade(g) }) { Text("${g.toInt()} %") }

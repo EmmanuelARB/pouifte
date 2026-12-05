@@ -9,3 +9,6 @@ secrets.properties
 .kotlin/
 captures/
 .pi/
+
+# Raw BLE logs: they include nearby devices names and MAC addresses
+spikes/*/logs/
