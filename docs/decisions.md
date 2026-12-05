@@ -1,0 +1,17 @@
+# Decisions log
+
+Decisions taken after the initial specification, with their reason. Newest first.
+
+## 2026-12-05
+
+- **No Google Cloud account yet.** Spike 3 (street images) will start with Mapillary. Street View is
+  only tested if an account is created later.
+- **Grade difficulty factor**: a setting that scales the grade sent to the trainer, **100 % by
+  default**. The displayed grade and the physics model always use the real grade; only the
+  resistance command is scaled.
+- **Trainer protocol: FE-C over BLE first** (Tacx-style tunnel `6e40fec1`), FTMS as the standard
+  path for other trainers. The Xplova Noza S has no FTMS service but accepts FE-C page 51 grade
+  commands over BLE. **No ANT+ USB dongle.** See `spikes/01-ble-noza/REPORT.md`.
+- **Power source: FE-C page 25**, Cycling Power only as a fallback (the Noza S sends malformed
+  Cycling Power frames whose power field is nevertheless correct).
+- **Cadence may be missing**: the Noza S does not report it; the session screen shows "—".
