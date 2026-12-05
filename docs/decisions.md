@@ -4,6 +4,14 @@ Decisions taken after the initial specification, with their reason. Newest first
 
 ## 2026-12-05
 
+- **Any trip, built in the app.** Paris → Berlin is only the spikes' test case. Geocoding,
+  routing, corridor and offline map extraction all run on the device when a trip is created.
+- **Offline map = in-app extraction** of the trip corridor from the Protomaps daily build, by HTTP
+  range requests (same principle as `pmtiles extract`), stored on the device. Not reading the
+  map live from their server: Protomaps discourages hotlinking and keeps daily builds one week.
+  Spike 2b checks it. Our reading: a one-off extraction per trip is not hotlinking (not a written
+  permission).
+
 - **ORS key exposure accepted**: the key was printed once in an agent session and cannot be
   regenerated. Free key, no billing: the worst case is a used-up daily quota, with BRouter as the
   fallback. If foreign usage shows up, delete it and create another.
