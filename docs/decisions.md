@@ -4,6 +4,10 @@ Decisions taken after the initial specification, with their reason. Newest first
 
 ## 2026-12-05
 
+- **ORS key exposure accepted**: the key was printed once in an agent session and cannot be
+  regenerated. Free key, no billing: the worst case is a used-up daily quota, with BRouter as the
+  fallback. If foreign usage shows up, delete it and create another.
+
 - **Router: OpenRouteService `cycling-road`** via `api.heigit.org/openrouteservice/v2/directions`
   (the old `api.openrouteservice.org` is shut down). BRouter public `fastbike`, split in ~100 km
   legs, is the fallback. See `spikes/04-routing/REPORT.md`.
