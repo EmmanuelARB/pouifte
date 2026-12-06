@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import app.pouifte.data.LowZoomFill
 import app.pouifte.data.TripEntity
 import app.pouifte.data.TripStatus
 import app.pouifte.domain.route.FrozenRoute
@@ -228,8 +229,10 @@ private fun PreviewMap(data: TripPreviewData, modifier: Modifier) {
 
     LaunchedEffect(data) {
         mapView.getMapAsync { m ->
-            val styleJson = context.assets.open("style.json").bufferedReader().readText()
-                .replace("__TILES_URL__", "mbtiles://${data.mapPath}")
+            val styleJson = withOverzoomedBase(
+                context.assets.open("style.json").bufferedReader().readText()
+                    .replace("__TILES_URL__", "mbtiles://${data.mapPath}"),
+            )
             m.setStyle(Style.Builder().fromJson(styleJson)) { style ->
                 val route = data.route
                 val progressM = data.stats.doneKm * 1000
@@ -279,4 +282,44 @@ private fun PreviewMap(data: TripPreviewData, modifier: Modifier) {
             }
         }
     }
+}
+
+
+/**
+ * Outside the corridor the archive only has tiles up to zoom [LowZoomFill.MAX_ZOOM]; MapLibre shows
+ * nothing where a tile is missing. A second source on the same file, capped at that zoom, makes
+ * the coarse tiles stretch instead (overzoom), and the fill/line layers are drawn once more from
+ * it underneath the real ones. The detailed tiles of the corridor still cover it where they exist.
+ */
+private fun withOverzoomedBase(styleJson: String): String {
+    val style = org.json.JSONObject(styleJson)
+    val sources = style.getJSONObject("sources")
+    val base = sources.getJSONObject("protomaps")
+    sources.put(
+        "protomaps-low",
+        org.json.JSONObject(base.toString()).put("maxzoom", app.pouifte.data.LowZoomFill.MAX_ZOOM),
+    )
+    val layers = style.getJSONArray("layers")
+    val out = org.json.JSONArray()
+    val copies = ArrayList<org.json.JSONObject>()
+    for (i in 0 until layers.length()) {
+        val l = layers.getJSONObject(i)
+        if (l.optString("source") == "protomaps" && l.optString("type") in setOf("fill", "line")) {
+            copies.add(
+                org.json.JSONObject(l.toString())
+                    .put("id", l.getString("id") + "-low")
+                    .put("source", "protomaps-low"),
+            )
+        }
+    }
+    var inserted = false
+    for (i in 0 until layers.length()) {
+        val l = layers.getJSONObject(i)
+        if (!inserted && l.optString("source") == "protomaps") {
+            copies.forEach { out.put(it) }
+            inserted = true
+        }
+        out.put(l)
+    }
+    return style.put("layers", out).toString()
 }
