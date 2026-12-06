@@ -14,7 +14,7 @@
       "id": "background",
       "type": "background",
       "paint": {
-        "background-color": "#e8e4da"
+        "background-color": "#e9e5df"
       }
     },
     {
@@ -23,7 +23,7 @@
       "source": "protomaps",
       "source-layer": "earth",
       "paint": {
-        "fill-color": "#f2efe6"
+        "fill-color": "#f3f0ea"
       }
     },
     {
@@ -123,7 +123,7 @@
         ]
       ],
       "paint": {
-        "fill-color": "#e6e1d8"
+        "fill-color": "#e8e3e0"
       }
     },
     {
@@ -139,7 +139,7 @@
         "Polygon"
       ],
       "paint": {
-        "fill-color": "#a9cbe6"
+        "fill-color": "#9fd0e3"
       }
     },
     {
@@ -155,7 +155,7 @@
         "LineString"
       ],
       "paint": {
-        "line-color": "#a9cbe6",
+        "line-color": "#9fd0e3",
         "line-width": [
           "interpolate",
           [
@@ -178,7 +178,7 @@
       "source-layer": "buildings",
       "minzoom": 13,
       "paint": {
-        "fill-color": "#d9d2c5"
+        "fill-color": "#dcd5d8"
       }
     },
     {
@@ -348,7 +348,7 @@
         "text-max-angle": 30
       },
       "paint": {
-        "text-color": "#555555",
+        "text-color": "#4c4160",
         "text-halo-color": "#ffffff",
         "text-halo-width": 1.5
       }
@@ -396,7 +396,7 @@
         ]
       },
       "paint": {
-        "text-color": "#333333",
+        "text-color": "#2a1f3d",
         "text-halo-color": "#ffffff",
         "text-halo-width": 1.5
       }

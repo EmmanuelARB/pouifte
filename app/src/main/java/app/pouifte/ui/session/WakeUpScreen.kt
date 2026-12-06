@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.pouifte.session.SessionUiState
+import app.pouifte.ui.theme.PouifteTheme
 
 /**
  * Shown after "Rouler": the three Bluetooth links are being opened while the rider wakes the
@@ -78,8 +79,8 @@ private fun DeviceRow(name: String, connected: Boolean, detail: String, required
         .any { detail.contains(it, ignoreCase = true) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         when {
-            connected -> Icon(Icons.Default.CheckCircle, null, Modifier.size(32.dp), tint = Color(0xFF2B8A3E))
-            failed -> Icon(Icons.Default.RadioButtonUnchecked, null, Modifier.size(32.dp), tint = Color(0xFFC92A2A))
+            connected -> Icon(Icons.Default.CheckCircle, null, Modifier.size(32.dp), tint = PouifteTheme.colors.success)
+            failed -> Icon(Icons.Default.RadioButtonUnchecked, null, Modifier.size(32.dp), tint = PouifteTheme.colors.danger)
             else -> CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
         }
         Column {

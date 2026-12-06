@@ -24,24 +24,22 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.pouifte.domain.workout.StepKind
+import app.pouifte.ui.theme.PouifteTheme
+import app.pouifte.ui.theme.Zones
 import app.pouifte.domain.workout.Workout
 import app.pouifte.domain.workout.WorkoutRunner
 
 /** Colour of an intensity (fraction of the FTP): easy green, then yellow, orange, red. */
-fun intensityColor(fraction: Double): Color = when {
-    fraction < 0.60 -> Color(0xFF74B816)
-    fraction < 0.80 -> Color(0xFF37B24D)
-    fraction < 0.95 -> Color(0xFFF59F00)
-    fraction < 1.10 -> Color(0xFFF76707)
-    else -> Color(0xFFE03131)
-}
+fun intensityColor(fraction: Double): Color = Zones.power(fraction)
 
 fun mmss(totalS: Int): String = "%d:%02d".format(totalS / 60, totalS % 60)
 
 /** The whole workout as bars (height = intensity, width = time), with a cursor at [elapsedS] when riding. */
 @Composable
 fun WorkoutChart(workout: Workout, modifier: Modifier = Modifier, height: Dp = 56.dp, elapsedS: Double? = null) {
-    Canvas(modifier.fillMaxWidth().height(height).background(Color(0x14000000))) {
+    val plot = PouifteTheme.colors.chartBackground
+    val cursor = MaterialTheme.colorScheme.onSurface
+    Canvas(modifier.fillMaxWidth().height(height).background(plot, MaterialTheme.shapes.extraSmall)) {
         val total = workout.durationS.toFloat()
         val maxFraction = 1.4f
         var x = 0f
@@ -65,7 +63,7 @@ fun WorkoutChart(workout: Workout, modifier: Modifier = Modifier, height: Dp = 5
         }
         if (elapsedS != null) {
             val cx = size.width * (elapsedS / total).toFloat().coerceIn(0f, 1f)
-            drawLine(Color.Black, Offset(cx, 0f), Offset(cx, size.height), strokeWidth = 3f)
+            drawLine(cursor, Offset(cx, 0f), Offset(cx, size.height), strokeWidth = 3f)
         }
     }
 }
@@ -127,9 +125,9 @@ fun WorkoutPanel(
 private fun CadenceLine(range: IntRange, cadenceRpm: Int?) {
     val (hint, color) = when {
         cadenceRpm == null -> "" to MaterialTheme.colorScheme.onSurfaceVariant
-        cadenceRpm < range.first -> "  ↑ accélère" to Color(0xFFF76707)
-        cadenceRpm > range.last -> "  ↓ ralentis" to Color(0xFFF76707)
-        else -> "  ✓" to Color(0xFF2B8A3E)
+        cadenceRpm < range.first -> "  ↑ accélère" to PouifteTheme.colors.cadenceOff
+        cadenceRpm > range.last -> "  ↓ ralentis" to PouifteTheme.colors.cadenceOff
+        else -> "  ✓" to PouifteTheme.colors.cadenceOk
     }
     Text(
         "cadence ${range.first}–${range.last} rpm · réelle ${cadenceRpm ?: "—"}$hint",

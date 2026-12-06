@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.pouifte.domain.workout.ThresholdIssue
 import app.pouifte.session.SessionUiState
+import app.pouifte.ui.theme.PouifteTheme
 import app.pouifte.ui.workout.mmss
 
 /**
@@ -73,11 +74,11 @@ fun SessionSummaryScreen(
             for (w in result.warnings) {
                 Card(
                     Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF3BF)),
+                    colors = CardDefaults.cardColors(containerColor = PouifteTheme.colors.warningContainer),
                 ) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("⚠ Attention", fontWeight = FontWeight.Bold, color = Color(0xFF5C3B00))
-                        Text(w.message, color = Color(0xFF5C3B00))
+                        Text("⚠ Attention", fontWeight = FontWeight.Bold, color = PouifteTheme.colors.onWarningContainer)
+                        Text(w.message, color = PouifteTheme.colors.onWarningContainer)
                         val value = w.suggestedValue
                         if (value != null) {
                             val done = w.issue in applied

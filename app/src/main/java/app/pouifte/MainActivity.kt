@@ -4,7 +4,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -23,6 +22,7 @@ import app.pouifte.data.ProfileRepository
 import app.pouifte.data.SettingsStore
 import app.pouifte.data.TripRepository
 import app.pouifte.ui.settings.SettingsScreen
+import app.pouifte.ui.theme.PouifteTheme
 import app.pouifte.service.SessionService
 import app.pouifte.service.TripPrepareService
 import app.pouifte.ui.session.SessionScreen
@@ -74,9 +74,11 @@ class MainActivity : ComponentActivity() {
         // here rather than in Application so JVM tests never load the native library.
         org.maplibre.android.MapLibre.getInstance(this)
         lifecycleScope.launch { app.tripRepository.repairOrphanedPreparations() }
-        enableEdgeToEdge()
+        // Every screen starts with a dark (night violet) header: light status bar icons everywhere.
+        // The navigation bar follows the system theme; ride screens override it (LightNavigationIcons).
+        enableEdgeToEdge(statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         setContent {
-            MaterialTheme { PouifteNav() }
+            PouifteTheme { PouifteNav() }
         }
     }
 

@@ -36,6 +36,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.pouifte.session.SessionUiState
+import app.pouifte.ui.components.ElevationProfile
+import app.pouifte.ui.theme.MapColors
+import app.pouifte.ui.theme.PouifteTheme
+import app.pouifte.ui.theme.Zones
+import androidx.compose.ui.graphics.toArgb
 import app.pouifte.ui.workout.StepCountdown
 import app.pouifte.ui.workout.WorkoutPanel
 import org.maplibre.android.camera.CameraPosition
@@ -54,6 +59,11 @@ import org.maplibre.android.style.layers.PropertyFactory.lineColor
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Point
+
+private object Scrim {
+    val medium = Color(0x99000000)
+    val strong = Color(0xCC000000)
+}
 
 private const val SESSION_ZOOM = 17.0
 private const val SESSION_TILT = 60.0
@@ -105,7 +115,7 @@ fun SessionScreen(
             if (!state.running) {
                 Text(
                     if (state.autoPaused) "En pause : pédale pour reprendre" else "En pause",
-                    Modifier.align(Alignment.Center).background(Color(0xCC000000), RoundedCornerShape(8.dp))
+                    Modifier.align(Alignment.Center).background(Scrim.strong, RoundedCornerShape(8.dp))
                         .padding(12.dp),
                     color = Color.White,
                 )
@@ -134,11 +144,11 @@ fun SessionScreen(
  */
 @Composable
 private fun PipLayout(state: SessionUiState) {
-    Box(Modifier.fillMaxSize().background(Color(0xFF22201C))) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         RouteMap(state)
         Cyclist3D(state.cadenceRpm, state.running, state.riderFemale, heightFraction = 0.30f)
         Row(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xAA000000)).padding(4.dp),
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Scrim.medium).padding(4.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
             Text("%d W".format(state.powerW), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -146,7 +156,7 @@ private fun PipLayout(state: SessionUiState) {
                 app.pouifte.domain.workout.WorkoutRunner(w, state.ftpW).at(state.workoutElapsedS)?.targetW
             }
             if (targetW != null) {
-                Text("→ $targetW W", color = Color(0xFFFFD43B), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("→ $targetW W", color = Zones.hr(3), fontSize = 18.sp, fontWeight = FontWeight.Bold)
             } else {
                 Text("%.1f %%".format(state.gradePercent), color = Color.White, fontSize = 18.sp)
             }
@@ -159,7 +169,7 @@ private fun PipLayout(state: SessionUiState) {
         }
         if (!state.running) {
             Text(
-                "Pause", Modifier.align(Alignment.TopCenter).background(Color(0xCC000000)).padding(4.dp),
+                "Pause", Modifier.align(Alignment.TopCenter).background(Scrim.strong).padding(4.dp),
                 color = Color.White, fontSize = 12.sp,
             )
         }
@@ -188,7 +198,7 @@ private fun NumbersOverlay(state: SessionUiState, modifier: Modifier = Modifier)
                     state.heartRateBpm?.let { "$it bpm" } ?: "— bpm",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFFC92A2A),
+                    color = PouifteTheme.colors.danger,
                 )
                 state.hrZoneLabel?.let {
                     Text("  $it", fontSize = 12.sp, fontWeight = FontWeight.Medium)
@@ -236,7 +246,7 @@ private fun RouteMap(state: SessionUiState) {
                 state.routeGeoJson?.let { geoJson ->
                     style.addSource(GeoJsonSource("route", geoJson))
                     style.addLayer(
-                        LineLayer("route-line", "route").withProperties(lineColor("#d6336c"), lineWidth(5f)),
+                        LineLayer("route-line", "route").withProperties(lineColor(MapColors.route.toArgb()), lineWidth(5f)),
                     )
                 }
                 // The rider itself is the Cyclist3D overlay; this invisible-sized dot only keeps
@@ -246,7 +256,7 @@ private fun RouteMap(state: SessionUiState) {
                 style.addLayer(
                     CircleLayer("rider-dot", "rider").withProperties(
                         circleRadius(3f),
-                        circleColor("#1c7ed6"),
+                        circleColor(MapColors.rider.toArgb()),
                     ),
                 )
                 riderSource.value = source
@@ -281,7 +291,7 @@ private fun riderPosition(state: SessionUiState): LatLng? =
 @Composable
 private fun StreetImageStrip(state: SessionUiState) {
     val bytes = state.imageBytes
-    Box(Modifier.fillMaxWidth().height(160.dp).background(Color(0xFFE8E4DA))) {
+    Box(Modifier.fillMaxWidth().height(160.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
         if (bytes != null) {
             val bitmap = remember(bytes) {
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
@@ -304,7 +314,7 @@ private fun StreetImageStrip(state: SessionUiState) {
         state.imageKmIndex?.let { km ->
             Text(
                 "km $km · © Mapillary contributors, CC BY-SA",
-                Modifier.align(Alignment.BottomStart).background(Color(0x99000000)).padding(4.dp),
+                Modifier.align(Alignment.BottomStart).background(Scrim.medium).padding(4.dp),
                 color = Color.White,
                 fontSize = 11.sp,
             )
@@ -316,34 +326,6 @@ private fun StreetImageStrip(state: SessionUiState) {
 @Composable
 private fun ElevationStrip(state: SessionUiState) {
     val elevations = state.profileElevations ?: return
-    if (elevations.size < 2) return
-    val minE = elevations.min()
-    val maxE = elevations.max()
-    val span = (maxE - minE).coerceAtLeast(1.0)
     val progress = if (state.tripTotalKm > 0) (state.tripDoneKm / state.tripTotalKm).toFloat() else 0f
-    Canvas(Modifier.fillMaxWidth().height(64.dp).background(Color(0xFFF2EFE6))) {
-        val stepX = size.width / (elevations.size - 1)
-        var prevX = 0f
-        var prevY = 0f
-        for (i in elevations.indices) {
-            val x = i * stepX
-            val y = size.height * (1f - ((elevations[i] - minE) / span).toFloat()) * 0.9f + size.height * 0.05f
-            if (i > 0) {
-                drawLine(
-                    color = Color(0xFF8A7F6A),
-                    start = androidx.compose.ui.geometry.Offset(prevX, prevY),
-                    end = androidx.compose.ui.geometry.Offset(x, y),
-                    strokeWidth = 2f,
-                )
-            }
-            prevX = x
-            prevY = y
-        }
-        drawLine(
-            color = Color(0xFFD6336C),
-            start = androidx.compose.ui.geometry.Offset(size.width * progress, 0f),
-            end = androidx.compose.ui.geometry.Offset(size.width * progress, size.height),
-            strokeWidth = 3f,
-        )
-    }
+    ElevationProfile(elevations, progress, Modifier.background(PouifteTheme.colors.chartBackground), height = 64.dp)
 }

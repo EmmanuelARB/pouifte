@@ -23,7 +23,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import app.pouifte.ui.components.PouifteTopBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +35,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.toArgb
+import app.pouifte.ui.components.ElevationProfile
+import app.pouifte.ui.theme.MapColors
+import app.pouifte.ui.theme.PouifteTheme
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,8 +71,6 @@ class TripPreviewData(
     val mapPath: String,
 )
 
-private val DONE_COLOR = Color(0xFF2B8A3E)
-private val TODO_COLOR = Color(0xFFD6336C)
 
 /**
  * Whole-trip overview opened from the trips list: the route on the offline map (done part and
@@ -85,14 +87,7 @@ fun TripPreviewScreen(
 ) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(data?.trip?.name ?: "Voyage") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
-                    }
-                },
-            )
+            PouifteTopBar(title = data?.trip?.name ?: "Voyage", onBack = onBack)
         },
     ) { padding ->
         if (data == null) {
@@ -181,34 +176,12 @@ private fun Stat(label: String, value: String) {
     }
 }
 
-/** Elevation area over the whole trip: the part ridden in green, the rest in pink, a line at the rider. */
+/** Elevation area over the whole trip: the part ridden filled in green, a marker at the rider. */
 @Composable
 private fun ElevationChart(s: TripStats) {
-    val e = s.elevations
-    if (e.size < 2) return
-    val minE = s.minAltM
-    val span = (s.maxAltM - minE).coerceAtLeast(1.0)
+    if (s.elevations.size < 2) return
     val progress = (s.doneKm / s.totalKm).toFloat().coerceIn(0f, 1f)
-    Canvas(Modifier.fillMaxWidth().height(110.dp).background(Color(0xFFF7F5F0))) {
-        val w = size.width
-        val h = size.height
-        fun x(i: Int) = w * i / (e.size - 1)
-        fun y(i: Int) = h * (1f - ((e[i] - minE) / span).toFloat()) * 0.88f + h * 0.06f
-        fun area(from: Int, to: Int, color: Color) {
-            if (to <= from) return
-            val path = Path().apply {
-                moveTo(x(from), h)
-                for (i in from..to) lineTo(x(i), y(i))
-                lineTo(x(to), h)
-                close()
-            }
-            drawPath(path, color)
-        }
-        val split = (progress * (e.size - 1)).toInt().coerceIn(0, e.size - 1)
-        area(0, split, DONE_COLOR.copy(alpha = 0.55f))
-        area(split, e.size - 1, TODO_COLOR.copy(alpha = 0.35f))
-        drawLine(DONE_COLOR, Offset(w * progress, 0f), Offset(w * progress, h), strokeWidth = 3f)
-    }
+    ElevationProfile(s.elevations, progress, height = 110.dp, modifier = Modifier.background(PouifteTheme.colors.chartBackground, MaterialTheme.shapes.small))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text("0 km", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text("%.0f m – %.0f m".format(s.minAltM, s.maxAltM), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -256,24 +229,24 @@ private fun PreviewMap(data: TripPreviewData, modifier: Modifier) {
                 }
                 line(progressM, route.lengthM)?.let {
                     style.addSource(GeoJsonSource("todo", it))
-                    style.addLayer(LineLayer("todo-line", "todo").withProperties(lineColor("#d6336c"), lineWidth(4f), lineCap("round")))
+                    style.addLayer(LineLayer("todo-line", "todo").withProperties(lineColor(MapColors.route.toArgb()), lineWidth(4f), lineCap("round")))
                 }
                 line(0.0, progressM)?.let {
                     style.addSource(GeoJsonSource("done", it))
-                    style.addLayer(LineLayer("done-line", "done").withProperties(lineColor("#2b8a3e"), lineWidth(4f), lineCap("round")))
+                    style.addLayer(LineLayer("done-line", "done").withProperties(lineColor(MapColors.done.toArgb()), lineWidth(4f), lineCap("round")))
                 }
-                fun dot(id: String, d: Double, color: String, radius: Float) {
+                fun dot(id: String, d: Double, color: Color, radius: Float) {
                     val p = route.positionAt(d)
                     style.addSource(GeoJsonSource(id, org.maplibre.geojson.Point.fromLngLat(p.lon, p.lat)))
                     style.addLayer(
                         CircleLayer("$id-dot", id).withProperties(
-                            circleRadius(radius), circleColor(color), circleStrokeColor("#ffffff"), circleStrokeWidth(3f),
+                            circleRadius(radius), circleColor(color.toArgb()), circleStrokeColor(Color.White.toArgb()), circleStrokeWidth(3f),
                         ),
                     )
                 }
-                dot("start", 0.0, "#212529", 6f)
-                dot("end", route.lengthM, "#f08c00", 6f)
-                if (progressM > 50) dot("rider", progressM, "#1c7ed6", 8f)
+                dot("start", 0.0, MapColors.start, 6f)
+                dot("end", route.lengthM, MapColors.end, 6f)
+                if (progressM > 50) dot("rider", progressM, MapColors.rider, 8f)
 
                 val bounds = LatLngBounds.Builder().apply {
                     var d = 0.0

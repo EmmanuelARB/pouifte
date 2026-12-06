@@ -30,7 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import app.pouifte.ui.components.PouifteTopBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +46,8 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pouifte.data.SessionEntity
+import app.pouifte.ui.components.Sparkline
+import app.pouifte.ui.theme.PouifteTheme
 import app.pouifte.data.SessionSampleEntity
 import java.time.Instant
 import java.time.ZoneId
@@ -79,14 +81,7 @@ fun HistoryScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Historique — $profileName") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
-                    }
-                },
-            )
+            PouifteTopBar(title = "Historique — $profileName", onBack = onBack)
         },
     ) { padding ->
         if (sessions.isEmpty() && !loading) {
@@ -161,13 +156,9 @@ private fun SessionDetailScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(detail.tripName ?: "Séance") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
-                    }
-                },
+            PouifteTopBar(
+                title = detail.tripName ?: "Séance",
+                onBack = onBack,
                 actions = {
                     IconButton(onClick = { confirmingDelete = true }) {
                         Icon(Icons.Default.Delete, contentDescription = "Supprimer la séance")
@@ -204,13 +195,13 @@ private fun SessionDetailScreen(
 
             if (detail.samples.isNotEmpty()) {
                 Text("Puissance (W)", style = MaterialTheme.typography.titleSmall)
-                Curve(detail.samples.map { it.powerW.toFloat() }, Color(0xFF1C7ED6))
+                Curve(detail.samples.map { it.powerW.toFloat() }, PouifteTheme.colors.power)
                 if (maxHr != null) {
                     // Skipping the absent values: a strap that syncs late must not drag the scale to 0.
                     val heartRates = detail.samples.mapNotNull { it.heartRateBpm?.toFloat() }
                     if (heartRates.size >= 2) {
                         Text("Cardio (bpm)", style = MaterialTheme.typography.titleSmall)
-                        Curve(heartRates, Color(0xFFC92A2A))
+                        Curve(heartRates, PouifteTheme.colors.heartRate)
                     }
                 }
             }
@@ -246,31 +237,17 @@ private fun Stat(label: String, value: String) {
     }
 }
 
-/** Minimal line chart: values scaled to their own range, no axes (the numbers are above). */
+/** Power / heart-rate curve on a tinted plot, with its range underneath (the numbers are above). */
 @Composable
 private fun Curve(values: List<Float>, color: Color) {
     if (values.size < 2) return
-    val min = values.min()
-    val max = values.max()
-    val span = (max - min).coerceAtLeast(1f)
-    Canvas(
-        Modifier.fillMaxWidth().height(80.dp).background(Color(0xFFF7F5F0)),
-    ) {
-        val stepX = size.width / (values.size - 1)
-        var prevX = 0f
-        var prevY = 0f
-        values.forEachIndexed { i, v ->
-            val x = i * stepX
-            val y = size.height * (1f - (v - min) / span) * 0.9f + size.height * 0.05f
-            if (i > 0) {
-                drawLine(color = color, start = Offset(prevX, prevY), end = Offset(x, y), strokeWidth = 2.5f)
-            }
-            prevX = x
-            prevY = y
-        }
-    }
+    Sparkline(
+        values, color,
+        Modifier.background(PouifteTheme.colors.chartBackground, MaterialTheme.shapes.small),
+        height = 96.dp,
+    )
     Text(
-        "min %d · max %d · %d points".format(min.roundToInt(), max.roundToInt(), values.size),
+        "min %d · max %d · %d points".format(values.min().roundToInt(), values.max().roundToInt(), values.size),
         fontSize = 11.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

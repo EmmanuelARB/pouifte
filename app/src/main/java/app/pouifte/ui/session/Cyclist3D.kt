@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import app.pouifte.ui.theme.CyclistColors
 import androidx.compose.ui.graphics.StrokeCap
 import kotlin.math.PI
 import kotlin.math.cos
@@ -68,12 +69,12 @@ fun pedalPosition(crankRad: Double, side: Double): Vec3 =
 
 /** The whole figure for one crank angle, far-to-near order is applied by the renderer. */
 fun cyclistLimbs(crankRad: Double, female: Boolean): List<Limb> {
-    val jersey = if (female) Color(0xFFD6336C) else Color(0xFF1C7ED6)
-    val shorts = Color(0xFF212529)
-    val skin = Color(0xFFF1C9A5)
-    val tyre = Color(0xFF343A40)
-    val frame = Color(0xFF868E96)
-    val hair = if (female) Color(0xFF6B3E26) else Color(0xFF3B2A1E)
+    val jersey = if (female) CyclistColors.jerseyFemale else CyclistColors.jerseyMale
+    val shorts = CyclistColors.shorts
+    val skin = CyclistColors.skin
+    val tyre = CyclistColors.tyre
+    val frame = CyclistColors.frame
+    val hair = if (female) CyclistColors.hairFemale else CyclistColors.hairMale
 
     val shoulderHalf = if (female) 0.17 else 0.205
     val hipHalf = if (female) 0.105 else 0.09
@@ -120,7 +121,7 @@ fun cyclistLimbs(crankRad: Double, female: Boolean): List<Limb> {
     limbs.add(Limb(shoulderCentre + Vec3(-shoulderHalf, 0.0, 0.0), shoulderCentre + Vec3(shoulderHalf, 0.0, 0.0), 0.10, jersey))
     val headCentre = shoulderCentre + Vec3(0.0, 0.07, 0.12)
     limbs.add(Limb(headCentre, headCentre + Vec3(0.0, 0.0, 0.01), 0.17, skin))
-    limbs.add(Limb(headCentre + Vec3(0.0, 0.045, -0.03), headCentre + Vec3(0.0, 0.05, 0.03), 0.215, if (female) Color(0xFFFFFFFF) else Color(0xFFF03E3E))) // helmet
+    limbs.add(Limb(headCentre + Vec3(0.0, 0.045, -0.03), headCentre + Vec3(0.0, 0.05, 0.03), 0.215, if (female) CyclistColors.helmetFemale else CyclistColors.helmetMale)) // helmet
     if (female) {
         // Ponytail, swinging a little with the pedal stroke.
         val sway = sin(crankRad) * 0.03
@@ -201,7 +202,7 @@ fun Cyclist3D(
             val ground = camera.project(Vec3(0.0, 0.0, 0.0))
             // Contact shadow under the bike.
             drawOval(
-                Color(0x55000000),
+                CyclistColors.shadow,
                 topLeft = Offset(origin.x - ground.pxPerM * 0.35f, origin.y - ground.pxPerM * 0.9f * 0.25f),
                 size = Size(ground.pxPerM * 0.7f, ground.pxPerM * 1.8f * 0.25f),
             )

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Window theme before Compose draws: night violet window (matches the launcher icon and the
+      dark headers), transparent system bars. Every screen starts with a dark header, so the
+      status bar icons stay light; MainActivity configures that through enableEdgeToEdge.
+    -->
+    <style name="Theme.Pouifte" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/pouifte_night</item>
+        <item name="android:colorBackground">@color/pouifte_night</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+    </style>
+</resources>
