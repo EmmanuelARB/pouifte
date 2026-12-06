@@ -88,6 +88,11 @@ class MainActivity : ComponentActivity() {
             listOf(13.0, 15.0, 16.0, 17.0).forEach { z -> addView(button("z${z.toInt()}") { zoom = z; resetStats() }) }
             listOf(45.0, 60.0).forEach { t -> addView(button("${t.toInt()}°") { tilt = t }) }
             // Compare map detail: corridor.pmtiles (maxzoom 14) vs corridor-z15.pmtiles (maxzoom 15).
+            addView(button("extract on device") { extractOnDevice() })
+            addView(button("data mbtiles") {
+                dataFile = "corridor.mbtiles"
+                loadStyle()
+            })
             addView(button("data z14/z15") {
                 dataFile = if (dataFile == "corridor.pmtiles") "corridor-z15.pmtiles" else "corridor.pmtiles"
                 loadStyle()
@@ -124,7 +129,10 @@ class MainActivity : ComponentActivity() {
             return
         }
         val styleJson = assets.open("style.json").bufferedReader().readText()
-            .replace("__PMTILES_PATH__", pmtiles.absolutePath)
+            .replace(
+                "__TILES_URL__",
+                if (dataFile.endsWith(".mbtiles")) "mbtiles://${pmtiles.absolutePath}" else "pmtiles://file://${pmtiles.absolutePath}",
+            )
         val routeJson = routeFile.readText()
         m.setStyle(Style.Builder().fromJson(styleJson)) { style ->
             style.addSource(GeoJsonSource("route", routeJson))
@@ -145,6 +153,24 @@ class MainActivity : ComponentActivity() {
             }
             Log.i(TAG, "style loaded with $dataFile, ${route.size} route points, ${"%.0f".format(cumulative.last() / 1000)} km")
         }
+    }
+
+    private fun extractOnDevice() {
+        val corridor = File(filesDir, "corridor-5km.geojson")
+        val out = File(filesDir, "corridor.mbtiles")
+        Thread {
+            val message = try {
+                out.delete()
+                val r = DeviceExtractor.extract(corridor, out) { p -> runOnUiThread { stats.text = p } }
+                "EXTRACT done: ${r.tiles} tiles, ${r.requests} requests, ${"%.1f".format(r.downloadMb)} MB, " +
+                    "${"%.0f".format(r.seconds)} s, file ${"%.1f".format(out.length() / 1e6)} MB, ${r.build}"
+            } catch (t: Throwable) {
+                Log.e(TAG, "extract failed", t)
+                "EXTRACT failed: $t"
+            }
+            Log.i(TAG, message)
+            runOnUiThread { stats.text = message }
+        }.start()
     }
 
     private fun button(label: String, onClick: () -> Unit) = Button(this).apply {

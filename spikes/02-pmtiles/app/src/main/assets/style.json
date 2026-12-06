@@ -5,7 +5,7 @@
   "sources": {
     "protomaps": {
       "type": "vector",
-      "url": "pmtiles://file://__PMTILES_PATH__",
+      "url": "__TILES_URL__",
       "attribution": "© OpenStreetMap contributors, Protomaps"
     }
   },

@@ -16,6 +16,9 @@ android {
         versionName = "0.1"
     }
 
+    // Reuse the pure-Kotlin PMTiles extraction code of spike 2b without copying it.
+    sourceSets["main"].java.srcDir("../../02b-extract/src/main/kotlin")
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

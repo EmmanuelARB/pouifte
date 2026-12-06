@@ -3,6 +3,8 @@ package app.pouifte.pmtiles
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Reads byte ranges of a remote file with HTTP `Range` requests (JDK only, also available on
@@ -14,10 +16,11 @@ class HttpRangeSource(
     private val userAgent: String = "pouifte/0.1 (personal home-trainer app)",
     private val timeoutMs: Int = 30_000,
 ) : RangeSource {
-    var requests = 0
-        private set
-    var bytesRead = 0L
-        private set
+    // Thread-safe: the app downloads ranges on several threads through one source.
+    private val requestCount = AtomicInteger()
+    private val byteCount = AtomicLong()
+    val requests: Int get() = requestCount.get()
+    val bytesRead: Long get() = byteCount.get()
 
     override fun read(offset: Long, length: Int): ByteArray {
         require(length > 0) { "length must be > 0" }
@@ -40,8 +43,8 @@ class HttpRangeSource(
                 throw IOException("Server returned '$contentRange' for bytes=$offset-$last")
             }
             val body = connection.inputStream.use { it.readBytes() }
-            requests++
-            bytesRead += body.size
+            requestCount.incrementAndGet()
+            byteCount.addAndGet(body.size.toLong())
             return body
         } finally {
             connection.disconnect()

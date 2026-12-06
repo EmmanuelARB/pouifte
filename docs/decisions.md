@@ -2,6 +2,12 @@
 
 Decisions taken after the initial specification, with their reason. Newest first.
 
+## 2026-12-06
+
+- **Offline map extracted on the device into MBTiles** (Android SQLite, read by MapLibre with
+  `mbtiles://`), from the latest Protomaps daily build, 4 download threads. ~2 min and ~175 MB
+  for 1 100 km on Wi-Fi. See `spikes/02b-extract/REPORT.md`.
+
 ## 2026-12-05
 
 - **Offline map: corridor 5 km each side, maxzoom 14** (~0.15 MB per km), over-zoomed to 17. z15
