@@ -17,3 +17,6 @@ __pycache__/
 spikes/02-pmtiles/out/
 *.pmtiles
 spikes/03-imagery/out/
+
+# Small OSM test fixture (2.4 MB, ODbL): kept so the domain tests run on a fresh clone.
+!domain/fixtures/paris-small.pmtiles
