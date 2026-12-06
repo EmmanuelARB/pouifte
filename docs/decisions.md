@@ -136,3 +136,13 @@ Decisions taken after the initial specification, with their reason. Newest first
   added to the trip's MBTiles from the same Protomaps build so the overview map has no blank
   around the corridor. Done after a preparation, or the first time an older trip's preview opens
   (marker `lowzoom.done`); skipped silently when offline.
+- **Training mode ("Entraînement")**, next to "Rouler" (trips list and trip preview). Choose a
+  duration (15/30/45/60/90 min, total time) and a style (Endurance, Tempo, Fractionné, Intense,
+  Montée progressive, Pyramide) from a fixed catalogue (`WorkoutCatalog`, 30 workouts); 5 min
+  warm-up + 5 min cool-down inside the total, none for the 15 min ones. Targets are % of the
+  profile's **FTP** (new field, schema v4, rounded to 5 W). The trainer is held at target watts
+  (FE-C page 49, resent every 5 s) instead of grade simulation; the engine is unchanged, so the
+  cyclist moves with the real watts and the real grade. Pause sends grade 0 (easy spin), resume
+  resends the target. After the last step the trainer goes back to grade simulation and the ride
+  continues freely. No in-ride controls (no ±%, no skip). The session stores `workoutId` and the
+  history shows it. Not yet verified: that the Noza S obeys page 49.

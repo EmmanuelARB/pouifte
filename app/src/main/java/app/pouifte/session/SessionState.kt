@@ -37,6 +37,11 @@ data class SessionUiState(
     val riderLon: Double? = null,
     val headingDeg: Double = 0.0,
     val riderFemale: Boolean = false,
+    /** Training mode: the workout being ridden, the profile's FTP and the moving time into it. */
+    val workout: app.pouifte.domain.workout.Workout? = null,
+    val ftpW: Int = 0,
+    val workoutElapsedS: Double = 0.0,
+    val workoutDone: Boolean = false,
 ) {
     val trainerConnected get() = linkState.startsWith("Prêt")
     val hrConnected get() = hrLinkState == "Cardio : prêt"

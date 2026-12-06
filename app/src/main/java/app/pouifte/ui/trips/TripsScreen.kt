@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -63,6 +64,7 @@ fun TripsScreen(
     isOnMeteredNetwork: () -> Boolean,
     onStartSession: (TripEntity) -> Unit,
     onOpenPreview: (TripEntity) -> Unit,
+    onStartWorkout: (TripEntity) -> Unit,
     onOpenHistory: () -> Unit,
     onDelete: (TripEntity) -> Unit,
 ) {
@@ -189,6 +191,10 @@ fun TripsScreen(
                                                 onClick = { onStartSession(trip) },
                                             ) {
                                                 Icon(Icons.Default.PlayArrow, contentDescription = "Rouler")
+                                            }.also {
+                                                IconButton(onClick = { onStartWorkout(trip) }) {
+                                                    Icon(Icons.Default.FitnessCenter, contentDescription = "Entraînement")
+                                                }
                                             }
                                             else -> Unit
                                         }

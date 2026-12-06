@@ -40,4 +40,6 @@ data class SessionEntity(
     val maxHeartRateBpm: Int? = null,
     /** From mechanical work (1 kJ ≈ 1 kcal), see domain Energy. */
     val caloriesKcal: Double = 0.0,
+    /** Catalogue id of the workout (e.g. "intervals-30"), null for a free ride. */
+    val workoutId: String? = null,
 )

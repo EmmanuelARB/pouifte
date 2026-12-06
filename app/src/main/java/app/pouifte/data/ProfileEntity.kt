@@ -18,5 +18,7 @@ data class ProfileEntity(
     val restingHeartRateBpm: Int = 0,
     /** Picks the female or male 3D cyclist on the session map. */
     val riderFemale: Boolean = false,
+    /** Functional threshold power in watts, the base of the training targets. 0 = unknown. */
+    val ftpW: Int = 0,
     val createdAtMs: Long,
 )

@@ -29,6 +29,8 @@ import app.pouifte.domain.physics.RideModel
 import app.pouifte.domain.physics.Rider
 import app.pouifte.domain.route.PlaceIndex
 import app.pouifte.domain.session.SessionConfig
+import app.pouifte.domain.workout.WorkoutCatalog
+import app.pouifte.domain.workout.WorkoutRunner
 import app.pouifte.domain.session.SessionEngine
 import app.pouifte.domain.session.SessionEvent
 import app.pouifte.domain.trip.MapillaryImages
@@ -61,6 +63,14 @@ class SessionService : Service() {
     private var heartRate: HeartRateConnection? = null
     private var cadenceSensor: CadenceConnection? = null
     private var lastSensorCadenceMs = 0L
+
+    // Training mode (ERG): the trainer is held at target watts instead of simulating the grade.
+    private var workoutRunner: WorkoutRunner? = null
+    private var workoutId: String? = null
+    private var workoutOver = false
+    private var lastTargetW = -1
+    private var lastTargetSentMs = 0L
+    private var lastGradeCommand = 0.0
     private var maxHeartRateBpm = 0
     private var engine: SessionEngine? = null
     private var tripId = 0L
@@ -81,6 +91,7 @@ class SessionService : Service() {
             ACTION_START -> {
                 tripId = intent.getLongExtra(EXTRA_TRIP_ID, 0L)
                 profileId = intent.getLongExtra(EXTRA_PROFILE_ID, 0L)
+                workoutId = intent.getStringExtra(EXTRA_WORKOUT_ID)?.takeIf { it.isNotEmpty() }
                 if (tripId <= 0L || profileId <= 0L) {
                     stopSelf()
                     return START_NOT_STICKY
@@ -120,6 +131,18 @@ class SessionService : Service() {
             notifyFailure("Voyage ou profil introuvable, ou carte non préparée.")
             stopSelf()
             return
+        }
+        workoutRunner = null
+        workoutOver = false
+        lastTargetW = -1
+        workoutId?.let { id ->
+            val workout = WorkoutCatalog.byId(id)
+            if (workout == null || profile.ftpW <= 0) {
+                notifyFailure("Entraînement impossible : renseigne la FTP dans le profil.")
+                stopSelf()
+                return
+            }
+            workoutRunner = WorkoutRunner(workout, profile.ftpW)
         }
         mapillaryToken = app.keysStore.load()?.mapillaryToken
         val storedImages = loadImages(this, tripId)
@@ -169,6 +192,8 @@ class SessionService : Service() {
                 profileElevations = elevations,
                 lobby = true,
                 running = false,
+                workout = workoutRunner?.workout,
+                ftpW = profile.ftpW,
                 tripTotalKm = route.lengthM / 1000,
                 tripDoneKm = engine.state.progressM / 1000,
                 tripRemainingKm = (route.lengthM - engine.state.progressM) / 1000,
@@ -235,6 +260,7 @@ class SessionService : Service() {
                 energyKj = 0.0,
                 ascentM = 0.0,
                 trainerName = "Xplova Noza S",
+                workoutId = workoutId,
             ),
         )
         app.tripRepository.updateStatus(tripId, TripStatus.FROZEN)
@@ -271,6 +297,7 @@ class SessionService : Service() {
             val now = SystemClock.elapsedRealtime()
             val events = engine.tick(now)
             handleEvents(events)
+            driveWorkout(now, engine.state.movingTimeMs)
             val s = engine.state
             val places = placeIndex
             SessionState.update {
@@ -303,7 +330,9 @@ class SessionService : Service() {
         for (event in events) {
             when (event) {
                 is SessionEvent.TrainerGrade -> {
-                    trainer?.setGrade(event.gradePercent)
+                    lastGradeCommand = event.gradePercent
+                    // In a workout the trainer holds watts; the grade only moves the cyclist on screen.
+                    if (workoutRunner == null || workoutOver) trainer?.setGrade(event.gradePercent)
                     SessionState.update { it.copy(trainerGradePercent = event.gradePercent) }
                 }
                 is SessionEvent.ImageDue -> scope.launch { loadImageForKm(event.kmIndex) }
@@ -335,8 +364,30 @@ class SessionService : Service() {
         }.onFailure { Log.w(TAG, "image $id failed: ${it.message}") }.getOrNull()
     }
 
+    /** Sends the current target to the trainer (on change, or every 5 s) and publishes the position. */
+    private fun driveWorkout(nowMs: Long, movingMs: Long) {
+        val runner = workoutRunner ?: return
+        if (workoutOver) return
+        val elapsedS = movingMs / 1000.0
+        val position = runner.at(elapsedS)
+        SessionState.update { it.copy(workoutElapsedS = elapsedS) }
+        if (position == null) {
+            workoutOver = true
+            trainer?.setGrade(lastGradeCommand)
+            SessionState.update { it.copy(workoutDone = true) }
+            notifyText("Entraînement terminé, tu peux continuer en roulant librement.")
+            return
+        }
+        if (position.targetW != lastTargetW || nowMs - lastTargetSentMs >= TARGET_RESEND_MS) {
+            lastTargetW = position.targetW
+            lastTargetSentMs = nowMs
+            trainer?.setTargetPower(position.targetW)
+        }
+    }
+
     private fun pause() {
         val engine = engine ?: return
+        if (workoutRunner != null && !workoutOver) trainer?.setGrade(0.0) // easy spin while paused
         engine.pause(SystemClock.elapsedRealtime())
         SessionState.update { it.copy(running = false) }
         notifyText("En pause")
@@ -344,6 +395,7 @@ class SessionService : Service() {
 
     private fun resume() {
         val engine = engine ?: return
+        lastTargetSentMs = 0L // the target goes out again on the next tick
         handleEvents(engine.resume(SystemClock.elapsedRealtime()))
         SessionState.update { it.copy(running = true) }
         updateNotification()
@@ -517,6 +569,7 @@ class SessionService : Service() {
         private const val FAILED_ID = 11
         private const val TICK_MS = 200L
         private const val SENSOR_PRIORITY_MS = 3_000L
+        private const val TARGET_RESEND_MS = 5_000L
         const val ACTION_START = "app.pouifte.START_SESSION"
         const val ACTION_BEGIN = "app.pouifte.BEGIN_RIDE"
         const val ACTION_RESCAN = "app.pouifte.RESCAN_DEVICES"
@@ -525,13 +578,15 @@ class SessionService : Service() {
         const val ACTION_END = "app.pouifte.END_SESSION"
         const val EXTRA_TRIP_ID = "tripId"
         const val EXTRA_PROFILE_ID = "profileId"
+        const val EXTRA_WORKOUT_ID = "workoutId"
 
-        fun start(context: Context, tripId: Long, profileId: Long) {
+        fun start(context: Context, tripId: Long, profileId: Long, workoutId: String? = null) {
             context.startForegroundService(
                 Intent(context, SessionService::class.java)
                     .setAction(ACTION_START)
                     .putExtra(EXTRA_TRIP_ID, tripId)
-                    .putExtra(EXTRA_PROFILE_ID, profileId),
+                    .putExtra(EXTRA_PROFILE_ID, profileId)
+                    .putExtra(EXTRA_WORKOUT_ID, workoutId ?: ""),
             )
         }
 

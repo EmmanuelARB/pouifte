@@ -33,6 +33,7 @@ import app.pouifte.ui.profiles.ProfilesViewModel
 import app.pouifte.ui.trips.TripsScreen
 import app.pouifte.ui.trips.TripsViewModel
 import app.pouifte.ui.trips.SessionTotals
+import app.pouifte.ui.workout.WorkoutPickerScreen
 import app.pouifte.ui.trips.TripPreviewData
 import app.pouifte.ui.trips.TripPreviewScreen
 import app.pouifte.ui.trips.computeTripStats
@@ -118,14 +119,23 @@ class MainActivity : ComponentActivity() {
                     },
                 )
             }
-            composable("session/{tripId}/{profileId}") { entry ->
+            composable(
+                "session/{tripId}/{profileId}?workout={workout}",
+                arguments = listOf(
+                    androidx.navigation.navArgument("workout") {
+                        type = androidx.navigation.NavType.StringType
+                        defaultValue = ""
+                    },
+                ),
+            ) { entry ->
+                val navWorkout = entry.arguments?.getString("workout").orEmpty()
                 val navTripId = entry.arguments?.getString("tripId")?.toLongOrNull() ?: return@composable
                 val navProfileId = entry.arguments?.getString("profileId")?.toLongOrNull() ?: return@composable
                 val permissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
                     androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
                 ) { grants ->
                     if (grants.values.all { it }) {
-                        SessionService.start(this@MainActivity, navTripId, navProfileId)
+                        SessionService.start(this@MainActivity, navTripId, navProfileId, navWorkout)
                     }
                 }
                 // Specification: the screen stays on during a ride.
@@ -148,7 +158,7 @@ class MainActivity : ComponentActivity() {
                         // Context.checkSelfPermission (API 23+) avoids pulling androidx.core in.
                         checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED
                     }
-                    if (needed.isEmpty()) SessionService.start(this@MainActivity, navTripId, navProfileId)
+                    if (needed.isEmpty()) SessionService.start(this@MainActivity, navTripId, navProfileId, navWorkout)
                     else permissionLauncher.launch(needed.toTypedArray())
                 }
                 SessionScreen(
@@ -165,6 +175,20 @@ class MainActivity : ComponentActivity() {
                     },
                 )
             }
+            composable("workouts/{tripId}/{profileId}") { entry ->
+                val wTripId = entry.arguments?.getString("tripId")?.toLongOrNull() ?: return@composable
+                val wProfileId = entry.arguments?.getString("profileId")?.toLongOrNull() ?: return@composable
+                val profilesViewModel: ProfilesViewModel =
+                    viewModel(factory = ProfilesViewModel.Factory(profileRepository))
+                val profilesState by profilesViewModel.state.collectAsStateWithLifecycle()
+                WorkoutPickerScreen(
+                    ftpW = profilesState.profiles.firstOrNull { it.id == wProfileId }?.ftpW ?: 0,
+                    onBack = { navController.popBackStack() },
+                    onStart = { workout ->
+                        navController.navigate("session/$wTripId/$wProfileId?workout=${workout.id}")
+                    },
+                )
+            }
             composable("preview/{tripId}/{profileId}") { entry ->
                 val previewTripId = entry.arguments?.getString("tripId")?.toLongOrNull() ?: return@composable
                 val previewProfileId = entry.arguments?.getString("profileId")?.toLongOrNull() ?: return@composable
@@ -175,6 +199,7 @@ class MainActivity : ComponentActivity() {
                     data = data,
                     onBack = { navController.popBackStack() },
                     onRide = { trip -> navController.navigate("session/${trip.id}/$previewProfileId") },
+                    onWorkout = { trip -> navController.navigate("workouts/${trip.id}/$previewProfileId") },
                 )
             }
             composable("settings") {
@@ -240,6 +265,7 @@ class MainActivity : ComponentActivity() {
                         getSystemService(android.net.ConnectivityManager::class.java).isActiveNetworkMetered
                     },
                     onStartSession = { trip -> navController.navigate("session/${trip.id}/$profileId") },
+                    onStartWorkout = { trip -> navController.navigate("workouts/${trip.id}/$profileId") },
                     onOpenPreview = { trip -> navController.navigate("preview/${trip.id}/$profileId") },
                     onOpenHistory = { navController.navigate("history/$profileId") },
                     onDelete = { tripsViewModel.delete(it) },

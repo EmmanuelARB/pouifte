@@ -104,7 +104,12 @@ fun HistoryScreen(
                         .clickable { viewModel.open(session) },
                 ) {
                     ListItem(
-                        headlineContent = { Text(DATE.format(Instant.ofEpochMilli(session.startedAtMs))) },
+                        headlineContent = {
+                            Text(
+                                DATE.format(Instant.ofEpochMilli(session.startedAtMs)) +
+                                    (workoutName(session.workoutId)?.let { " · $it" } ?: ""),
+                            )
+                        },
                         supportingContent = { Text(sessionLine(session)) },
                     )
                 }
@@ -119,6 +124,9 @@ fun HistoryScreen(
  */
 private fun kcalOf(s: SessionEntity): Double =
     if (s.caloriesKcal > 0.0) s.caloriesKcal else app.pouifte.domain.physics.Energy.kcalFromWorkKj(s.energyKj)
+
+private fun workoutName(id: String?): String? =
+    id?.let { app.pouifte.domain.workout.WorkoutCatalog.byId(it)?.name }
 
 private fun sessionLine(s: SessionEntity): String = buildString {
     append("%.2f km · %d min".format(s.distanceM / 1000, s.movingTimeS / 60))

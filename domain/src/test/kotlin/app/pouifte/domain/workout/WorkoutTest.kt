@@ -1,0 +1,74 @@
+package app.pouifte.domain.workout
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class WorkoutTest {
+    @Test
+    fun everyWorkoutHasTheAnnouncedDuration() {
+        for (w in WorkoutCatalog.all()) {
+            assertEquals(w.id, w.totalMin * 60, w.durationS)
+            assertTrue(w.id, w.steps.all { it.durationS > 0 })
+        }
+        assertEquals(30, WorkoutCatalog.all().size)
+    }
+
+    @Test
+    fun framedExceptFifteenMinutes() {
+        for (style in WorkoutStyle.entries) {
+            val short = WorkoutCatalog.build(style, 15)
+            assertTrue(short.steps.none { it.kind == StepKind.WARMUP || it.kind == StepKind.COOLDOWN })
+            for (m in listOf(30, 45, 60, 90)) {
+                val w = WorkoutCatalog.build(style, m)
+                assertEquals(StepKind.WARMUP, w.steps.first().kind)
+                assertEquals(300, w.steps.first().durationS)
+                assertEquals(StepKind.COOLDOWN, w.steps.last().kind)
+                assertEquals(300, w.steps.last().durationS)
+            }
+        }
+    }
+
+    @Test
+    fun intensityIsCoherent() {
+        val endurance = WorkoutCatalog.build(WorkoutStyle.ENDURANCE, 60).averageFraction
+        val intense = WorkoutCatalog.build(WorkoutStyle.INTENSE, 60).averageFraction
+        assertTrue(intense > endurance - 0.2)
+        for (w in WorkoutCatalog.all()) assertTrue(w.id, w.steps.all { it.endFraction <= 1.31 && it.startFraction <= 1.31 })
+    }
+
+    @Test
+    fun idsAreFoundAgain() {
+        assertNotNull(WorkoutCatalog.byId("intervals-45"))
+        assertNull(WorkoutCatalog.byId("nope-45"))
+    }
+
+    @Test
+    fun runnerFindsTheStepAndRoundsTo5W() {
+        val w = WorkoutCatalog.build(WorkoutStyle.ENDURANCE, 30)
+        val r = WorkoutRunner(w, 200)
+        val p0 = r.at(0.0)!!
+        assertEquals("Échauffement", p0.step.label)
+        assertEquals(90, p0.targetW)            // 45 % of 200
+        assertEquals(300, p0.stepRemainingS)
+        assertEquals(1800, p0.totalRemainingS)
+        assertEquals(130, p0.nextTargetW)       // endurance 65 %
+        val mid = r.at(150.0)!!                 // half of the warm-up ramp: 57.5 % -> 115 W
+        assertEquals(115, mid.targetW)
+        val work = r.at(400.0)!!
+        assertEquals("Endurance", work.step.label)
+        assertEquals(130, work.targetW)
+        assertNull(r.at(1800.0))
+    }
+
+    @Test
+    fun cooldownRampsDown() {
+        val w = WorkoutCatalog.build(WorkoutStyle.TEMPO, 45)
+        val r = WorkoutRunner(w, 250)
+        val start = r.at(w.durationS - 300.0)!!
+        val end = r.at(w.durationS - 1.0)!!
+        assertTrue(start.targetW > end.targetW)
+    }
+}

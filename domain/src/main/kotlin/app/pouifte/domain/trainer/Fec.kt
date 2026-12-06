@@ -63,6 +63,20 @@ object Fec {
         )
     }
 
+    /**
+     * Page 49 (0x31) Target Power: the trainer holds this power whatever the cadence (ERG mode).
+     * Bytes 1..5 reserved (0xFF), bytes 6..7 = target power in 0.25 W units, uint16 LE.
+     */
+    fun targetPower(watts: Int): ByteArray {
+        val raw = (watts.coerceIn(0, 4000) * 4)
+        return byteArrayOf(
+            0x31,
+            0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
+            (raw and 0xFF).toByte(),
+            ((raw shr 8) and 0xFF).toByte(),
+        )
+    }
+
     /** Page 70 (0x46) Request Data Page. */
     fun requestDataPage(requestedPage: Int): ByteArray = byteArrayOf(
         0x46,

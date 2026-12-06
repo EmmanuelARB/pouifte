@@ -24,6 +24,8 @@ class ProfileRepository(
             "FC max : laisse vide, ou entre 100 et 230 bpm"
         }
 
+        require(profile.ftpW == 0 || profile.ftpW in 50..600) { "FTP : laisse vide, ou entre 50 et 600 W" }
+
         if (profile.id == 0L) dao.insert(profile.copy(name = profile.name.trim()))
         else dao.update(profile.copy(name = profile.name.trim()))
     }

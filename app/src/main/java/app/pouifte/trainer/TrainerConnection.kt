@@ -154,6 +154,17 @@ class TrainerConnection(
         }
     }
 
+    /** ERG mode: the trainer holds [watts] whatever the rider's cadence. Page 49, channel 0x05. */
+    fun setTargetPower(watts: Int) {
+        val g = gatt ?: return
+        val c = g.getService(FEC_SERVICE)?.getCharacteristic(FEC_OVER_BLE_TX) ?: return
+        val bytes = Fec.encode(Fec.targetPower(watts), channel = FEC_CHANNEL)
+        enqueue("target power $watts") {
+            g.writeCharacteristic(c, bytes, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) ==
+                BluetoothStatusCodes.SUCCESS
+        }
+    }
+
     private fun subscribe(c: BluetoothGattCharacteristic) {
         val g = gatt ?: return
         val cccd = c.getDescriptor(CCCD) ?: return

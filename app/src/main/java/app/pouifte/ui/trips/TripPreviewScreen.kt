@@ -81,6 +81,7 @@ fun TripPreviewScreen(
     data: TripPreviewData?,
     onBack: () -> Unit,
     onRide: (TripEntity) -> Unit,
+    onWorkout: (TripEntity) -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -102,12 +103,12 @@ fun TripPreviewScreen(
             if (maxWidth > maxHeight) {
                 Row(Modifier.fillMaxSize()) {
                     PreviewMap(data, Modifier.weight(1.5f).fillMaxHeight())
-                    Details(data, onRide, Modifier.weight(1f).fillMaxHeight())
+                    Details(data, onRide, onWorkout, Modifier.weight(1f).fillMaxHeight())
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
                     PreviewMap(data, Modifier.weight(1f).fillMaxWidth())
-                    Details(data, onRide, Modifier.weight(1f).fillMaxWidth())
+                    Details(data, onRide, onWorkout, Modifier.weight(1f).fillMaxWidth())
                 }
             }
         }
@@ -115,7 +116,7 @@ fun TripPreviewScreen(
 }
 
 @Composable
-private fun Details(data: TripPreviewData, onRide: (TripEntity) -> Unit, modifier: Modifier) {
+private fun Details(data: TripPreviewData, onRide: (TripEntity) -> Unit, onWorkout: (TripEntity) -> Unit, modifier: Modifier) {
     val s = data.stats
     Column(
         modifier.verticalScroll(rememberScrollState()).padding(12.dp),
@@ -129,8 +130,13 @@ private fun Details(data: TripPreviewData, onRide: (TripEntity) -> Unit, modifie
 
         val finished = TripStatus.fromString(data.trip.status) == TripStatus.FINISHED
         if (!finished) {
-            Button(onClick = { onRide(data.trip) }, Modifier.fillMaxWidth()) {
-                Text(if (s.doneKm > 0.05) "Reprendre" else "Rouler")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { onRide(data.trip) }, Modifier.weight(1f)) {
+                    Text(if (s.doneKm > 0.05) "Reprendre" else "Rouler")
+                }
+                androidx.compose.material3.OutlinedButton(onClick = { onWorkout(data.trip) }, Modifier.weight(1f)) {
+                    Text("Entraînement")
+                }
             }
         } else {
             Text("Voyage terminé.", style = MaterialTheme.typography.bodyLarge)

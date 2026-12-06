@@ -243,4 +243,23 @@ class FecTest {
         assertTrue(parsed is FecPage.Other)
         assertEquals(80, (parsed as FecPage.Other).pageNumber)
     }
+
+    // --- targetPower ---
+
+    @Test
+    fun targetPower_200W() {
+        // 200 W = 800 quarter-watts = 0x0320.
+        val page = Fec.targetPower(200)
+        org.junit.Assert.assertArrayEquals(
+            byteArrayOf(0x31, -1, -1, -1, -1, -1, 0x20, 0x03),
+            page,
+        )
+    }
+
+    @Test
+    fun targetPower_isClamped() {
+        val page = Fec.targetPower(-5)
+        org.junit.Assert.assertEquals(0, page[6].toInt())
+        org.junit.Assert.assertEquals(0, page[7].toInt())
+    }
 }

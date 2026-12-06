@@ -1,0 +1,135 @@
+package app.pouifte.domain.workout
+
+import kotlin.math.roundToInt
+
+enum class WorkoutStyle(val key: String, val label: String, val description: String) {
+    ENDURANCE("endurance", "Endurance", "Un seul effort facile et régulier, à 65 % de la FTP."),
+    TEMPO("tempo", "Tempo", "Longs blocs soutenus à 90 % de la FTP, coupés de courtes récupérations."),
+    INTERVALS("intervals", "Fractionné", "30 s à fond (130 %) puis 30 s tranquille, en séries de 8 minutes."),
+    INTENSE("intense", "Intense", "Blocs de 3 min à 115 % de la FTP avec 3 min de récupération."),
+    RAMP("ramp", "Montée progressive", "La puissance monte en continu de 55 % à 105 % de la FTP."),
+    PYRAMID("pyramid", "Pyramide", "Efforts de plus en plus longs puis de plus en plus courts, à 105 %."),
+}
+
+/**
+ * The workouts offered: every [WorkoutStyle] at every [DURATIONS_MIN]. The total duration includes
+ * the 5 min warm-up and the 5 min cool-down, except for the 15 min workouts which have neither.
+ */
+object WorkoutCatalog {
+    val DURATIONS_MIN = listOf(15, 30, 45, 60, 90)
+    private const val WARMUP_S = 300
+    private const val COOLDOWN_S = 300
+
+    fun all(): List<Workout> = DURATIONS_MIN.flatMap { m -> WorkoutStyle.entries.map { build(it, m) } }
+
+    fun byId(id: String): Workout? = all().firstOrNull { it.id == id }
+
+    fun id(style: WorkoutStyle, totalMin: Int) = "${style.key}-$totalMin"
+
+    fun build(style: WorkoutStyle, totalMin: Int): Workout {
+        require(totalMin in DURATIONS_MIN) { "unsupported duration $totalMin" }
+        val framed = totalMin > 15
+        val workS = if (framed) totalMin * 60 - WARMUP_S - COOLDOWN_S else totalMin * 60
+        val steps = ArrayList<WorkoutStep>()
+        if (framed) steps.add(WorkoutStep("Échauffement", StepKind.WARMUP, WARMUP_S, 0.45, 0.70))
+        steps.addAll(work(style, workS))
+        if (framed) steps.add(WorkoutStep("Retour au calme", StepKind.COOLDOWN, COOLDOWN_S, 0.60, 0.40))
+        check(steps.sumOf { it.durationS } == totalMin * 60) { "$style $totalMin: ${steps.sumOf { it.durationS }} s" }
+        return Workout(id(style, totalMin), style, totalMin, steps)
+    }
+
+    private fun on(label: String, s: Int, f: Double) = WorkoutStep(label, StepKind.WORK, s, f)
+    private fun off(label: String, s: Int, f: Double = 0.55) = WorkoutStep(label, StepKind.RECOVERY, s, f)
+
+    private fun work(style: WorkoutStyle, workS: Int): List<WorkoutStep> = when (style) {
+        WorkoutStyle.ENDURANCE -> listOf(on("Endurance", workS, 0.65))
+        WorkoutStyle.TEMPO -> tempo(workS)
+        WorkoutStyle.INTERVALS -> intervals(workS)
+        WorkoutStyle.INTENSE -> intense(workS)
+        WorkoutStyle.RAMP -> listOf(WorkoutStep("Montée progressive", StepKind.WORK, workS, 0.55, 1.05))
+        WorkoutStyle.PYRAMID -> pyramid(workS)
+    }
+
+    /** Blocks of about 10 min at 90 % separated by 3 min of recovery; the time is shared evenly. */
+    private fun tempo(workS: Int): List<WorkoutStep> {
+        val recovery = 180
+        val blocks = ((workS + recovery) / (600 + recovery)).coerceAtLeast(1)
+        val workTotal = workS - recovery * (blocks - 1)
+        val each = workTotal / blocks
+        val steps = ArrayList<WorkoutStep>()
+        for (b in 0 until blocks) {
+            val s = if (b == blocks - 1) workTotal - each * (blocks - 1) else each
+            steps.add(on("Tempo ${b + 1}/$blocks", s, 0.90))
+            if (b < blocks - 1) steps.add(off("Récupération", recovery))
+        }
+        return steps
+    }
+
+    /** 8 x (30 s at 130 % + 30 s at 50 %) sets, 3 min easy between sets, easy spin for what is left. */
+    private fun intervals(workS: Int): List<WorkoutStep> {
+        val steps = ArrayList<WorkoutStep>()
+        var remaining = workS
+        var set = 1
+        while (remaining >= 60) {
+            val cycles = minOf(8, remaining / 60)
+            for (c in 1..cycles) {
+                steps.add(on("Série $set · $c/$cycles à fond", 30, 1.30))
+                steps.add(off("Série $set · $c/$cycles souple", 30, 0.50))
+            }
+            remaining -= cycles * 60
+            if (remaining >= 180 + 60) {
+                steps.add(off("Récupération entre séries", 180))
+                remaining -= 180
+                set++
+            } else {
+                break
+            }
+        }
+        if (remaining > 0) steps.add(off("Souple", remaining))
+        return steps
+    }
+
+    /** 3 min at 115 % / 3 min at 50 % repeated; time left after the last effort is an easy spin. */
+    private fun intense(workS: Int): List<WorkoutStep> {
+        val steps = ArrayList<WorkoutStep>()
+        var remaining = workS
+        var n = 1
+        while (remaining >= 180) {
+            steps.add(on("Effort $n", 180, 1.15))
+            remaining -= 180
+            if (remaining >= 180 + 180) {
+                steps.add(off("Récupération $n", 180, 0.50))
+                remaining -= 180
+                n++
+            } else {
+                break
+            }
+        }
+        if (remaining > 0) steps.add(off("Souple", remaining, 0.50))
+        return steps
+    }
+
+    /** 1-2-3-4-3-2-1 unit efforts at 105 %, each followed by a recovery of the same length. */
+    private fun pyramid(workS: Int): List<WorkoutStep> {
+        val units = listOf(1, 2, 3, 4, 3, 2, 1)
+        val unit = workS / (2.0 * units.sum())
+        val steps = ArrayList<WorkoutStep>()
+        var used = 0
+        for ((i, u) in units.withIndex()) {
+            val s = (u * unit / 5).roundToInt() * 5
+            steps.add(on("Effort ${i + 1}/${units.size}", s, 1.05))
+            used += s
+            if (i < units.size - 1) {
+                steps.add(off("Récupération ${i + 1}", s))
+                used += s
+            }
+        }
+        // Rounding drift goes to the final effort, so the total is exact.
+        val drift = workS - used
+        if (drift != 0) {
+            val lastOn = steps.last()
+            steps[steps.lastIndex] = lastOn.copy(durationS = lastOn.durationS + drift)
+        }
+        return steps
+    }
+}

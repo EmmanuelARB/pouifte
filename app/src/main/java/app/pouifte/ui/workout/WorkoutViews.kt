@@ -1,0 +1,111 @@
+package app.pouifte.ui.workout
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.pouifte.domain.workout.StepKind
+import app.pouifte.domain.workout.Workout
+import app.pouifte.domain.workout.WorkoutRunner
+
+/** Colour of an intensity (fraction of the FTP): easy green, then yellow, orange, red. */
+fun intensityColor(fraction: Double): Color = when {
+    fraction < 0.60 -> Color(0xFF74B816)
+    fraction < 0.80 -> Color(0xFF37B24D)
+    fraction < 0.95 -> Color(0xFFF59F00)
+    fraction < 1.10 -> Color(0xFFF76707)
+    else -> Color(0xFFE03131)
+}
+
+fun mmss(totalS: Int): String = "%d:%02d".format(totalS / 60, totalS % 60)
+
+/** The whole workout as bars (height = intensity, width = time), with a cursor at [elapsedS] when riding. */
+@Composable
+fun WorkoutChart(workout: Workout, modifier: Modifier = Modifier, height: Dp = 56.dp, elapsedS: Double? = null) {
+    Canvas(modifier.fillMaxWidth().height(height).background(Color(0x14000000))) {
+        val total = workout.durationS.toFloat()
+        val maxFraction = 1.4f
+        var x = 0f
+        for (step in workout.steps) {
+            val w = size.width * step.durationS / total
+            val a = (step.startFraction / maxFraction).toFloat().coerceAtMost(1f)
+            val b = (step.endFraction / maxFraction).toFloat().coerceAtMost(1f)
+            if (step.startFraction == step.endFraction) {
+                drawRect(intensityColor(step.startFraction), Offset(x, size.height * (1 - a)), Size(w, size.height * a))
+            } else {
+                // Ramp: thin vertical slices so the colour follows the intensity.
+                val slices = (w / 3f).toInt().coerceAtLeast(1)
+                for (i in 0 until slices) {
+                    val t = (i + 0.5f) / slices
+                    val f = step.startFraction + (step.endFraction - step.startFraction) * t
+                    val h = (a + (b - a) * t)
+                    drawRect(intensityColor(f), Offset(x + w * i / slices, size.height * (1 - h)), Size(w / slices + 0.5f, size.height * h))
+                }
+            }
+            x += w
+        }
+        if (elapsedS != null) {
+            val cx = size.width * (elapsedS / total).toFloat().coerceIn(0f, 1f)
+            drawLine(Color.Black, Offset(cx, 0f), Offset(cx, size.height), strokeWidth = 3f)
+        }
+    }
+}
+
+/** Top strip of the ride screen in training mode: target, real power, time left, next step. */
+@Composable
+fun WorkoutPanel(workout: Workout, ftpW: Int, elapsedS: Double, powerW: Int, done: Boolean, modifier: Modifier = Modifier) {
+    val runner = remember(workout, ftpW) { WorkoutRunner(workout, ftpW) }
+    val position = runner.at(elapsedS)
+    Card(
+        modifier.fillMaxWidth().padding(6.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)),
+    ) {
+        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (position == null) {
+                Text(
+                    if (done) "Entraînement terminé : roule librement" else workout.name,
+                    fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                )
+            } else {
+                val color = intensityColor(position.targetW.toDouble() / ftpW)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column {
+                        Text(position.step.label, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "reste ${mmss(position.stepRemainingS)} · total ${mmss(position.totalRemainingS)}",
+                            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("cible ${position.targetW} W", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = color)
+                        Text("réel $powerW W", fontSize = 12.sp)
+                    }
+                }
+                position.next?.let { next ->
+                    val label = if (next.kind == StepKind.COOLDOWN) next.label else "${next.label} · ${position.nextTargetW} W"
+                    Text("ensuite : $label", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            WorkoutChart(workout, height = 36.dp, elapsedS = elapsedS)
+        }
+    }
+}

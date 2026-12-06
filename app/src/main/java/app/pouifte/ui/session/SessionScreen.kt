@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.pouifte.session.SessionUiState
+import app.pouifte.ui.workout.WorkoutPanel
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -83,7 +84,12 @@ fun SessionScreen(
         Box(Modifier.weight(1f).fillMaxWidth()) {
             RouteMap(state)
             Cyclist3D(state.cadenceRpm, state.running, state.riderFemale)
-            NumbersOverlay(state, Modifier.align(Alignment.TopStart))
+            Column(Modifier.align(Alignment.TopStart)) {
+                state.workout?.let { w ->
+                    WorkoutPanel(w, state.ftpW, state.workoutElapsedS, state.powerW, state.workoutDone, Modifier.fillMaxWidth(0.55f))
+                }
+                NumbersOverlay(state)
+            }
             if (!state.running) {
                 Text(
                     "En pause",
@@ -124,7 +130,14 @@ private fun PipLayout(state: SessionUiState) {
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
             Text("%d W".format(state.powerW), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text("%.1f %%".format(state.gradePercent), color = Color.White, fontSize = 18.sp)
+            val targetW = state.workout?.let { w ->
+                app.pouifte.domain.workout.WorkoutRunner(w, state.ftpW).at(state.workoutElapsedS)?.targetW
+            }
+            if (targetW != null) {
+                Text("→ $targetW W", color = Color(0xFFFFD43B), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            } else {
+                Text("%.1f %%".format(state.gradePercent), color = Color.White, fontSize = 18.sp)
+            }
             Text("%.0f km".format(state.tripRemainingKm), color = Color.White, fontSize = 18.sp)
         }
         if (!state.running) {

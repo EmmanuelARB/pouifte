@@ -107,6 +107,7 @@ fun ProfilesScreen(
                                             profile.bikeMassKg, profile.difficultyPercent,
                                         ))
                                         if (profile.maxHeartRateBpm > 0) append(" · FC max ${profile.maxHeartRateBpm}")
+                                        if (profile.ftpW > 0) append(" · FTP ${profile.ftpW} W")
                                     }
                                 )
                             },
@@ -153,6 +154,7 @@ private fun ProfileDialog(
     var bikeMass by remember { mutableStateOf(initial.bikeMassKg.toString()) }
     var difficulty by remember { mutableStateOf(initial.difficultyPercent.toString()) }
     var maxHr by remember { mutableStateOf(initial.maxHeartRateBpm.takeIf { it > 0 }?.toString() ?: "") }
+    var ftp by remember { mutableStateOf(initial.ftpW.takeIf { it > 0 }?.toString() ?: "") }
     var female by remember { mutableStateOf(initial.riderFemale) }
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
@@ -168,6 +170,7 @@ private fun ProfileDialog(
             difficultyPercent = difficulty.toIntOrNull() ?: -1,
             maxHeartRateBpm = maxHr.trim().toIntOrNull() ?: 0,
             riderFemale = female,
+            ftpW = ftp.trim().toIntOrNull() ?: 0,
         )
         if (profile.name.isBlank()) {
             error = "Nom obligatoire"
@@ -207,6 +210,11 @@ private fun ProfileDialog(
                 OutlinedTextField(
                     maxHr, { maxHr = it },
                     label = { Text("FC max (bpm, pour les zones cardio)") },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    ftp, { ftp = it },
+                    label = { Text("FTP (W, pour les entraînements)") },
                     singleLine = true,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
