@@ -7,10 +7,12 @@ Decisions taken after the initial specification, with their reason. Newest first
 - **BLE scan must stay unfiltered**: a bonded Noza S stops advertising its FE-C service UUID, so a
   scan filter on `6e40fec1` makes the trainer invisible (`TrainerConnection`). Spike 01 scanned
   unfiltered, which is why it worked. Kept: match on name ("NOZA") or FE-C UUID in the scan record.
-- **Live power in the app is still unproven**: 17 sessions recorded, all 0 W, and no sample with
-  power > 0. The FE-C codecs were validated in spike 01 and frames do arrive, but page 25 (power)
-  has not yet been observed in the app. A page census is logged (every 40 frames) so the next ride
-  settles it.
+- **Live power proven in the app (2026-12-06, real ride on the Noza S)**: page 25 arrives
+  (census: 0x10/0x19/0x50/0x51), power 52 → 115 W in the screen, speed 4.4 → 10.2 km/h on a 4.5 %
+  gradient, batch 4.5 → 3.8 % following the route. Session recorded: 151 s, 180 m, avg 48 W,
+  max 144 W, 7.2 kJ, 7 m D+, 151 samples; FIT export valid (independent decoder: CRC ok, sport
+  cycling, sub_sport virtual_activity). Earlier zeroed sessions were idle trainer, not a bug in
+  the link.
 
 ## 2026-12-06 (user, after the spikes)
 
