@@ -43,6 +43,10 @@ interface SessionDao {
     @Query("SELECT * FROM session_sample WHERE sessionId = :sessionId ORDER BY tS")
     suspend fun samplesForSession(sessionId: Long): List<SessionSampleEntity>
 
+    /** Samples go with the session (foreign key cascade). */
+    @Query("DELETE FROM session WHERE id = :id")
+    suspend fun deleteSession(id: Long)
+
     @Query("SELECT COUNT(*) FROM session WHERE profileId = :profileId")
     suspend fun sessionCountForProfile(profileId: Long): Int
 

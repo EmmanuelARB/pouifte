@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -18,7 +19,9 @@ import androidx.navigation.compose.rememberNavController
 import app.pouifte.data.KeysStore
 import app.pouifte.data.ProfileEntity
 import app.pouifte.data.ProfileRepository
+import app.pouifte.data.SettingsStore
 import app.pouifte.data.TripRepository
+import app.pouifte.ui.settings.SettingsScreen
 import app.pouifte.service.SessionService
 import app.pouifte.service.TripPrepareService
 import app.pouifte.ui.session.SessionScreen
@@ -38,8 +41,25 @@ class MainActivity : ComponentActivity() {
     private val tripRepository get() = app.tripRepository
     private val keysStore get() = app.keysStore
 
+    /** True while the activity is shown in the small floating window. */
+    private var inPip by androidx.compose.runtime.mutableStateOf(false)
+
+    private val pipParams = android.app.PictureInPictureParams.Builder()
+        .setAspectRatio(android.util.Rational(16, 9))
+        .setAutoEnterEnabled(true) // API 31+, the app needs 33: Home slides the ride into a window
+
+    /** Called by the session route: the window may only shrink while a ride is on screen. */
+    private fun setPipAllowed(allowed: Boolean) {
+        setPictureInPictureParams(pipParams.setAutoEnterEnabled(allowed).build())
+    }
+
+    private fun enterPipNow() {
+        enterPictureInPictureMode(pipParams.build())
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        addOnPictureInPictureModeChangedListener { info -> inPip = info.isInPictureInPictureMode }
         // MapLibre must be initialized before any MapView is created (hard crash otherwise). Done
         // here rather than in Application so JVM tests never load the native library.
         org.maplibre.android.MapLibre.getInstance(this)
@@ -65,6 +85,7 @@ class MainActivity : ComponentActivity() {
                         navController.navigate("trips/${profile.id}")
                     },
                     onSave = { profilesViewModel.save(it) },
+                    onOpenSettings = { navController.navigate("settings") },
                     onDelete = { profile ->
                         lifecycleScope.launch {
                             // Room cascades the trip rows; their files must go the same way,
@@ -93,6 +114,10 @@ class MainActivity : ComponentActivity() {
                         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     }
                 }
+                DisposableEffect(Unit) {
+                    setPipAllowed(true)
+                    onDispose { setPipAllowed(false) }
+                }
                 val sessionState by app.sessionStateFlow.collectAsStateWithLifecycle()
                 LaunchedEffect(Unit) {
                     val needed = listOf(
@@ -107,12 +132,23 @@ class MainActivity : ComponentActivity() {
                 }
                 SessionScreen(
                     state = sessionState,
+                    pip = inPip,
+                    onEnterPip = { enterPipNow() },
                     onPause = { SessionService.command(this@MainActivity, SessionService.ACTION_PAUSE) },
                     onResume = { SessionService.command(this@MainActivity, SessionService.ACTION_RESUME) },
                     onEnd = {
                         SessionService.command(this@MainActivity, SessionService.ACTION_END)
                         navController.popBackStack()
                     },
+                )
+            }
+            composable("settings") {
+                val step by app.settings.observeImageStepKm
+                    .collectAsStateWithLifecycle(initialValue = SettingsStore.DEFAULT_IMAGE_STEP_KM)
+                SettingsScreen(
+                    imageStepKm = step,
+                    onImageStepChange = { lifecycleScope.launch { app.settings.setImageStepKm(it) } },
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable("history/{profileId}") { entry ->
@@ -164,6 +200,9 @@ class MainActivity : ComponentActivity() {
                     },
                     onStartPreparation = { trip ->
                         TripPrepareService.start(this@MainActivity, trip.id)
+                    },
+                    isOnMeteredNetwork = {
+                        getSystemService(android.net.ConnectivityManager::class.java).isActiveNetworkMetered
                     },
                     onStartSession = { trip -> navController.navigate("session/${trip.id}/$profileId") },
                     onOpenHistory = { navController.navigate("history/$profileId") },

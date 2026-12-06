@@ -89,6 +89,7 @@ class TripPrepareService : Service() {
             }
             writer = MbtilesWriter(file.absolutePath)
 
+            val imageStepKm = (applicationContext as PouifteApp).settings.imageStepKm()
             var buildUrl: String? = null
             var bounds: String? = null
             var streamedTiles = 0
@@ -98,6 +99,7 @@ class TripPrepareService : Service() {
                 skipPlaces = true, // decoded from the archive below, see PlacesFromArchive
                 existingPlaces = existingPlaces,
                 skipImages = hadImages,
+                imageStepKm = imageStepKm,
                 routeLegs = {
                     OrsRouter.route(
                         waypoints.map { GeoPoint(it.lat, it.lon) },
@@ -150,6 +152,7 @@ class TripPrepareService : Service() {
                             compassDeg = c.image.computedCompassDeg ?: c.image.compassDeg,
                             lat = c.image.lat,
                             lon = c.image.lon,
+                            stepKm = imageStepKm,
                         )
                     }
                 },

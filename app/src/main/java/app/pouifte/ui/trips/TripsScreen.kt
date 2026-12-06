@@ -44,6 +44,9 @@ import app.pouifte.data.TripStatus
 import app.pouifte.domain.trip.Geocoded
 import kotlinx.coroutines.launch
 
+/** Typical download of a trip preparation (spike 2b: 175 MB), shown in the mobile data warning. */
+private const val PREPARATION_MB_HINT = 175
+
 /** Trips of the selected profile; creation searches addresses with Photon. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,11 +57,33 @@ fun TripsScreen(
     onSearch: suspend (String) -> List<Geocoded>,
     onCreate: (start: Geocoded, end: Geocoded) -> Unit,
     onStartPreparation: (TripEntity) -> Unit,
+    isOnMeteredNetwork: () -> Boolean,
     onStartSession: (TripEntity) -> Unit,
     onOpenHistory: () -> Unit,
     onDelete: (TripEntity) -> Unit,
 ) {
     var creating by remember { mutableStateOf(false) }
+    var confirmingMobileData by remember { mutableStateOf<TripEntity?>(null) }
+    confirmingMobileData?.let { trip ->
+        AlertDialog(
+            onDismissRequest = { confirmingMobileData = null },
+            title = { Text("Données mobiles") },
+            text = {
+                Text(
+                    "Tu n'es pas sur un Wi-Fi. La préparation de « ${trip.name} » télécharge la carte " +
+                        "et les images de rue : environ $PREPARATION_MB_HINT Mo, et davantage si le " +
+                        "trajet est long. Continuer quand même ?",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmingMobileData = null
+                    onStartPreparation(trip)
+                }) { Text("Télécharger") }
+            },
+            dismissButton = { TextButton(onClick = { confirmingMobileData = null }) { Text("Annuler") } },
+        )
+    }
     if (creating) {
         NewTripDialog(
             onSearch = onSearch,
@@ -122,7 +147,10 @@ fun TripsScreen(
                                     Row {
                                         when (TripStatus.fromString(trip.status)) {
                                             TripStatus.DRAFT, TripStatus.PREPARING -> IconButton(
-                                                onClick = { onStartPreparation(trip) },
+                                                onClick = {
+                                                    if (isOnMeteredNetwork()) confirmingMobileData = trip
+                                                    else onStartPreparation(trip)
+                                                },
                                             ) {
                                                 Icon(
                                                     Icons.Default.Refresh,

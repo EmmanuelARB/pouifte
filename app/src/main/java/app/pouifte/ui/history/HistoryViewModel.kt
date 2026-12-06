@@ -63,6 +63,17 @@ class HistoryViewModel(
         }
     }
 
+    /** Removes the session, its samples and its exported FIT file. */
+    fun delete(session: SessionEntity) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                sessionDao.deleteSession(session.id)
+                File(exportsDir, "session-${session.id}.fit").delete()
+            }
+            _selected.value = null
+        }
+    }
+
     fun close() {
         _selected.value = null
     }

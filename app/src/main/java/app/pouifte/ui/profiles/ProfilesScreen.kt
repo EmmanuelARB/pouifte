@@ -13,10 +13,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,6 +51,7 @@ fun ProfilesScreen(
     onSelect: (ProfileEntity) -> Unit,
     onSave: suspend (ProfileEntity) -> String?,
     onDelete: (ProfileEntity) -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     var editing by remember { mutableStateOf<ProfileEntity?>(null) }
     var deleting by remember { mutableStateOf<ProfileEntity?>(null) }
@@ -57,7 +60,16 @@ fun ProfilesScreen(
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.app_name)) },
+                actions = {
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(Icons.Default.Settings, contentDescription = "Réglages")
+                    }
+                },
+            )
+        },
         floatingActionButton = {
             FloatingActionButton(onClick = { editing = ProfileEntity(name = "", riderMassKg = 75.0, riderHeightM = 1.75, createdAtMs = System.currentTimeMillis()) }) {
                 Icon(Icons.Default.Add, contentDescription = "Nouveau profil")
@@ -141,6 +153,7 @@ private fun ProfileDialog(
     var bikeMass by remember { mutableStateOf(initial.bikeMassKg.toString()) }
     var difficulty by remember { mutableStateOf(initial.difficultyPercent.toString()) }
     var maxHr by remember { mutableStateOf(initial.maxHeartRateBpm.takeIf { it > 0 }?.toString() ?: "") }
+    var female by remember { mutableStateOf(initial.riderFemale) }
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -154,6 +167,7 @@ private fun ProfileDialog(
             bikeMassKg = bikeMass.toDoubleOrNull() ?: -1.0,
             difficultyPercent = difficulty.toIntOrNull() ?: -1,
             maxHeartRateBpm = maxHr.trim().toIntOrNull() ?: 0,
+            riderFemale = female,
         )
         if (profile.name.isBlank()) {
             error = "Nom obligatoire"
@@ -195,6 +209,11 @@ private fun ProfileDialog(
                     label = { Text("FC max (bpm, pour les zones cardio)") },
                     singleLine = true,
                 )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Cycliste 3D", Modifier.padding(top = 10.dp))
+                    FilterChip(selected = !female, onClick = { female = false }, label = { Text("Homme") })
+                    FilterChip(selected = female, onClick = { female = true }, label = { Text("Femme") })
+                }
                 if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error)
             }
         },

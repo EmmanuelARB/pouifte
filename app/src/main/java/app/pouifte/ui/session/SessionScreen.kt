@@ -62,13 +62,20 @@ private const val SESSION_TILT = 60.0
 @Composable
 fun SessionScreen(
     state: SessionUiState,
+    pip: Boolean,
+    onEnterPip: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onEnd: () -> Unit,
 ) {
+    if (pip) {
+        PipLayout(state)
+        return
+    }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             RouteMap(state)
+            Cyclist3D(state.cadenceRpm, state.running, state.riderFemale)
             NumbersOverlay(state, Modifier.align(Alignment.TopStart))
             if (!state.running) {
                 Text(
@@ -90,7 +97,44 @@ fun SessionScreen(
             } else {
                 Button(onClick = onResume, modifier = Modifier.weight(1f)) { Text("Reprendre") }
             }
+            OutlinedButton(onClick = onEnterPip) { Text("Petite fenêtre") }
             Button(onClick = onEnd, modifier = Modifier.weight(1f)) { Text("Terminer") }
+        }
+    }
+}
+
+/**
+ * Floating-window layout (PiP windows are not interactive, pause/end stay in the notification):
+ * the street image behind, and the three numbers that matter at a glance.
+ */
+@Composable
+private fun PipLayout(state: SessionUiState) {
+    Box(Modifier.fillMaxSize().background(Color(0xFF22201C))) {
+        val bytes = state.imageBytes
+        val bitmap = remember(bytes) {
+            bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
+        }
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap,
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        Row(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xAA000000)).padding(4.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            Text("%d W".format(state.powerW), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("%.1f %%".format(state.gradePercent), color = Color.White, fontSize = 18.sp)
+            Text("%.0f km".format(state.tripRemainingKm), color = Color.White, fontSize = 18.sp)
+        }
+        if (!state.running) {
+            Text(
+                "Pause", Modifier.align(Alignment.TopCenter).background(Color(0xCC000000)).padding(4.dp),
+                color = Color.White, fontSize = 12.sp,
+            )
         }
     }
 }
@@ -131,6 +175,7 @@ private fun NumbersOverlay(state: SessionUiState, modifier: Modifier = Modifier)
             state.nearestPlace?.let { Text(it, fontSize = 16.sp, fontWeight = FontWeight.Medium) }
             Text(state.linkState, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(state.hrLinkState, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(state.cadenceLinkState, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -164,14 +209,14 @@ private fun RouteMap(state: SessionUiState) {
                         LineLayer("route-line", "route").withProperties(lineColor("#d6336c"), lineWidth(5f)),
                     )
                 }
+                // The rider itself is the Cyclist3D overlay; this invisible-sized dot only keeps
+                // the source alive for the position updates.
                 val source = GeoJsonSource("rider")
                 style.addSource(source)
                 style.addLayer(
                     CircleLayer("rider-dot", "rider").withProperties(
-                        circleRadius(9f),
+                        circleRadius(3f),
                         circleColor("#1c7ed6"),
-                        circleStrokeColor("#ffffff"),
-                        circleStrokeWidth(3f),
                     ),
                 )
                 riderSource.value = source

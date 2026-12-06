@@ -15,7 +15,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         SessionEntity::class,
         SessionSampleEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class PouifteDatabase : RoomDatabase() {
@@ -40,9 +40,16 @@ abstract class PouifteDatabase : RoomDatabase() {
             }
         }
 
+        /** v2 -> v3: which 3D cyclist model the profile rides. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE profile ADD COLUMN riderFemale INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun build(context: Context): PouifteDatabase =
             Room.databaseBuilder(context, PouifteDatabase::class.java, "pouifte.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
 
         fun buildInMemory(context: Context): PouifteDatabase =

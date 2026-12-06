@@ -103,3 +103,23 @@ Decisions taken after the initial specification, with their reason. Newest first
 - **Power source: FE-C page 25**, Cycling Power only as a fallback (the Noza S sends malformed
   Cycling Power frames whose power field is nevertheless correct).
 - **Cadence may be missing**: the Noza S does not report it; the session screen shows "—".
+
+- **Settings screen** (gear on the profile list): street image step 0.5 / 1 / 2 / 5 km, 1 km by
+  default. Applied when a trip is prepared and stored with its images (`stepKm`), so the session
+  triggers images on the same grid; trips prepared earlier keep 1 km.
+- **Mobile data warning** before a preparation (`isActiveNetworkMetered`), quoting ~175 MB.
+  The real size is only known after the plan, so the figure is a typical one.
+- **Session deletion** from its detail screen: row, samples (FK cascade) and exported FIT file.
+  The trip's progress is not rolled back.
+- **PiP**: the activity declares `supportsPictureInPicture`; auto-enter on Home (API 31+) is armed
+  only while the session screen is shown, plus a "Petite fenêtre" button. The PiP layout is the
+  street image with power, grade and km left. The BLE session lives in its service, unaffected.
+- **3D cyclist** = procedural skeleton (two-bone leg IK on a crank angle, pinhole camera), drawn
+  as a Compose overlay at the rider's screen point, pedalling at the measured cadence. No model
+  file, hence no licence. Male/female chosen per profile (`riderFemale`, schema v3).
+
+- **Cadence sensor over BLE CSC (0x1816 / 0x2A5B), crank data only**, verified on the tablet with a
+  Coospo-type `BK6LC-…` sensor: it advertises 0x1816 and sends crank-only frames (flags 0x02) about
+  every second, repeating the last event time while the cranks are still. Cadence comes from
+  the crank deltas; no new event for 2.5 s means 0 rpm. The sensor takes priority over the
+  trainer's cadence for 3 s after its last value. Sniff with `adb logcat -s CadenceSensor`.

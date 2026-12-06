@@ -33,6 +33,7 @@ import app.pouifte.domain.session.SessionEngine
 import app.pouifte.domain.session.SessionEvent
 import app.pouifte.domain.trip.MapillaryImages
 import app.pouifte.session.SessionState
+import app.pouifte.trainer.CadenceConnection
 import app.pouifte.trainer.HeartRateConnection
 import app.pouifte.trainer.TrainerConnection
 import kotlinx.coroutines.CoroutineScope
@@ -58,6 +59,8 @@ class SessionService : Service() {
     private var tickLoop: Job? = null
     private var trainer: TrainerConnection? = null
     private var heartRate: HeartRateConnection? = null
+    private var cadenceSensor: CadenceConnection? = null
+    private var lastSensorCadenceMs = 0L
     private var maxHeartRateBpm = 0
     private var engine: SessionEngine? = null
     private var tripId = 0L
@@ -115,7 +118,9 @@ class SessionService : Service() {
             return
         }
         mapillaryToken = app.keysStore.load()?.mapillaryToken
-        imageIdsByKm = loadImages(this, tripId).associate { it.kmIndex to it.imageId }
+        val storedImages = loadImages(this, tripId)
+        imageIdsByKm = storedImages.associate { it.kmIndex to it.imageId }
+        val imageStepKm = storedImages.firstOrNull()?.stepKm ?: 1.0
         placeIndex = PlaceIndex(app.tripRepository.files.loadPlaces(tripId))
 
         val model = RideModel(
@@ -130,6 +135,7 @@ class SessionService : Service() {
             config = SessionConfig(
                 difficultyPercent = profile.difficultyPercent,
                 powerCorrection = profile.powerCorrection,
+                imageEveryKm = imageStepKm,
             ),
         )
         this.engine = engine
@@ -175,6 +181,7 @@ class SessionService : Service() {
             it.copy(
                 mapPath = app.tripRepository.files.mapFile(tripId).absolutePath,
                 routeGeoJson = routeGeoJson,
+                riderFemale = profile.riderFemale,
                 profileElevations = elevations,
                 running = true,
                 tripTotalKm = route.lengthM / 1000,
@@ -186,7 +193,12 @@ class SessionService : Service() {
 
         trainer = TrainerConnection(
             context = applicationContext,
-            onPower = { watts, cadence, tMs -> engine.onPower(watts, tMs).also { cadence?.let { c -> engine.onCadence(c, tMs) } } },
+            onPower = { watts, cadence, tMs ->
+                engine.onPower(watts, tMs)
+                // A dedicated cadence sensor wins over the trainer's own value while it reports.
+                val sensorActive = tMs - lastSensorCadenceMs < SENSOR_PRIORITY_MS
+                if (cadence != null && !sensorActive) engine.onCadence(cadence, tMs)
+            },
             onLinkState = { state -> SessionState.update { it.copy(linkState = state) } },
         ).also { it.startScan() }
 
@@ -203,6 +215,16 @@ class SessionService : Service() {
                 }
             },
             onLinkState = { state -> SessionState.update { it.copy(hrLinkState = state) } },
+        ).also { it.startScan() }
+
+        // Cadence sensor (BLE CSC): optional, like the strap.
+        cadenceSensor = CadenceConnection(
+            context = applicationContext,
+            onCadence = { rpm, tMs ->
+                lastSensorCadenceMs = tMs
+                engine.onCadence(rpm, tMs)
+            },
+            onLinkState = { state -> SessionState.update { it.copy(cadenceLinkState = state) } },
         ).also { it.startScan() }
 
         val events = engine.start(SystemClock.elapsedRealtime())
@@ -344,6 +366,7 @@ class SessionService : Service() {
         notifyText("Séance terminée : %.1f km".format(summary.distanceM / 1000))
         trainer?.disconnect()
         heartRate?.disconnect()
+        cadenceSensor?.disconnect()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -449,6 +472,7 @@ class SessionService : Service() {
     override fun onDestroy() {
         trainer?.disconnect()
         heartRate?.disconnect()
+        cadenceSensor?.disconnect()
         scope.cancel()
         super.onDestroy()
     }
@@ -460,6 +484,7 @@ class SessionService : Service() {
         private const val NOTIFICATION_ID = 10
         private const val FAILED_ID = 11
         private const val TICK_MS = 200L
+        private const val SENSOR_PRIORITY_MS = 3_000L
         const val ACTION_START = "app.pouifte.START_SESSION"
         const val ACTION_PAUSE = "app.pouifte.PAUSE_SESSION"
         const val ACTION_RESUME = "app.pouifte.RESUME_SESSION"

@@ -16,5 +16,7 @@ data class ProfileEntity(
     /** Cardio zones are computed from this (user decision: zones by % of max HR). 0 = unknown. */
     val maxHeartRateBpm: Int = 0,
     val restingHeartRateBpm: Int = 0,
+    /** Picks the female or male 3D cyclist on the session map. */
+    val riderFemale: Boolean = false,
     val createdAtMs: Long,
 )

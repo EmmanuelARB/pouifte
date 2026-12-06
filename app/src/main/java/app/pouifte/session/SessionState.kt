@@ -29,10 +29,12 @@ data class SessionUiState(
     val heartRateBpm: Int? = null,
     val hrZoneLabel: String? = null,
     val hrLinkState: String = "Cardio : —",
+    val cadenceLinkState: String = "Cadence : —",
     val caloriesKcal: Double = 0.0,
     val riderLat: Double? = null,
     val riderLon: Double? = null,
     val headingDeg: Double = 0.0,
+    val riderFemale: Boolean = false,
 )
 
 /** Process-wide session state: one session at a time, by design. */

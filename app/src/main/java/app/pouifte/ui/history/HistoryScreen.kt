@@ -18,7 +18,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -31,6 +33,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -67,6 +72,7 @@ fun HistoryScreen(
             profileName = profileName,
             detail = current,
             onBack = { viewModel.close() },
+            onDelete = { viewModel.delete(current.session) },
         )
         return
     }
@@ -123,7 +129,24 @@ private fun sessionLine(s: SessionEntity): String = buildString {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SessionDetailScreen(profileName: String, detail: SessionDetail, onBack: () -> Unit) {
+private fun SessionDetailScreen(
+    profileName: String,
+    detail: SessionDetail,
+    onBack: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    var confirmingDelete by remember { mutableStateOf(false) }
+    if (confirmingDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmingDelete = false },
+            title = { Text("Supprimer cette séance ?") },
+            text = { Text("Les mesures et le fichier FIT seront effacés. La progression du voyage ne change pas.") },
+            confirmButton = {
+                TextButton(onClick = { confirmingDelete = false; onDelete() }) { Text("Supprimer") }
+            },
+            dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text("Annuler") } },
+        )
+    }
     val context = LocalContext.current
     val session = detail.session
     val maxHr = detail.samples.mapNotNull { it.heartRateBpm }.maxOrNull()
@@ -138,6 +161,9 @@ private fun SessionDetailScreen(profileName: String, detail: SessionDetail, onBa
                     }
                 },
                 actions = {
+                    IconButton(onClick = { confirmingDelete = true }) {
+                        Icon(Icons.Default.Delete, contentDescription = "Supprimer la séance")
+                    }
                     detail.fitFile?.let { file ->
                         IconButton(onClick = { shareFit(context, file) }) {
                             Icon(Icons.Default.Share, contentDescription = "Partager le FIT")

@@ -16,13 +16,15 @@ data class StoredImage(
     val compassDeg: Double?,     // computed compass angle when known
     val lat: Double,
     val lon: Double,
+    /** Step (km) between images when the trip was prepared; the session must use the same one. */
+    val stepKm: Double = 1.0,
 )
 
 fun saveImages(context: Context, tripId: Long, images: List<StoredImage>) {
     val dir = File(File(context.filesDir, "trips"), tripId.toString())
     dir.mkdirs()
     File(dir, "images.json").writeText(
-        Json.encodeToString(ListSerializer(StoredImage.serializer()), images),
+        Json { encodeDefaults = true }.encodeToString(ListSerializer(StoredImage.serializer()), images),
     )
 }
 
