@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -68,6 +69,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Launcher icon on the night violet background, while the app itself starts up. The
+        // starting theme hands over to Theme.Pouifte, which keeps the dark window and bars.
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         addOnPictureInPictureModeChangedListener { info -> inPip = info.isInPictureInPictureMode }
         // MapLibre must be initialized before any MapView is created (hard crash otherwise). Done

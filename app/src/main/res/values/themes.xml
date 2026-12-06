@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!--
+      Starting theme: the system splash screen (androidx core-splashscreen) shows the launcher
+      icon on the same night violet as the icon background, then hands over to the app theme.
+    -->
+    <style name="Theme.Pouifte.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/pouifte_night</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.Pouifte</item>
+    </style>
+
+    <!--
       Window theme before Compose draws: night violet window (matches the launcher icon and the
       dark headers), transparent system bars. Every screen starts with a dark header, so the
       status bar icons stay light; MainActivity configures that through enableEdgeToEdge.
