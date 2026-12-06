@@ -1,0 +1,43 @@
+package app.pouifte.session
+
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/** What the session screen shows; written by the service, read by the UI (no binder needed). */
+data class SessionUiState(
+    val running: Boolean = false,
+    val finished: Boolean = false,
+    val linkState: String = "—",
+    val powerW: Int = 0,
+    val cadenceRpm: Int? = null,
+    val speedKmh: Double = 0.0,
+    val gradePercent: Double = 0.0,
+    val trainerGradePercent: Double = 0.0,
+    val sessionKm: Double = 0.0,
+    val movingTimeS: Int = 0,
+    val tripDoneKm: Double = 0.0,
+    val tripTotalKm: Double = 0.0,
+    val tripRemainingKm: Double = 0.0,
+    val nearestPlace: String? = null,
+    val nextPlace: String? = null,
+    val imageKmIndex: Int? = null,
+    val imageBytes: ByteArray? = null,
+    val message: String? = null,
+    val mapPath: String? = null,
+    val routeGeoJson: String? = null,
+    /** Elevation every 50 m along the route, for the profile strip at the bottom of the screen. */
+    val profileElevations: DoubleArray? = null,
+    val riderLat: Double? = null,
+    val riderLon: Double? = null,
+    val headingDeg: Double = 0.0,
+)
+
+/** Process-wide session state: one session at a time, by design. */
+object SessionState {
+    val flow = MutableStateFlow(SessionUiState())
+    fun update(block: (SessionUiState) -> SessionUiState) {
+        flow.value = block(flow.value)
+    }
+    fun reset() {
+        flow.value = SessionUiState()
+    }
+}

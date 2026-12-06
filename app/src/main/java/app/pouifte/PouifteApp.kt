@@ -10,6 +10,7 @@ import app.pouifte.data.TripRepository
 
 /** Owns the single database and repositories; services reach them through here. */
 class PouifteApp : Application() {
+
     val database by lazy {
         androidx.room.Room.databaseBuilder(this, PouifteDatabase::class.java, "pouifte.db").build()
     }
@@ -17,4 +18,5 @@ class PouifteApp : Application() {
     val profileRepository by lazy { ProfileRepository(database.profileDao(), settings) }
     val tripRepository by lazy { TripRepository(database.tripDao(), database.waypointDao(), TripFiles(this)) }
     val keysStore by lazy { KeysStore(this) }
+    val sessionStateFlow get() = app.pouifte.session.SessionState.flow
 }

@@ -14,6 +14,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
@@ -52,6 +53,7 @@ fun TripsScreen(
     onSearch: suspend (String) -> List<Geocoded>,
     onCreate: (start: Geocoded, end: Geocoded) -> Unit,
     onStartPreparation: (TripEntity) -> Unit,
+    onStartSession: (TripEntity) -> Unit,
     onDelete: (TripEntity) -> Unit,
 ) {
     var creating by remember { mutableStateOf(false) }
@@ -116,9 +118,14 @@ fun TripsScreen(
                                                 onClick = { onStartPreparation(trip) },
                                             ) {
                                                 Icon(
-                                                    Icons.Default.PlayArrow,
+                                                    Icons.Default.Refresh,
                                                     contentDescription = "Préparer",
                                                 )
+                                            }
+                                            TripStatus.READY, TripStatus.FROZEN -> IconButton(
+                                                onClick = { onStartSession(trip) },
+                                            ) {
+                                                Icon(Icons.Default.PlayArrow, contentDescription = "Rouler")
                                             }
                                             else -> Unit
                                         }

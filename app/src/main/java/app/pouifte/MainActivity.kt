@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -17,7 +18,9 @@ import app.pouifte.data.KeysStore
 import app.pouifte.data.ProfileEntity
 import app.pouifte.data.ProfileRepository
 import app.pouifte.data.TripRepository
+import app.pouifte.service.SessionService
 import app.pouifte.service.TripPrepareService
+import app.pouifte.ui.session.SessionScreen
 import app.pouifte.ui.profiles.ProfilesScreen
 import app.pouifte.ui.profiles.ProfilesViewModel
 import app.pouifte.ui.trips.TripsScreen
@@ -34,6 +37,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // MapLibre must be initialized before any MapView is created (hard crash otherwise). Done
+        // here rather than in Application so JVM tests never load the native library.
+        org.maplibre.android.MapLibre.getInstance(this)
         enableEdgeToEdge()
         setContent {
             MaterialTheme { PouifteNav() }
@@ -66,6 +72,38 @@ class MainActivity : ComponentActivity() {
                     },
                 )
             }
+            composable("session/{tripId}/{profileId}") { entry ->
+                val navTripId = entry.arguments?.getString("tripId")?.toLongOrNull() ?: return@composable
+                val navProfileId = entry.arguments?.getString("profileId")?.toLongOrNull() ?: return@composable
+                val permissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                    androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
+                ) { grants ->
+                    if (grants.values.all { it }) {
+                        SessionService.start(this@MainActivity, navTripId, navProfileId)
+                    }
+                }
+                val sessionState by app.sessionStateFlow.collectAsStateWithLifecycle()
+                LaunchedEffect(Unit) {
+                    val needed = listOf(
+                        android.Manifest.permission.BLUETOOTH_SCAN,
+                        android.Manifest.permission.BLUETOOTH_CONNECT,
+                    ).filter {
+                        // Context.checkSelfPermission (API 23+) avoids pulling androidx.core in.
+                        checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                    }
+                    if (needed.isEmpty()) SessionService.start(this@MainActivity, navTripId, navProfileId)
+                    else permissionLauncher.launch(needed.toTypedArray())
+                }
+                SessionScreen(
+                    state = sessionState,
+                    onPause = { SessionService.command(this@MainActivity, SessionService.ACTION_PAUSE) },
+                    onResume = { SessionService.command(this@MainActivity, SessionService.ACTION_RESUME) },
+                    onEnd = {
+                        SessionService.command(this@MainActivity, SessionService.ACTION_END)
+                        navController.popBackStack()
+                    },
+                )
+            }
             composable("trips/{profileId}") { entry ->
                 val profileId = entry.arguments?.getString("profileId")?.toLongOrNull() ?: return@composable
                 val profilesViewModel: ProfilesViewModel =
@@ -95,6 +133,7 @@ class MainActivity : ComponentActivity() {
                     onStartPreparation = { trip ->
                         TripPrepareService.start(this@MainActivity, trip.id)
                     },
+                    onStartSession = { trip -> navController.navigate("session/${trip.id}/$profileId") },
                     onDelete = { tripsViewModel.delete(it) },
                 )
             }

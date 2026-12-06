@@ -79,6 +79,21 @@ object MapillaryImages {
         KmImageChoice(sample.kmIndex, chooseImage(images, sample.headingDeg, sample.point))
     }
 
+    /**
+     * Thumbnail URL of one image, resolved on demand: the CDN links are signed and short-lived, so
+     * they are never stored with the trip (only image ids are).
+     */
+    suspend fun imageUrl(id: String, token: String): String? {
+        val body = httpGetText(
+            "https://graph.mapillary.com/$id?fields=thumb_1024_url",
+            mapOf("Authorization" to "OAuth $token"),
+        )
+        return parseThumbUrl(body)
+    }
+
+    fun parseThumbUrl(body: String): String? =
+        Json.parseToJsonElement(body).jsonObject["thumb_1024_url"]?.jsonPrimitive?.contentOrNull
+
     private fun JsonObject.toStreetImage(): StreetImage {
         // Mapillary's own position estimate (computed_geometry) when present, raw geometry otherwise.
         val position = (this["computed_geometry"] ?: this["geometry"])?.jsonObject?.get("coordinates")?.jsonArray
