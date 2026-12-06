@@ -45,6 +45,10 @@ class TrainerConnection(
     private val ops = ArrayDeque<Pair<String, () -> Boolean>>()
     private var busy = false
     private var lastGrade: Double? = null
+    private var connectAttempts = 0
+    private var fecFrames = 0
+    private val pages = HashMap<Int, Int>()
+    private var stopping = false
 
     val isConnected: Boolean get() = gatt != null
 
@@ -73,10 +77,9 @@ class TrainerConnection(
             return
         }
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
-        val filters = listOf(
-            ScanFilter.Builder().setServiceUuid(android.os.ParcelUuid(FEC_SERVICE)).build(),
-        )
-        scanner.startScan(filters, settings, scanCallback)
+        // Unfiltered on purpose: spike 01 showed the Noza S advertising 1818+fec1, but a bonded
+        // trainer can stop advertising service UUIDs, which would make a service filter blind.
+        scanner.startScan(null, settings, scanCallback)
         onLinkState("Recherche du trainer…")
         main.postDelayed({ if (gatt == null) { stopScan(); onLinkState("Trainer introuvable") } }, 20_000)
     }
@@ -89,10 +92,12 @@ class TrainerConnection(
 
     private fun connect(device: BluetoothDevice) {
         onLinkState("Connexion…")
+        Log.i(TAG, "connecting to ${device.address}")
         gatt = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
     }
 
     fun disconnect() {
+        stopping = true
         gatt?.let {
             runCatching { it.disconnect() }
             runCatching { it.close() }
@@ -163,18 +168,27 @@ class TrainerConnection(
 
     private val callback = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) = main.post {
+            Log.i(TAG, "connection state: status=$status newState=$newState")
             if (newState == BluetoothProfile.STATE_CONNECTED) {
                 onLinkState("Connecté, découverte des services…")
                 g.discoverServices()
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-                onLinkState("Déconnecté ($status)")
+                onLinkState("Déconnecté (status $status)")
+                runCatching { g.close() }
                 gatt = null
                 busy = false
                 ops.clear()
+                // status 133 is the usual "link lost / stale GATT" case: one clean retry helps.
+                if (connectAttempts < MAX_CONNECT_ATTEMPTS && !stopping) {
+                    connectAttempts++
+                    Log.i(TAG, "retrying connection (attempt ${connectAttempts + 1})")
+                    main.postDelayed({ if (gatt == null) startScan() }, 1_500)
+                }
             }
         }.let {}
 
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) = main.post {
+            Log.i(TAG, "services discovered: status=$status, count=${g.services.size}")
             val fec = g.getService(FEC_SERVICE) != null
             val ftms = g.getService(FTMS_SERVICE) != null
             when {
@@ -205,7 +219,18 @@ class TrainerConnection(
     private fun onValue(uuid: UUID, value: ByteArray, nowMs: Long) {
         when (uuid) {
             FEC_OVER_BLE_RX -> {
-                val frame = Fec.decode(value) ?: return
+                fecFrames++
+                val pageNumber = value.getOrNull(4)?.toInt()?.and(0xFF) ?: -1
+                pages[pageNumber] = (pages[pageNumber] ?: 0) + 1
+                if (fecFrames % 40 == 1) {
+                    // Page census: page 25 (0x19) carries power; its absence here would explain
+                    // a session that stays at 0 W while the trainer is linked.
+                    Log.i(TAG, "FE-C frames=$fecFrames pages=${pages.entries.sortedBy { it.key }.joinToString { "0x%02X:%d".format(it.key, it.value) }}")
+                }
+                val frame = Fec.decode(value) ?: run {
+                    Log.w(TAG, "bad FE-C frame: ${value.joinToString(" ") { "%02X".format(it) }}")
+                    return
+                }
                 val page = app.pouifte.domain.trainer.parseFecPage(frame.page)
                 if (page is FecPage.SpecificTrainerData) {
                     page.powerW?.let { onPower(it, page.cadenceRpm, nowMs) }
@@ -225,5 +250,6 @@ class TrainerConnection(
         private val FTMS_SERVICE = sig(0x1826)
         private val CCCD = sig(0x2902)
         private const val FEC_CHANNEL = 0x05
+        private const val MAX_CONNECT_ATTEMPTS = 2
     }
 }
