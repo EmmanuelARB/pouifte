@@ -169,6 +169,8 @@ class TripPrepareService : Service() {
                     }
                 },
             )
+            runCatching { app.pouifte.data.LowZoomFill.ensure(repository.files, tripId, prepared.route) }
+                .onFailure { Log.w(TAG, "low zoom fill skipped: ${it.message}") }
             val buildKey = buildUrl?.substringAfterLast('/') ?: ""
             repository.setPrepared(tripId, prepared.route.lengthM, prepared.route.profile.ascentM, buildKey)
             notifyDone(trip.name, prepared)

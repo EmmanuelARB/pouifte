@@ -132,3 +132,7 @@ Decisions taken after the initial specification, with their reason. Newest first
   position, stats (km done/left, D+ done/left scaled to the trip's total, D-, altitudes, steepest
   200 m grade, finished sessions, average speed and the riding time left at that speed, next
   towns) and the "Rouler / Reprendre" button. Landscape: map left, details right.
+- **Low zoom fill** (`LowZoomFill`): zoom 0–7 over the route's bounding box (+ margin), ~25 tiles,
+  added to the trip's MBTiles from the same Protomaps build so the overview map has no blank
+  around the corridor. Done after a preparation, or the first time an older trip's preview opens
+  (marker `lowzoom.done`); skipped silently when offline.

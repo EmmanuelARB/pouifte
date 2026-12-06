@@ -17,6 +17,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.pouifte.data.KeysStore
+import app.pouifte.data.LowZoomFill
 import app.pouifte.data.ProfileEntity
 import app.pouifte.data.ProfileRepository
 import app.pouifte.data.SettingsStore
@@ -81,6 +82,9 @@ class MainActivity : ComponentActivity() {
     private fun loadTripPreview(tripId: Long): TripPreviewData? = runBlocking {
         val trip = tripRepository.get(tripId) ?: return@runBlocking null
         val route = tripRepository.files.loadRoute(tripId) ?: return@runBlocking null
+        // Older trips lack the low zoom tiles around the corridor: fetch them once, skip if offline.
+        runCatching { LowZoomFill.ensure(tripRepository.files, tripId, route) }
+            .onFailure { android.util.Log.w("TripPreview", "low zoom fill skipped: ${it.message}") }
         val sessions = app.database.sessionDao().finishedSessionsForTrip(tripId)
             .map { SessionTotals(it.movingTimeS, it.distanceM) }
         val stats = computeTripStats(route, tripRepository.files.loadPlaces(tripId), trip.progressM, sessions)
