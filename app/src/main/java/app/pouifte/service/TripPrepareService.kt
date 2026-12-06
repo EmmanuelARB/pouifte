@@ -77,7 +77,7 @@ class TripPrepareService : Service() {
 
         val keys = keysStore.load()
         if (keys == null) {
-            fail(repository, tripId, "Clés absentes : pousse secrets.properties (voir KeysStore).")
+            fail(repository, tripId, "Clés API absentes : saisis-les dans Réglages.")
             return
         }
         val waypoints = repository.waypoints(tripId).sortedBy { it.indexInTrip }

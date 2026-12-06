@@ -208,6 +208,8 @@ class MainActivity : ComponentActivity() {
                 SettingsScreen(
                     imageStepKm = step,
                     onImageStepChange = { lifecycleScope.launch { app.settings.setImageStepKm(it) } },
+                    initialKeys = remember { app.keysStore.loadRaw() },
+                    onSaveKeys = { ors, mapillary -> app.keysStore.save(ors, mapillary) },
                     onBack = { navController.popBackStack() },
                 )
             }

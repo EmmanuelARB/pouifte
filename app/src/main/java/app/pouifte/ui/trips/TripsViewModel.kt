@@ -32,7 +32,8 @@ class TripsViewModel(
     val state: StateFlow<TripsUiState> = combine(
         repository.observeForProfile(profile.id),
         app.pouifte.service.PreparationProgress.flow,
-    ) { trips, progress -> TripsUiState(trips = trips, keysMissing = !keysStore.isConfigured, progress = progress) }
+        keysStore.keys,
+    ) { trips, progress, keys -> TripsUiState(trips = trips, keysMissing = keys == null, progress = progress) }
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5_000),

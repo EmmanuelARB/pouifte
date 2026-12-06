@@ -127,7 +127,7 @@ fun TripsScreen(
             if (state.keysMissing) {
                 AssistChip(
                     onClick = {},
-                    label = { Text("Clés absentes : adb push secrets.properties (voir KeysStore)") },
+                    label = { Text("Clés API absentes : à saisir dans Réglages") },
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                 )
             }
