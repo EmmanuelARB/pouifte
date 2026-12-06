@@ -16,3 +16,4 @@ spikes/04-routing/out/
 __pycache__/
 spikes/02-pmtiles/out/
 *.pmtiles
+spikes/03-imagery/out/

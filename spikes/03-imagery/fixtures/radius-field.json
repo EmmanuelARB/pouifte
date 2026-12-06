@@ -1,0 +1,119 @@
+{
+ "data": [
+  {
+   "id": "850566220887492",
+   "captured_at": 1765973984000,
+   "compass_angle": 104.208,
+   "computed_compass_angle": 100.64431240263,
+   "is_pano": false,
+   "quality_score": 0.725,
+   "computed_geometry": {
+    "type": "Point",
+    "coordinates": [
+     7.3333168473618,
+     50.510888087323
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     7.3333555,
+     50.5108389
+    ]
+   },
+   "thumb_1024_url": "https://example.invalid/thumb.jpg"
+  },
+  {
+   "id": "1945989429908741",
+   "captured_at": 1765973983500,
+   "compass_angle": 104.035,
+   "computed_compass_angle": 101.84479747773,
+   "is_pano": false,
+   "quality_score": 0.734,
+   "computed_geometry": {
+    "type": "Point",
+    "coordinates": [
+     7.333237207104,
+     50.510898066597
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     7.3332812,
+     50.5108507
+    ]
+   },
+   "thumb_1024_url": "https://example.invalid/thumb.jpg"
+  },
+  {
+   "id": "1747920265885887",
+   "captured_at": 1765973983000,
+   "compass_angle": 102.598,
+   "computed_compass_angle": 93.830679331946,
+   "is_pano": false,
+   "quality_score": 0.699,
+   "computed_geometry": {
+    "type": "Point",
+    "coordinates": [
+     7.3331576432268,
+     50.510905142862
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     7.3332062,
+     50.5108613
+    ]
+   },
+   "thumb_1024_url": "https://example.invalid/thumb.jpg"
+  },
+  {
+   "id": "1011322154549075",
+   "captured_at": 1765973981000,
+   "compass_angle": 103.424,
+   "computed_compass_angle": 82.049411941857,
+   "is_pano": false,
+   "quality_score": 0.704,
+   "computed_geometry": {
+    "type": "Point",
+    "coordinates": [
+     7.3330802034874,
+     50.510905156488
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     7.3331251,
+     50.5108737
+    ]
+   },
+   "thumb_1024_url": "https://example.invalid/thumb.jpg"
+  },
+  {
+   "id": "1353981489208678",
+   "captured_at": 1765973980000,
+   "compass_angle": 106.465,
+   "computed_compass_angle": 69.839615273112,
+   "is_pano": false,
+   "quality_score": 0.694,
+   "computed_geometry": {
+    "type": "Point",
+    "coordinates": [
+     7.3330056064244,
+     50.510894053593
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     7.3330501,
+     50.5108878
+    ]
+   },
+   "thumb_1024_url": "https://example.invalid/thumb.jpg"
+  }
+ ]
+}
