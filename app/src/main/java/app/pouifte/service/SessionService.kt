@@ -17,7 +17,11 @@ import app.pouifte.PouifteApp
 import app.pouifte.data.SessionEntity
 import app.pouifte.data.SessionSampleEntity
 import app.pouifte.data.TripStatus
+import app.pouifte.data.StoredImage
+import app.pouifte.data.cropPanoForward
 import app.pouifte.data.loadImages
+import app.pouifte.domain.imagery.panoForwardCrop
+import app.pouifte.domain.route.FrozenRoute
 import app.pouifte.domain.fit.FitActivityWriter
 import app.pouifte.domain.hr.HrZones
 import app.pouifte.domain.physics.Energy
@@ -88,7 +92,8 @@ class SessionService : Service() {
     private var sessionId = 0L
     private var startedAtMs = 0L
     private var mapillaryToken: String? = null
-    private var imageIdsByKm = mapOf<Int, String>()
+    private var imagesByKm = mapOf<Int, StoredImage>()
+    private var imageRoute: FrozenRoute? = null
     private var placeIndex: PlaceIndex? = null
     private var prefetchKm: Int? = null
 
@@ -156,7 +161,8 @@ class SessionService : Service() {
         }
         mapillaryToken = app.keysStore.load()?.mapillaryToken
         val storedImages = loadImages(this, tripId)
-        imageIdsByKm = storedImages.associate { it.kmIndex to it.imageId }
+        imagesByKm = storedImages.associateBy { it.kmIndex }
+        imageRoute = route
         val imageStepKm = storedImages.firstOrNull()?.stepKm ?: 1.0
         placeIndex = PlaceIndex(app.tripRepository.files.loadPlaces(tripId))
 
@@ -359,23 +365,34 @@ class SessionService : Service() {
     /** Image of the km just reached; the previous one stays on screen until the new bytes arrive. */
     private suspend fun loadImageForKm(kmIndex: Int) {
         val token = mapillaryToken ?: return
-        val id = imageIdsByKm[kmIndex] ?: return
-        val bytes = fetchImageBytes(id, token)
+        val image = imagesByKm[kmIndex] ?: return
+        val bytes = fetchImageBytes(image, token)
         if (bytes != null) {
             SessionState.update { it.copy(imageKmIndex = kmIndex, imageBytes = bytes) }
         }
     }
 
-    private suspend fun fetchImageBytes(id: String, token: String): ByteArray? = withContext(Dispatchers.IO) {
-        runCatching {
-            val url = MapillaryImages.imageUrl(id, token) ?: return@runCatching null
-            URL(url).openConnection().apply {
-                setRequestProperty("User-Agent", "pouifte/0.1")
-                connectTimeout = 15_000
-                readTimeout = 20_000
-            }.getInputStream().use { it.readBytes() }
-        }.onFailure { Log.w(TAG, "image $id failed: ${it.message}") }.getOrNull()
-    }
+    /**
+     * Image bytes ready to show. A 360° panorama is fetched at 2048 px and cut to the view along the
+     * road (a 90° window of a 1024 px panorama would be 256 px wide, and uncut it is a flat, blurry
+     * band of sky and ground).
+     */
+    private suspend fun fetchImageBytes(image: StoredImage, token: String): ByteArray? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val size = if (image.isPano) 2048 else 1024
+                val url = MapillaryImages.imageUrl(image.imageId, token, size) ?: return@runCatching null
+                val bytes = URL(url).openConnection().apply {
+                    setRequestProperty("User-Agent", "pouifte/0.1")
+                    connectTimeout = 15_000
+                    readTimeout = 20_000
+                }.getInputStream().use { it.readBytes() }
+                if (!image.isPano) return@runCatching bytes
+                val heading = imageRoute?.headingAt(image.kmIndex * image.stepKm * 1000.0) ?: 0.0
+                val crop = panoForwardCrop(image.compassDeg ?: heading, heading)
+                cropPanoForward(bytes, crop) ?: bytes
+            }.onFailure { Log.w(TAG, "image ${image.imageId} failed: ${it.message}") }.getOrNull()
+        }
 
     /** Sends the current target to the trainer (on change, or every 5 s) and publishes the position. */
     private fun driveWorkout(nowMs: Long, movingMs: Long) {
