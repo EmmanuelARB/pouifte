@@ -179,7 +179,7 @@ fun Cyclist3D(
     female: Boolean,
     modifier: Modifier = Modifier,
     anchorY: Float = 0.66f,
-    heightFraction: Float = 0.22f,
+    heightFraction: Float = 0.15f,
 ) {
     var crank by remember { mutableStateOf(0.0) }
     val rpm = if (running) (cadenceRpm ?: 0).toFloat() else 0f
