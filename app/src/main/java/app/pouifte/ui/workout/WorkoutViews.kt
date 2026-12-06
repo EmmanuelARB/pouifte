@@ -24,7 +24,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.pouifte.domain.workout.StepKind
+import app.pouifte.ui.theme.Numerals
 import app.pouifte.ui.theme.PouifteTheme
+import app.pouifte.ui.theme.Spacing
 import app.pouifte.ui.theme.Zones
 import app.pouifte.domain.workout.Workout
 import app.pouifte.domain.workout.WorkoutRunner
@@ -82,28 +84,29 @@ fun WorkoutPanel(
     val runner = remember(workout, ftpW) { WorkoutRunner(workout, ftpW) }
     val position = runner.at(elapsedS)
     Card(
-        modifier.fillMaxWidth().padding(6.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)),
+        modifier.padding(Spacing.s),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f)),
     ) {
-        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.padding(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             if (position == null) {
                 Text(
                     if (done) "Entraînement terminé : roule librement" else workout.name,
-                    fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium,
                 )
             } else {
                 val color = intensityColor(if (ftpW > 0 && position.targetW > 0) position.targetW.toDouble() / ftpW else position.step.startFraction)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Column {
-                        Text(position.step.label, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(position.step.label, style = MaterialTheme.typography.titleMedium)
                         Text(
                             "reste ${mmss(position.stepRemainingS)} · total ${mmss(position.totalRemainingS)}",
-                            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = Numerals.xs, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(if (position.targetW > 0) "cible ${position.targetW} W" else "effort libre", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = color)
-                        Text("réel $powerW W", fontSize = 12.sp)
+                        Text(if (position.targetW > 0) "cible ${position.targetW} W" else "effort libre", style = Numerals.m, color = color)
+                        Text("réel $powerW W", style = Numerals.xs, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 position.step.cadence?.let { range -> CadenceLine(range, cadenceRpm) }
@@ -111,7 +114,7 @@ fun WorkoutPanel(
                     val label = if (next.kind == StepKind.COOLDOWN) next.label
                     else if ((position.nextTargetW ?: 0) <= 0) "${next.label} · libre"
                     else "${next.label} · ${position.nextTargetW} W"
-                    Text("ensuite : $label", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("ensuite : $label", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             WorkoutChart(workout, height = 36.dp, elapsedS = elapsedS)
@@ -131,7 +134,7 @@ private fun CadenceLine(range: IntRange, cadenceRpm: Int?) {
     }
     Text(
         "cadence ${range.first}–${range.last} rpm · réelle ${cadenceRpm ?: "—"}$hint",
-        fontSize = 13.sp, fontWeight = FontWeight.Medium, color = color,
+        style = MaterialTheme.typography.titleSmall, color = color,
     )
 }
 
@@ -154,20 +157,26 @@ fun StepCountdown(
     val nextW = position.nextTargetW ?: return
     val color = intensityColor(if (ftpW > 0 && nextW > 0) nextW.toDouble() / ftpW else next.startFraction)
     Column(
-        modifier.background(Color(0xCC000000), androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).padding(if (compact) 8.dp else 20.dp),
+        modifier.background(
+            MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.85f),
+            MaterialTheme.shapes.extraLarge,
+        ).padding(if (compact) Spacing.s else Spacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             if (nextW > 0) "Passage à $nextW W dans" else "Effort libre dans",
-            color = Color.White, fontSize = if (compact) 14.sp else 34.sp, fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+            style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.headlineMedium,
         )
         Text(
             "${position.stepRemainingS}",
-            color = color, fontSize = if (compact) 48.sp else 150.sp, fontWeight = FontWeight.Black,
+            color = color,
+            style = if (compact) Numerals.xl else Numerals.hero.copy(fontSize = 150.sp, lineHeight = 156.sp),
         )
         Text(
             next.label + (next.cadence?.let { " · ${it.first}–${it.last} rpm" } ?: ""),
-            color = Color.White, fontSize = if (compact) 11.sp else 24.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.titleLarge,
         )
     }
 }

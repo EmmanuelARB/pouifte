@@ -1,22 +1,39 @@
 package app.pouifte.ui.session
 
 import android.graphics.BitmapFactory
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PedalBike
+import androidx.compose.material.icons.filled.PictureInPictureAlt
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.Image as ImageIcon
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -29,18 +46,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.pouifte.session.SessionUiState
 import app.pouifte.ui.components.ElevationProfile
+import app.pouifte.ui.theme.DarkSurface
 import app.pouifte.ui.theme.MapColors
+import app.pouifte.ui.theme.Numerals
 import app.pouifte.ui.theme.PouifteTheme
+import app.pouifte.ui.theme.Spacing
 import app.pouifte.ui.theme.Zones
-import androidx.compose.ui.graphics.toArgb
 import app.pouifte.ui.workout.StepCountdown
 import app.pouifte.ui.workout.WorkoutPanel
 import org.maplibre.android.camera.CameraPosition
@@ -55,22 +79,28 @@ import org.maplibre.android.style.layers.PropertyFactory.circleColor
 import org.maplibre.android.style.layers.PropertyFactory.circleRadius
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
+import org.maplibre.android.style.layers.PropertyFactory.lineCap
 import org.maplibre.android.style.layers.PropertyFactory.lineColor
+import org.maplibre.android.style.layers.PropertyFactory.lineJoin
+import org.maplibre.android.style.layers.PropertyFactory.lineOpacity
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
+import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Point
 
+private const val SESSION_ZOOM = 17.0
+private const val SESSION_TILT = 60.0
+
+/** Dark scrims over the map and the street image. */
 private object Scrim {
     val medium = Color(0x99000000)
     val strong = Color(0xCC000000)
 }
 
-private const val SESSION_ZOOM = 17.0
-private const val SESSION_TILT = 60.0
-
 /**
- * The ride screen, in the order the specification asks for: numbers, map with the route, street
- * image, elevation strip. Camera: zoom 17 / tilt 60°, the view the rider chose in spike 02.
+ * The ride screen: a dark dashboard (link pills, power, speed/cadence/heart rate/grade, trip
+ * figures) beside the map with the route and the 3D cyclist, the street image, the elevation
+ * profile and the controls. Camera: zoom 17 / tilt 60°, the view the rider chose in spike 02.
  */
 @Composable
 fun SessionScreen(
@@ -93,47 +123,79 @@ fun SessionScreen(
         WakeUpScreen(state, onBegin = onBegin, onRescan = onRescan, onCancel = onEnd)
         return
     }
-    if (pip) {
-        PipLayout(state)
-        return
+    DarkSurface {
+        if (pip) {
+            PipLayout(state)
+        } else {
+            RideLayout(state, onEnterPip, onPause, onResume, onEnd)
+        }
     }
-    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            RouteMap(state)
-            Cyclist3D(state.cadenceRpm, state.running, state.riderFemale)
-            Column(Modifier.align(Alignment.TopStart)) {
-                state.workout?.let { w ->
-                    WorkoutPanel(w, state.ftpW, state.workoutElapsedS, state.powerW, state.cadenceRpm, state.workoutDone, Modifier.fillMaxWidth(0.55f))
+}
+
+@Composable
+private fun RideLayout(
+    state: SessionUiState,
+    onEnterPip: () -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    onEnd: () -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
+        if (maxWidth >= 720.dp) {
+            Row(Modifier.fillMaxSize()) {
+                NumbersPanel(state, Modifier.width(340.dp).fillMaxHeight())
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                    MapArea(state, Modifier.weight(1f).fillMaxWidth())
+                    StreetImageStrip(state)
+                    ElevationStrip(state)
+                    Controls(state, onEnterPip, onPause, onResume, onEnd)
                 }
-                NumbersOverlay(state)
             }
-            if (state.running) {
-                state.workout?.let { w ->
-                    StepCountdown(w, state.ftpW, state.workoutElapsedS, Modifier.align(Alignment.Center))
-                }
-            }
-            if (!state.running) {
-                Text(
-                    if (state.autoPaused) "En pause : pédale pour reprendre" else "En pause",
-                    Modifier.align(Alignment.Center).background(Scrim.strong, RoundedCornerShape(8.dp))
-                        .padding(12.dp),
-                    color = Color.White,
-                )
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                NumbersStrip(state)
+                MapArea(state, Modifier.weight(1f).fillMaxWidth())
+                StreetImageStrip(state)
+                ElevationStrip(state)
+                Controls(state, onEnterPip, onPause, onResume, onEnd)
             }
         }
-        StreetImageStrip(state)
-        ElevationStrip(state)
-        Row(
-            Modifier.fillMaxWidth().padding(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (state.running) {
-                OutlinedButton(onClick = onPause, modifier = Modifier.weight(1f)) { Text("Pause") }
-            } else {
-                Button(onClick = onResume, modifier = Modifier.weight(1f)) { Text("Reprendre") }
+    }
+}
+
+/** Map with the cyclist, the workout panel on top and the pause banner in the middle. */
+@Composable
+private fun MapArea(state: SessionUiState, modifier: Modifier) {
+    Box(modifier) {
+        RouteMap(state)
+        Cyclist3D(state.cadenceRpm, state.running, state.riderFemale)
+        state.workout?.let { w ->
+            WorkoutPanel(
+                w, state.ftpW, state.workoutElapsedS, state.powerW, state.cadenceRpm, state.workoutDone,
+                Modifier.align(Alignment.TopStart).fillMaxWidth(0.55f),
+            )
+        }
+        if (state.running) {
+            state.workout?.let { w ->
+                StepCountdown(w, state.ftpW, state.workoutElapsedS, Modifier.align(Alignment.CenterEnd).padding(Spacing.m))
             }
-            OutlinedButton(onClick = onEnterPip) { Text("Petite fenêtre") }
-            Button(onClick = onEnd, modifier = Modifier.weight(1f)) { Text("Terminer") }
+        }
+        if (!state.running) {
+            Row(
+                Modifier.align(if (state.workout != null) Alignment.TopEnd else Alignment.TopCenter)
+                    .padding(Spacing.m)
+                    .background(Scrim.strong, MaterialTheme.shapes.large)
+                    .padding(horizontal = Spacing.xl, vertical = Spacing.m),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+            ) {
+                Icon(Icons.Default.Pause, null, tint = Color.White)
+                Text(
+                    if (state.autoPaused) "En pause : pédale pour reprendre" else "En pause",
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
         }
     }
 }
@@ -144,23 +206,27 @@ fun SessionScreen(
  */
 @Composable
 private fun PipLayout(state: SessionUiState) {
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(Modifier.fillMaxSize()) {
         RouteMap(state)
         Cyclist3D(state.cadenceRpm, state.running, state.riderFemale, heightFraction = 0.30f)
         Row(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Scrim.medium).padding(4.dp),
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Scrim.strong)))
+                .padding(horizontal = Spacing.s, vertical = Spacing.xs),
             horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.Bottom,
         ) {
-            Text("%d W".format(state.powerW), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            val powerColor = if (state.ftpW > 0) Zones.power(state.powerW.toDouble() / state.ftpW) else Color.White
+            Text("%d W".format(state.powerW), color = powerColor, style = Numerals.m)
             val targetW = state.workout?.let { w ->
                 app.pouifte.domain.workout.WorkoutRunner(w, state.ftpW).at(state.workoutElapsedS)?.targetW
             }
             if (targetW != null) {
-                Text("→ $targetW W", color = Zones.hr(3), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("→ $targetW W", color = Zones.hr(3), style = Numerals.m)
             } else {
-                Text("%.1f %%".format(state.gradePercent), color = Color.White, fontSize = 18.sp)
+                Text("%.1f %%".format(state.gradePercent), color = Zones.grade(state.gradePercent), style = Numerals.m)
             }
-            Text("%.0f km".format(state.tripRemainingKm), color = Color.White, fontSize = 18.sp)
+            Text("%.0f km".format(state.tripRemainingKm), color = Color.White, style = Numerals.m)
         }
         if (state.running) {
             state.workout?.let { w ->
@@ -169,56 +235,261 @@ private fun PipLayout(state: SessionUiState) {
         }
         if (!state.running) {
             Text(
-                "Pause", Modifier.align(Alignment.TopCenter).background(Scrim.strong).padding(4.dp),
-                color = Color.White, fontSize = 12.sp,
+                "Pause",
+                Modifier.align(Alignment.TopCenter).background(Scrim.strong, MaterialTheme.shapes.small)
+                    .padding(horizontal = Spacing.s, vertical = Spacing.xs),
+                color = Color.White, style = MaterialTheme.typography.labelMedium,
+            )
+        }
+    }
+}
+
+// ---- Numbers ---------------------------------------------------------------------------------
+
+/** Left dashboard of the wide layout: link pills, power, the four main numbers, trip figures. */
+@Composable
+private fun NumbersPanel(state: SessionUiState, modifier: Modifier) {
+    Column(modifier.padding(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        LinkPills(state)
+        PowerTile(state, Modifier.weight(1.35f).fillMaxWidth())
+        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            MetricTile("VITESSE", "%.1f".format(state.speedKmh), "km/h", Color.White, Modifier.weight(1f).fillMaxHeight())
+            MetricTile("CADENCE", state.cadenceRpm?.toString() ?: "—", "rpm", Color.White, Modifier.weight(1f).fillMaxHeight())
+        }
+        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            HeartRateTile(state, Modifier.weight(1f).fillMaxHeight())
+            MetricTile(
+                "PENTE", "%.1f".format(state.gradePercent), "%", Zones.grade(state.gradePercent), Modifier.weight(1f).fillMaxHeight(),
+                footnote = "trainer %.1f %%".format(state.trainerGradePercent),
+            )
+        }
+        TripFigures(state)
+    }
+}
+
+/** Portrait fallback: the main numbers in one row, trip figures below. */
+@Composable
+private fun NumbersStrip(state: SessionUiState) {
+    Column(Modifier.padding(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        LinkPills(state)
+        Row(Modifier.fillMaxWidth().height(88.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            val powerColor = if (state.ftpW > 0) Zones.power(state.powerW.toDouble() / state.ftpW) else Color.White
+            MetricTile("PUISSANCE", "${state.powerW}", "W", powerColor, Modifier.weight(1.3f))
+            MetricTile("VITESSE", "%.1f".format(state.speedKmh), "km/h", Color.White, Modifier.weight(1f).fillMaxHeight())
+            MetricTile("CADENCE", state.cadenceRpm?.toString() ?: "—", "rpm", Color.White, Modifier.weight(1f))
+            HeartRateTile(state, Modifier.weight(1f))
+            MetricTile("PENTE", "%.1f".format(state.gradePercent), "%", Zones.grade(state.gradePercent), Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun PowerTile(state: SessionUiState, modifier: Modifier) {
+    val target = if (state.ftpW > 0) Zones.power(state.powerW.toDouble() / state.ftpW) else Color.White
+    val color by animateColorAsState(target, label = "power colour")
+    Column(
+        modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.large)
+            .padding(horizontal = Spacing.l, vertical = Spacing.s),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text("PUISSANCE", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text("${state.powerW}", style = Numerals.hero.copy(fontSize = 112.sp, lineHeight = 116.sp), color = color)
+            Text(
+                "W", Modifier.padding(start = Spacing.s, bottom = 18.dp),
+                style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
 }
 
 @Composable
-private fun NumbersOverlay(state: SessionUiState, modifier: Modifier = Modifier) {
-    Card(
-        modifier.padding(6.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)),
+private fun HeartRateTile(state: SessionUiState, modifier: Modifier) {
+    val zone = state.hrZoneLabel?.drop(1)?.toIntOrNull()
+    val color = when {
+        state.heartRateBpm == null -> MaterialTheme.colorScheme.onSurfaceVariant
+        zone != null -> Zones.hr(zone)
+        else -> Color.White
+    }
+    MetricTile(
+        "CARDIO", state.heartRateBpm?.toString() ?: "—", "bpm", color, modifier,
+        badge = state.hrZoneLabel,
+    )
+}
+
+/** One number: small caps label, big tabular value with its unit, optional zone badge/footnote. */
+@Composable
+private fun MetricTile(
+    label: String,
+    value: String,
+    unit: String,
+    valueColor: Color,
+    modifier: Modifier = Modifier,
+    badge: String? = null,
+    footnote: String? = null,
+) {
+    val color by animateColorAsState(valueColor, label = "$label colour")
+    Column(
+        modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.medium)
+            .padding(horizontal = Spacing.m, vertical = Spacing.s),
+        verticalArrangement = Arrangement.Center,
     ) {
-        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-            Text("%d W".format(state.powerW), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text("Vitesse %.1f km/h".format(state.speedKmh), fontSize = 12.sp)
-            Text(
-                "Cadence " + (state.cadenceRpm?.let { "$it rpm" } ?: "—"),
-                fontSize = 12.sp,
-            )
-            Text(
-                "Pente %.1f %%  (trainer %.1f %%)".format(state.gradePercent, state.trainerGradePercent),
-                fontSize = 12.sp,
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (badge != null) {
                 Text(
-                    state.heartRateBpm?.let { "$it bpm" } ?: "— bpm",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = PouifteTheme.colors.danger,
+                    badge,
+                    Modifier.padding(start = Spacing.s).background(color, MaterialTheme.shapes.extraSmall)
+                        .padding(horizontal = 6.dp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.background,
                 )
-                state.hrZoneLabel?.let {
-                    Text("  $it", fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                }
             }
-            Text("%.0f kcal".format(state.caloriesKcal), fontSize = 12.sp)
-            Text("Séance %.2f km · %d min".format(state.sessionKm, state.movingTimeS / 60), fontSize = 12.sp)
+        }
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(value, style = Numerals.l, color = color, maxLines = 1)
             Text(
-                "Voyage %.0f / %.0f km (reste %.0f)".format(
-                    state.tripDoneKm, state.tripTotalKm, state.tripRemainingKm,
-                ),
-                fontSize = 12.sp,
+                unit, Modifier.padding(start = Spacing.xs, bottom = 6.dp),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1, softWrap = false,
             )
-            state.nearestPlace?.let { Text(it, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
-            Text(state.linkState, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(state.hrLinkState, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(state.cadenceLinkState, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (footnote != null) {
+            Text(footnote, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
+
+/** Session and trip figures, smaller than the live numbers. */
+@Composable
+private fun TripFigures(state: SessionUiState) {
+    val fraction = if (state.tripTotalKm > 0) (state.tripDoneKm / state.tripTotalKm).toFloat().coerceIn(0f, 1f) else 0f
+    Column(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.medium)
+            .padding(horizontal = Spacing.m, vertical = Spacing.s),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
+        FigureRow("Séance", "%.2f km · %d min".format(state.sessionKm, state.movingTimeS / 60))
+        FigureRow("Voyage", "%.0f / %.0f km".format(state.tripDoneKm, state.tripTotalKm))
+        LinearProgressIndicator(
+            progress = { fraction },
+            Modifier.fillMaxWidth().height(4.dp),
+            color = PouifteTheme.colors.routeDone,
+            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            drawStopIndicator = {},
+        )
+        FigureRow("Énergie", "%.0f kcal".format(state.caloriesKcal))
+        state.nearestPlace?.let { place ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Place, null, Modifier.size(18.dp), tint = PouifteTheme.colors.route)
+                Text(
+                    place, Modifier.padding(start = Spacing.xs),
+                    style = MaterialTheme.typography.titleSmall, maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FigureRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = Numerals.xs)
+    }
+}
+
+// ---- Sensor links ----------------------------------------------------------------------------
+
+/** Trainer, heart-rate strap and cadence sensor as three coloured pills. */
+@Composable
+private fun LinkPills(state: SessionUiState) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        LinkPill(
+            Icons.Default.PedalBike, "Trainer", linkStatus(state.trainerConnected, state.linkState),
+            state.linkState, required = true, Modifier.weight(1f),
+        )
+        LinkPill(
+            Icons.Default.Favorite, "Cardio", linkStatus(state.hrConnected, state.hrLinkState),
+            state.hrLinkState, required = false, Modifier.weight(1f),
+        )
+        LinkPill(
+            Icons.Default.Sync, "Cadence", linkStatus(state.cadenceConnected, state.cadenceLinkState),
+            state.cadenceLinkState, required = false, Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun LinkPill(
+    icon: ImageVector,
+    label: String,
+    status: LinkStatus,
+    detail: String,
+    required: Boolean,
+    modifier: Modifier,
+) {
+    val colors = PouifteTheme.colors
+    val tint = when (status) {
+        LinkStatus.OK -> colors.success
+        LinkStatus.SEARCHING -> colors.warning
+        LinkStatus.OFF -> if (required) colors.danger else MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Row(
+        modifier.background(tint.copy(alpha = 0.16f), CircleShape).padding(horizontal = Spacing.s, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Icon(icon, contentDescription = detail, Modifier.size(16.dp), tint = tint)
+        Text(label, Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelSmall, color = tint, maxLines = 1, softWrap = false)
+    }
+}
+
+// ---- Controls --------------------------------------------------------------------------------
+
+/** Pause / small window on the left, "Terminer" alone at the far end so it is not tapped by mistake. */
+@Composable
+private fun Controls(
+    state: SessionUiState,
+    onEnterPip: () -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    onEnd: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(Spacing.s),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (state.running) {
+            FilledTonalButton(onClick = onPause, Modifier.height(52.dp)) {
+                Icon(Icons.Default.Pause, null)
+                Text("Pause", Modifier.padding(start = Spacing.s))
+            }
+        } else {
+            Button(onClick = onResume, Modifier.height(52.dp)) {
+                Icon(Icons.Default.PlayArrow, null)
+                Text("Reprendre", Modifier.padding(start = Spacing.s))
+            }
+        }
+        OutlinedButton(onClick = onEnterPip, Modifier.height(52.dp)) {
+            Icon(Icons.Default.PictureInPictureAlt, null)
+            Text("Petite fenêtre", Modifier.padding(start = Spacing.s))
+        }
+        Spacer(Modifier.weight(1f))
+        OutlinedButton(
+            onClick = onEnd,
+            Modifier.height(52.dp),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = PouifteTheme.colors.danger),
+            border = androidx.compose.foundation.BorderStroke(1.5.dp, PouifteTheme.colors.danger),
+        ) {
+            Icon(Icons.Default.Stop, null)
+            Text("Terminer", Modifier.padding(start = Spacing.s))
+        }
+    }
+}
+
+// ---- Map -------------------------------------------------------------------------------------
 
 /** Offline map of the trip, camera pinned behind the rider at the validated session view. */
 @Composable
@@ -245,8 +516,18 @@ private fun RouteMap(state: SessionUiState) {
             m.setStyle(Style.Builder().fromJson(styleJson)) { style ->
                 state.routeGeoJson?.let { geoJson ->
                     style.addSource(GeoJsonSource("route", geoJson))
+                    // A white casing under the route keeps it readable on green and blue map areas.
                     style.addLayer(
-                        LineLayer("route-line", "route").withProperties(lineColor(MapColors.route.toArgb()), lineWidth(5f)),
+                        LineLayer("route-casing", "route").withProperties(
+                            lineColor(MapColors.routeCasing.toArgb()), lineWidth(9f), lineOpacity(0.85f),
+                            lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND),
+                        ),
+                    )
+                    style.addLayer(
+                        LineLayer("route-line", "route").withProperties(
+                            lineColor(MapColors.route.toArgb()), lineWidth(5f),
+                            lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND),
+                        ),
                     )
                 }
                 // The rider itself is the Cyclist3D overlay; this invisible-sized dot only keeps
@@ -257,6 +538,8 @@ private fun RouteMap(state: SessionUiState) {
                     CircleLayer("rider-dot", "rider").withProperties(
                         circleRadius(3f),
                         circleColor(MapColors.rider.toArgb()),
+                        circleStrokeColor(MapColors.riderStroke.toArgb()),
+                        circleStrokeWidth(1f),
                     ),
                 )
                 riderSource.value = source
@@ -288,44 +571,60 @@ private fun RouteMap(state: SessionUiState) {
 private fun riderPosition(state: SessionUiState): LatLng? =
     state.riderLat?.let { lat -> state.riderLon?.let { lon -> LatLng(lat, lon) } }
 
+// ---- Street image and elevation --------------------------------------------------------------
+
 @Composable
 private fun StreetImageStrip(state: SessionUiState) {
     val bytes = state.imageBytes
-    Box(Modifier.fillMaxWidth().height(160.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
-        if (bytes != null) {
-            val bitmap = remember(bytes) {
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
-            }
-            if (bitmap != null) {
-                Image(
-                    bitmap = bitmap,
-                    contentDescription = "Image de rue",
-                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
+    Box(Modifier.fillMaxWidth().height(150.dp).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+        val bitmap = remember(bytes) {
+            bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
+        }
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap,
+                contentDescription = "Image de rue",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Default.ImageIcon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "Image de rue : en attente",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                 )
             }
-        } else {
-            Text(
-                "Image de rue : en attente",
-                Modifier.align(Alignment.Center),
-                style = MaterialTheme.typography.bodyMedium,
-            )
         }
         state.imageKmIndex?.let { km ->
+            // Caption on a gradient instead of a black band. The attribution is a licence requirement.
             Text(
                 "km $km · © Mapillary contributors, CC BY-SA",
-                Modifier.align(Alignment.BottomStart).background(Scrim.medium).padding(4.dp),
+                Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Scrim.strong)))
+                    .padding(start = Spacing.m, end = Spacing.m, top = Spacing.l, bottom = Spacing.xs),
                 color = Color.White,
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.labelMedium,
             )
         }
     }
 }
 
-/** Elevation profile of the whole trip with the rider's position marked. */
+/** Elevation profile of the whole trip: ridden part filled, a marker at the rider's position. */
 @Composable
 private fun ElevationStrip(state: SessionUiState) {
     val elevations = state.profileElevations ?: return
+    if (elevations.size < 2) return
     val progress = if (state.tripTotalKm > 0) (state.tripDoneKm / state.tripTotalKm).toFloat() else 0f
-    ElevationProfile(elevations, progress, Modifier.background(PouifteTheme.colors.chartBackground), height = 64.dp)
+    Box(Modifier.fillMaxWidth().background(PouifteTheme.colors.chartBackground)) {
+        ElevationProfile(elevations, progress, height = 72.dp)
+        Text(
+            "%.0f / %.0f km".format(state.tripDoneKm, state.tripTotalKm),
+            Modifier.align(Alignment.TopStart).padding(horizontal = Spacing.s, vertical = 2.dp),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }

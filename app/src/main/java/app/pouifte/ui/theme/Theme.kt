@@ -2,7 +2,10 @@ package app.pouifte.ui.theme
 
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -66,5 +69,8 @@ fun LightNavigationIcons() {
 @Composable
 fun DarkSurface(content: @Composable () -> Unit) {
     LightNavigationIcons()
-    PouifteTheme(darkTheme = true, controlSystemBars = false, content = content)
+    PouifteTheme(darkTheme = true, controlSystemBars = false) {
+        // A Surface provides the content colour: without it, bare Text would be drawn in black.
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content)
+    }
 }
