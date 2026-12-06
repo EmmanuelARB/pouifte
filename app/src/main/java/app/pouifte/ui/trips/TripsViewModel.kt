@@ -10,7 +10,7 @@ import app.pouifte.data.TripRepository
 import app.pouifte.domain.trip.Geocoded
 import app.pouifte.domain.trip.PhotonGeocoder
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +20,8 @@ import kotlinx.coroutines.withContext
 data class TripsUiState(
     val trips: List<TripEntity> = emptyList(),
     val keysMissing: Boolean = false,
+    /** Trips being prepared right now, with their current phase. */
+    val progress: Map<Long, app.pouifte.service.PrepStatus> = emptyMap(),
 )
 
 class TripsViewModel(
@@ -27,8 +29,10 @@ class TripsViewModel(
     private val repository: TripRepository,
     keysStore: KeysStore,
 ) : ViewModel() {
-    val state: StateFlow<TripsUiState> = repository.observeForProfile(profile.id)
-        .map { TripsUiState(trips = it, keysMissing = !keysStore.isConfigured) }
+    val state: StateFlow<TripsUiState> = combine(
+        repository.observeForProfile(profile.id),
+        app.pouifte.service.PreparationProgress.flow,
+    ) { trips, progress -> TripsUiState(trips = trips, keysMissing = !keysStore.isConfigured, progress = progress) }
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5_000),

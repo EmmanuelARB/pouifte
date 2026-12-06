@@ -19,6 +19,9 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -141,12 +144,28 @@ fun TripsScreen(
                             ListItem(
                                 headlineContent = { Text(trip.name) },
                                 supportingContent = {
-                                    Text(tripSummary(trip))
+                                    val prep = state.progress[trip.id]
+                                    if (prep == null) {
+                                        Text(tripSummary(trip))
+                                    } else {
+                                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text("Préparation : ${prep.text}")
+                                            // Determinate while a phase counts tiles or images, otherwise a moving bar.
+                                            if (prep.fraction != null) {
+                                                LinearProgressIndicator(progress = { prep.fraction }, modifier = Modifier.fillMaxWidth())
+                                            } else {
+                                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                            }
+                                        }
+                                    }
                                 },
                                 trailingContent = {
                                     Row {
                                         when (TripStatus.fromString(trip.status)) {
-                                            TripStatus.DRAFT, TripStatus.PREPARING -> IconButton(
+                                            TripStatus.DRAFT, TripStatus.PREPARING ->
+                                                if (trip.id in state.progress) {
+                                                    CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), strokeWidth = 3.dp)
+                                                } else IconButton(
                                                 onClick = {
                                                     if (isOnMeteredNetwork()) confirmingMobileData = trip
                                                     else onStartPreparation(trip)

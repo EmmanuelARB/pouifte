@@ -58,6 +58,7 @@ class TripPrepareService : Service() {
                 prepare(tripId)
             } finally {
                 preparing.remove(tripId)
+                PreparationProgress.clear(tripId)
             }
         }
         return START_NOT_STICKY
@@ -72,6 +73,7 @@ class TripPrepareService : Service() {
             return
         }
         repository.updateStatus(tripId, TripStatus.PREPARING)
+        PreparationProgress.set(tripId, "démarrage")
 
         val keys = keysStore.load()
         if (keys == null) {
@@ -121,7 +123,7 @@ class TripPrepareService : Service() {
                     MapillaryImages.searchAt(point.lat, point.lon, keys.mapillaryToken)
                 },
                 onProgress = { phase, done, total ->
-                    updateNotification(phase, done, total)
+                    updateNotification(tripId, phase, done, total)
                 },
                 onTile = { _, (z, x, y), bytes ->
                     writer!!.insert(z, x, y, bytes)
@@ -198,7 +200,7 @@ class TripPrepareService : Service() {
         )
     }
 
-    private fun updateNotification(phase: PrepPhase, done: Int, total: Int) {
+    private fun updateNotification(tripId: Long, phase: PrepPhase, done: Int, total: Int) {
         val text = when (phase) {
             PrepPhase.ROUTING -> "Calcul de l'itinéraire…"
             PrepPhase.CORRIDOR -> "Corridor de la carte…"
@@ -208,6 +210,11 @@ class TripPrepareService : Service() {
             PrepPhase.IMAGES -> "Images de rue : $done / $total km"
             PrepPhase.DONE -> "Terminé."
         }
+        PreparationProgress.set(
+            tripId,
+            text.removeSuffix("…").removeSuffix("."),
+            if (total > 0 && (phase == PrepPhase.TILES || phase == PrepPhase.IMAGES)) done.toFloat() / total else null,
+        )
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(text))
     }
 
