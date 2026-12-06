@@ -88,9 +88,13 @@ class SessionService : Service() {
                 startForegroundSafely()
                 scope.launch { startSession() }
             }
-            ACTION_PAUSE -> pause()
-            ACTION_RESUME -> resume()
-            ACTION_END -> scope.launch { endSession() }
+            ACTION_BEGIN -> scope.launch { beginRide() }
+            ACTION_RESCAN -> rescan()
+            ACTION_PAUSE -> if (!SessionState.flow.value.lobby) pause()
+            ACTION_RESUME -> if (!SessionState.flow.value.lobby) resume()
+            ACTION_END -> scope.launch {
+                if (SessionState.flow.value.lobby) cancelLobby() else endSession()
+            }
         }
         return START_NOT_STICKY
     }
@@ -140,26 +144,6 @@ class SessionService : Service() {
         )
         this.engine = engine
         maxHeartRateBpm = profile.maxHeartRateBpm
-        startedAtMs = System.currentTimeMillis()
-        sessionId = app.database.sessionDao().insert(
-            SessionEntity(
-                tripId = tripId,
-                profileId = profileId,
-                startedAtMs = startedAtMs,
-                endedAtMs = null,
-                movingTimeS = 0,
-                startProgressM = engine.state.progressM,
-                endProgressM = engine.state.progressM,
-                distanceM = 0.0,
-                avgPowerW = 0,
-                maxPowerW = 0,
-                energyKj = 0.0,
-                ascentM = 0.0,
-                trainerName = "Xplova Noza S",
-            ),
-        )
-        app.tripRepository.updateStatus(tripId, TripStatus.FROZEN)
-
         SessionState.reset()
         // Map data for the session screen: route polyline every 50 m and the elevation strip.
         val step = 50.0
@@ -183,7 +167,8 @@ class SessionService : Service() {
                 routeGeoJson = routeGeoJson,
                 riderFemale = profile.riderFemale,
                 profileElevations = elevations,
-                running = true,
+                lobby = true,
+                running = false,
                 tripTotalKm = route.lengthM / 1000,
                 tripDoneKm = engine.state.progressM / 1000,
                 tripRemainingKm = (route.lengthM - engine.state.progressM) / 1000,
@@ -227,9 +212,56 @@ class SessionService : Service() {
             onLinkState = { state -> SessionState.update { it.copy(cadenceLinkState = state) } },
         ).also { it.startScan() }
 
+        updateNotification()
+    }
+
+    /** "Commencer" on the wake-up screen: the session row exists from here, the engine starts. */
+    private suspend fun beginRide() {
+        val engine = engine ?: return
+        if (!SessionState.flow.value.lobby || tickLoop != null) return
+        startedAtMs = System.currentTimeMillis()
+        sessionId = app.database.sessionDao().insert(
+            SessionEntity(
+                tripId = tripId,
+                profileId = profileId,
+                startedAtMs = startedAtMs,
+                endedAtMs = null,
+                movingTimeS = 0,
+                startProgressM = engine.state.progressM,
+                endProgressM = engine.state.progressM,
+                distanceM = 0.0,
+                avgPowerW = 0,
+                maxPowerW = 0,
+                energyKj = 0.0,
+                ascentM = 0.0,
+                trainerName = "Xplova Noza S",
+            ),
+        )
+        app.tripRepository.updateStatus(tripId, TripStatus.FROZEN)
+        SessionState.update { it.copy(lobby = false, running = true) }
         val events = engine.start(SystemClock.elapsedRealtime())
         handleEvents(events)
         tickLoop = scope.launch { tick() }
+        updateNotification()
+    }
+
+    /** Wake-up screen, "Relancer la recherche": only the devices that are not connected yet. */
+    private fun rescan() {
+        val state = SessionState.flow.value
+        if (!state.lobby) return
+        if (!state.trainerConnected) trainer?.let { it.disconnect(); it.startScan() }
+        if (!state.hrConnected) heartRate?.let { it.disconnect(); it.startScan() }
+        if (!state.cadenceConnected) cadenceSensor?.let { it.disconnect(); it.startScan() }
+    }
+
+    /** Leaving the wake-up screen: nothing was recorded, just drop the links. */
+    private fun cancelLobby() {
+        trainer?.disconnect()
+        heartRate?.disconnect()
+        cadenceSensor?.disconnect()
+        SessionState.reset()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
     }
 
     private suspend fun tick() {
@@ -486,6 +518,8 @@ class SessionService : Service() {
         private const val TICK_MS = 200L
         private const val SENSOR_PRIORITY_MS = 3_000L
         const val ACTION_START = "app.pouifte.START_SESSION"
+        const val ACTION_BEGIN = "app.pouifte.BEGIN_RIDE"
+        const val ACTION_RESCAN = "app.pouifte.RESCAN_DEVICES"
         const val ACTION_PAUSE = "app.pouifte.PAUSE_SESSION"
         const val ACTION_RESUME = "app.pouifte.RESUME_SESSION"
         const val ACTION_END = "app.pouifte.END_SESSION"

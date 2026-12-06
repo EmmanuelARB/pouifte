@@ -134,6 +134,8 @@ class MainActivity : ComponentActivity() {
                     state = sessionState,
                     pip = inPip,
                     onEnterPip = { enterPipNow() },
+                    onBegin = { SessionService.command(this@MainActivity, SessionService.ACTION_BEGIN) },
+                    onRescan = { SessionService.command(this@MainActivity, SessionService.ACTION_RESCAN) },
                     onPause = { SessionService.command(this@MainActivity, SessionService.ACTION_PAUSE) },
                     onResume = { SessionService.command(this@MainActivity, SessionService.ACTION_RESUME) },
                     onEnd = {

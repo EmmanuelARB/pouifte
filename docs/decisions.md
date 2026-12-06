@@ -123,3 +123,7 @@ Decisions taken after the initial specification, with their reason. Newest first
   every second, repeating the last event time while the cranks are still. Cadence comes from
   the crank deltas; no new event for 2.5 s means 0 rpm. The sensor takes priority over the
   trainer's cadence for 3 s after its last value. Sniff with `adb logcat -s CadenceSensor`.
+- **Wake-up screen** between "Rouler" and the ride: the session service opens the trainer, strap
+  and cadence links, but the engine, the session row and the trip's FROZEN status only start on
+  "Commencer" (`ACTION_BEGIN`). Only the trainer is required; "Annuler" drops everything without
+  recording anything, "Relancer la recherche" rescans the devices not yet connected.

@@ -64,10 +64,16 @@ fun SessionScreen(
     state: SessionUiState,
     pip: Boolean,
     onEnterPip: () -> Unit,
+    onBegin: () -> Unit,
+    onRescan: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onEnd: () -> Unit,
 ) {
+    if (state.lobby || state.finished) {
+        WakeUpScreen(state, onBegin = onBegin, onRescan = onRescan, onCancel = onEnd)
+        return
+    }
     if (pip) {
         PipLayout(state)
         return

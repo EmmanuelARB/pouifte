@@ -4,6 +4,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 /** What the session screen shows; written by the service, read by the UI (no binder needed). */
 data class SessionUiState(
+    /** Wake-up screen phase: devices connect, the ride has not started. */
+    val lobby: Boolean = true,
     val running: Boolean = false,
     val finished: Boolean = false,
     val linkState: String = "—",
@@ -35,7 +37,11 @@ data class SessionUiState(
     val riderLon: Double? = null,
     val headingDeg: Double = 0.0,
     val riderFemale: Boolean = false,
-)
+) {
+    val trainerConnected get() = linkState.startsWith("Prêt")
+    val hrConnected get() = hrLinkState == "Cardio : prêt"
+    val cadenceConnected get() = cadenceLinkState == "Cadence : prêt" || cadenceLinkState.endsWith(" rpm")
+}
 
 /** Process-wide session state: one session at a time, by design. */
 object SessionState {
