@@ -2,6 +2,17 @@
 
 Decisions taken after the initial specification, with their reason. Newest first.
 
+## 2026-12-06 (history)
+
+- **History screen**: sessions per profile, one session with power and heart-rate curves, time per
+  cardio zone, and the FIT file shared through FileProvider (Android refuses `file://` since 7).
+  Verified on the tablet: 151-point power curve, 96-point HR curve (absent values skipped so a late
+  strap does not drag the scale), zones Z1 69 % / Z2 31 %, share sheet lists the FIT file.
+- **Calories fallback**: sessions recorded before the calories field show `Energy.kcalFromWorkKj`
+  of their stored mechanical work, instead of a misleading 0.
+- Test sessions produced during development were deleted from the device database (app stopped,
+  WAL checkpointed, file pushed back, then verified): 17 rows and their samples removed.
+
 ## 2026-12-06 (heart rate)
 
 - **Cardio strap: standard BLE Heart Rate service** (0x180D/0x2A37), on a separate GATT link from

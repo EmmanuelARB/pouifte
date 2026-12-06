@@ -22,6 +22,8 @@ import app.pouifte.data.TripRepository
 import app.pouifte.service.SessionService
 import app.pouifte.service.TripPrepareService
 import app.pouifte.ui.session.SessionScreen
+import app.pouifte.ui.history.HistoryScreen
+import app.pouifte.ui.history.HistoryViewModel
 import app.pouifte.ui.profiles.ProfilesScreen
 import app.pouifte.ui.profiles.ProfilesViewModel
 import app.pouifte.ui.trips.TripsScreen
@@ -112,6 +114,27 @@ class MainActivity : ComponentActivity() {
                     },
                 )
             }
+            composable("history/{profileId}") { entry ->
+                val historyProfileId = entry.arguments?.getString("profileId")?.toLongOrNull() ?: return@composable
+                val profilesViewModel: ProfilesViewModel =
+                    viewModel(factory = ProfilesViewModel.Factory(profileRepository))
+                val profilesState by profilesViewModel.state.collectAsStateWithLifecycle()
+                val profile = profilesState.profiles.firstOrNull { it.id == historyProfileId }
+                if (profile != null) {
+                    val historyViewModel: HistoryViewModel = viewModel(
+                        factory = HistoryViewModel.Factory(
+                            profile,
+                            app.database,
+                            java.io.File(filesDir, "exports"),
+                        ),
+                    )
+                    HistoryScreen(
+                        profileName = profile.name,
+                        viewModel = historyViewModel,
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+            }
             composable("trips/{profileId}") { entry ->
                 val profileId = entry.arguments?.getString("profileId")?.toLongOrNull() ?: return@composable
                 val profilesViewModel: ProfilesViewModel =
@@ -142,6 +165,7 @@ class MainActivity : ComponentActivity() {
                         TripPrepareService.start(this@MainActivity, trip.id)
                     },
                     onStartSession = { trip -> navController.navigate("session/${trip.id}/$profileId") },
+                    onOpenHistory = { navController.navigate("history/$profileId") },
                     onDelete = { tripsViewModel.delete(it) },
                 )
             }

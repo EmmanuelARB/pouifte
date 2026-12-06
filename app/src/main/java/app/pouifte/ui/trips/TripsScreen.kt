@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
@@ -54,6 +55,7 @@ fun TripsScreen(
     onCreate: (start: Geocoded, end: Geocoded) -> Unit,
     onStartPreparation: (TripEntity) -> Unit,
     onStartSession: (TripEntity) -> Unit,
+    onOpenHistory: () -> Unit,
     onDelete: (TripEntity) -> Unit,
 ) {
     var creating by remember { mutableStateOf(false) }
@@ -75,6 +77,11 @@ fun TripsScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onOpenHistory) {
+                        Icon(Icons.Default.History, contentDescription = "Historique")
                     }
                 },
             )
