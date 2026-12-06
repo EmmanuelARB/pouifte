@@ -61,6 +61,13 @@ object MapillaryImages {
      * rider heading. Empty answers yield a null [KmImageChoice.choice]. Throws
      * [TooManyRequestsException] on HTTP 429.
      */
+    /**
+     * One radius search (50 m, at most 5 images) at a point. The rider heading is NOT applied here:
+     * call [chooseImage] on the result. Throws [TooManyRequestsException] on HTTP 429.
+     */
+    suspend fun searchAt(lat: Double, lon: Double, token: String): List<StreetImage> =
+        parseRadiusAnswer(httpGetText(buildsUrl(lat, lon), mapOf("Authorization" to "OAuth $token")))
+
     suspend fun imagesAlong(
         route: FrozenRoute,
         startProgressM: Double,

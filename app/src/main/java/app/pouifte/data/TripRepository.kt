@@ -6,13 +6,14 @@ import kotlinx.coroutines.flow.Flow
 /** Trips of one profile: Room rows + per-trip files (validated data model). */
 class TripRepository(
     private val tripDao: TripDao,
+    private val waypointDao: WaypointDao,
     val files: TripFiles,
 ) {
     fun observeForProfile(profileId: Long): Flow<List<TripEntity>> = tripDao.observeForProfile(profileId)
 
     suspend fun createDraft(profileId: Long, start: Geocoded, end: Geocoded): Long {
         val name = "${start.label} → ${end.label}"
-        return tripDao.insert(
+        val tripId = tripDao.insert(
             TripEntity(
                 profileId = profileId,
                 name = name,
@@ -29,9 +30,19 @@ class TripRepository(
                 createdAtMs = System.currentTimeMillis(),
             ),
         )
+        // The endpoints are the trip's first waypoints: each is one routing leg boundary.
+        waypointDao.insertAll(
+            listOf(
+                WaypointEntity(tripId = tripId, indexInTrip = 0, lat = start.lat, lon = start.lon, label = start.label),
+                WaypointEntity(tripId = tripId, indexInTrip = 1, lat = end.lat, lon = end.lon, label = end.label),
+            ),
+        )
+        return tripId
     }
 
     suspend fun get(id: Long): TripEntity? = tripDao.getById(id)
+
+    suspend fun waypoints(id: Long): List<WaypointEntity> = waypointDao.forTrip(id)
 
     suspend fun updateStatus(id: Long, status: TripStatus) = tripDao.updateStatus(id, status.name)
 

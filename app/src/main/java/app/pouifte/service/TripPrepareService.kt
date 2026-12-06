@@ -1,0 +1,221 @@
+package app.pouifte.service
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.util.Log
+import app.pouifte.PouifteApp
+import app.pouifte.data.KeysStore
+import app.pouifte.data.MbtilesWriter
+import app.pouifte.data.StoredImage
+import app.pouifte.data.saveImages
+import app.pouifte.data.TripRepository
+import app.pouifte.data.TripStatus
+import app.pouifte.domain.map.LonLat
+import app.pouifte.domain.route.GeoPoint
+import app.pouifte.domain.trip.MapillaryImages
+import app.pouifte.domain.trip.OrsRouter
+import app.pouifte.domain.trip.PhotonGeocoder
+import app.pouifte.domain.trip.PreparedTrip
+import app.pouifte.domain.trip.PrepPhase
+import app.pouifte.domain.trip.ProtomapsBuilds
+import app.pouifte.domain.trip.TripPreparer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Prepares one trip in the foreground (type dataSync): routing, corridor, offline map extraction
+ * into MBTiles, places, images. The trip row goes DRAFT -> PREPARING -> READY, or back to DRAFT
+ * with an error notification. Runs even if the screen is closed; the BLE session service will
+ * follow the same pattern.
+ */
+class TripPrepareService : Service() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    override fun onBind(intent: Intent?) = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val tripId = intent?.getLongExtra(EXTRA_TRIP_ID, -1L) ?: -1L
+        if (tripId <= 0L) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        startForeground(NOTIFICATION_ID, notification("Préparation du voyage…"))
+        scope.launch { prepare(tripId) }
+        return START_NOT_STICKY
+    }
+
+    private suspend fun prepare(tripId: Long) {
+        val repository = (applicationContext as PouifteApp).tripRepository
+        val keysStore = (applicationContext as PouifteApp).keysStore
+        val trip = repository.get(tripId)
+        if (trip == null) {
+            stopSelf()
+            return
+        }
+        repository.updateStatus(tripId, TripStatus.PREPARING)
+
+        val keys = keysStore.load()
+        if (keys == null) {
+            fail(repository, tripId, "Clés absentes : pousse secrets.properties (voir KeysStore).")
+            return
+        }
+        val waypoints = repository.waypoints(tripId).sortedBy { it.indexInTrip }
+        if (waypoints.size < 2) {
+            fail(repository, tripId, "Voyage sans points de passage.")
+            return
+        }
+
+        var writer: MbtilesWriter? = null
+        try {
+            val file = repository.files.mapFile(tripId)
+            file.parentFile?.mkdirs()
+            file.delete()
+            writer = MbtilesWriter(file.absolutePath)
+
+            var buildUrl: String? = null
+            var bounds: String? = null
+            val preparer = TripPreparer(
+                routeLegs = {
+                    OrsRouter.route(
+                        waypoints.map { GeoPoint(it.lat, it.lon) },
+                        keys.orsApiKey,
+                    )
+                },
+                buildUrl = { ProtomapsBuilds.latestBuildUrl().also { buildUrl = it } },
+                searchImages = { point: LonLat, _ ->
+                    MapillaryImages.searchAt(point.lat, point.lon, keys.mapillaryToken)
+                },
+                onProgress = { phase, done, total ->
+                    updateNotification(phase, done, total)
+                },
+                onTile = { _, (z, x, y), bytes -> writer!!.insert(z, x, y, bytes) },
+            )
+            val prepared = withContext(Dispatchers.IO) { preparer.prepare() }
+            bounds = prepared.bounds
+
+            writer.metadata(
+                mapOf(
+                    "name" to trip.name,
+                    "format" to "pbf",
+                    "minzoom" to "0",
+                    "maxzoom" to "14",
+                    "bounds" to bounds,
+                    "json" to prepared.mapMetadataJson,
+                    "attribution" to "© OpenStreetMap contributors, Protomaps",
+                ),
+            )
+            writer.finish()
+            writer = null
+
+            repository.files.saveRoute(tripId, prepared.route)
+            repository.files.savePlaces(tripId, prepared.places)
+            saveImages(
+                this,
+                tripId,
+                prepared.images.mapNotNull { km ->
+                    km.choice?.let { c ->
+                        StoredImage(
+                            kmIndex = km.kmIndex,
+                            imageId = c.image.id,
+                            kind = c.kind.name,
+                            isPano = c.image.isPano,
+                            compassDeg = c.image.computedCompassDeg ?: c.image.compassDeg,
+                            lat = c.image.lat,
+                            lon = c.image.lon,
+                        )
+                    }
+                },
+            )
+            val buildKey = buildUrl?.substringAfterLast('/') ?: ""
+            repository.setPrepared(tripId, prepared.route.lengthM, prepared.route.profile.ascentM, buildKey)
+            notifyDone(trip.name, prepared)
+            Log.i(TAG, "prepared trip $tripId: ${prepared.route.lengthM} m, ${prepared.corridorTiles} tiles")
+        } catch (t: Throwable) {
+            writer?.abort()
+            repository.files.mapFile(tripId).delete()
+            Log.e(TAG, "preparation of trip $tripId failed", t)
+            fail(repository, tripId, "Préparation échouée : ${t.message ?: t.javaClass.simpleName}")
+        } finally {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+        }
+    }
+
+    private suspend fun fail(repository: TripRepository, tripId: Long, message: String) {
+        repository.updateStatus(tripId, TripStatus.DRAFT)
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.notify(
+            FAILED_ID,
+            notification(message),
+        )
+    }
+
+    private fun updateNotification(phase: PrepPhase, done: Int, total: Int) {
+        val text = when (phase) {
+            PrepPhase.ROUTING -> "Calcul de l'itinéraire…"
+            PrepPhase.CORRIDOR -> "Corridor de la carte…"
+            PrepPhase.PLAN -> "Plan de téléchargement…"
+            PrepPhase.TILES -> "Carte hors ligne : $done / $total tuiles"
+            PrepPhase.PLACES -> "Villes le long du tracé…"
+            PrepPhase.IMAGES -> "Images de rue : $done / $total km"
+            PrepPhase.DONE -> "Terminé."
+        }
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(text))
+    }
+
+    private fun notifyDone(name: String, prepared: PreparedTrip) {
+        getSystemService(NotificationManager::class.java).notify(
+            DONE_ID,
+            notification("« $name » prêt : %.0f km, %d tuiles.".format(prepared.route.lengthM / 1000, prepared.corridorTiles)),
+        )
+    }
+
+    private fun notification(text: String): Notification {
+        val manager = getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= 26) {
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, "Préparation des voyages", NotificationManager.IMPORTANCE_LOW),
+            )
+        }
+        val builder = if (Build.VERSION.SDK_INT >= 26) {
+            Notification.Builder(this, CHANNEL_ID)
+        } else {
+            @Suppress("DEPRECATION") Notification.Builder(this)
+        }
+        return builder
+            .setContentTitle("Pouifte")
+            .setContentText(text)
+            .setSmallIcon(android.R.drawable.ic_menu_mapmode)
+            .setOngoing(true)
+            .build()
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val TAG = "TripPrepareService"
+        private const val CHANNEL_ID = "trip_preparation"
+        private const val NOTIFICATION_ID = 20
+        private const val DONE_ID = 21
+        private const val FAILED_ID = 22
+        const val EXTRA_TRIP_ID = "tripId"
+
+        fun start(context: Context, tripId: Long) {
+            val intent = Intent(context, TripPrepareService::class.java)
+                .putExtra(EXTRA_TRIP_ID, tripId)
+            context.startForegroundService(intent)
+        }
+    }
+}
