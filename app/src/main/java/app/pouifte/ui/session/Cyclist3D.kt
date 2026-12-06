@@ -180,7 +180,7 @@ fun Cyclist3D(
     female: Boolean,
     modifier: Modifier = Modifier,
     anchorY: Float = 0.66f,
-    anchor: Offset? = null,
+    anchor: (() -> Offset?)? = null,
     heightFraction: Float = 0.15f,
 ) {
     var crank by remember { mutableStateOf(0.0) }
@@ -199,7 +199,7 @@ fun Cyclist3D(
     Box(modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) {
             val camera = RiderCamera(focalPx = size.height * heightFraction / 1.5f * 3.4f)
-            val origin = anchor ?: Offset(size.width / 2f, size.height * anchorY)
+            val origin = anchor?.invoke() ?: Offset(size.width / 2f, size.height * anchorY)
             val ground = camera.project(Vec3(0.0, 0.0, 0.0))
             // Contact shadow under the bike.
             drawOval(

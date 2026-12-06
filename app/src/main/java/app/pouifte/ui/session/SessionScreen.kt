@@ -206,7 +206,7 @@ private fun MapArea(state: SessionUiState, modifier: Modifier) {
     Box(modifier) {
         var riderPx by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
         RouteMap(state, onRiderScreen = { riderPx = it })
-        Cyclist3D(state.cadenceRpm, state.running, state.riderFemale, anchor = riderPx)
+        Cyclist3D(state.cadenceRpm, state.running, state.riderFemale, anchor = { riderPx })
         // The overlays fade in/out; the workout ones keep their last content while they fade out,
         // otherwise a panel dropped from the state would vanish in a single frame.
         var lastWorkout by remember { mutableStateOf<Workout?>(null) }
@@ -275,7 +275,7 @@ private fun PipLayout(state: SessionUiState) {
     Box(Modifier.fillMaxSize()) {
         var riderPx by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
         RouteMap(state, onRiderScreen = { riderPx = it })
-        Cyclist3D(state.cadenceRpm, state.running, state.riderFemale, heightFraction = 0.30f, anchor = riderPx)
+        Cyclist3D(state.cadenceRpm, state.running, state.riderFemale, heightFraction = 0.30f, anchor = { riderPx })
         Row(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Scrim.strong)))
