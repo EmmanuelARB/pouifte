@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -175,8 +176,11 @@ private fun RideLayout(
             // column of stretched tiles is left half empty beside it.
             Column(Modifier.fillMaxSize()) {
                 NumbersBand(state, Modifier.fillMaxWidth().height(148.dp))
-                MapArea(state, Modifier.weight(1f).fillMaxWidth())
-                StreetImageStrip(state)
+                Row(Modifier.weight(1f).fillMaxWidth()) {
+                    MapArea(state, Modifier.weight(1f).fillMaxHeight())
+                    // 4:3 like the Mapillary thumbnails, so the street view is not cropped to a sliver.
+                    StreetImageStrip(state, Modifier.fillMaxHeight().aspectRatio(4f / 3f))
+                }
                 ElevationStrip(state)
                 Controls(state, onEnterPip, onPause, onResume, onEnd, showLinks = true)
             }
@@ -687,9 +691,9 @@ private fun riderPosition(state: SessionUiState): LatLng? =
 // ---- Street image and elevation --------------------------------------------------------------
 
 @Composable
-private fun StreetImageStrip(state: SessionUiState) {
+private fun StreetImageStrip(state: SessionUiState, modifier: Modifier = Modifier.fillMaxWidth().height(150.dp)) {
     val bytes = state.imageBytes
-    Box(Modifier.fillMaxWidth().height(150.dp).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+    Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) {
         val bitmap = remember(bytes) {
             bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
         }
