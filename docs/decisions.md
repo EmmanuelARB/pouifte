@@ -2,6 +2,16 @@
 
 Decisions taken after the initial specification, with their reason. Newest first.
 
+## 2026-12-06 (session screen)
+
+- **BLE scan must stay unfiltered**: a bonded Noza S stops advertising its FE-C service UUID, so a
+  scan filter on `6e40fec1` makes the trainer invisible (`TrainerConnection`). Spike 01 scanned
+  unfiltered, which is why it worked. Kept: match on name ("NOZA") or FE-C UUID in the scan record.
+- **Live power in the app is still unproven**: 17 sessions recorded, all 0 W, and no sample with
+  power > 0. The FE-C codecs were validated in spike 01 and frames do arrive, but page 25 (power)
+  has not yet been observed in the app. A page census is logged (every 40 frames) so the next ride
+  settles it.
+
 ## 2026-12-06 (user, after the spikes)
 
 - **Riding position: hoods** (Cd 1.0 × Bassett 1999 frontal area; CdA ≈ 0.34 m² at 1.78 m / 75 kg).
