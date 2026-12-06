@@ -18,6 +18,8 @@ import app.pouifte.data.SessionEntity
 import app.pouifte.data.SessionSampleEntity
 import app.pouifte.data.TripStatus
 import app.pouifte.data.StoredImage
+import app.pouifte.session.MIN_SESSION_M
+import app.pouifte.session.MIN_SESSION_S
 import app.pouifte.data.cropPanoForward
 import app.pouifte.data.loadImages
 import app.pouifte.domain.imagery.panoForwardCrop
@@ -93,6 +95,7 @@ class SessionService : Service() {
     private var startedAtMs = 0L
     private var mapillaryToken: String? = null
     private var imagesByKm = mapOf<Int, StoredImage>()
+    private var statusBeforeRide = TripStatus.READY
     private var imageRoute: FrozenRoute? = null
     private var placeIndex: PlaceIndex? = null
     private var prefetchKm: Int? = null
@@ -281,6 +284,7 @@ class SessionService : Service() {
                 workoutId = workoutId,
             ),
         )
+        statusBeforeRide = app.tripRepository.get(tripId)?.let { TripStatus.fromString(it.status) } ?: TripStatus.READY
         app.tripRepository.updateStatus(tripId, TripStatus.FROZEN)
         SessionState.update { it.copy(lobby = false, running = true) }
         val events = engine.start(SystemClock.elapsedRealtime())
@@ -471,6 +475,18 @@ class SessionService : Service() {
         tickLoop?.cancel()
         val summary = engine.finish(SystemClock.elapsedRealtime())
         val sessionDao = app.database.sessionDao()
+        if (summary.movingTimeS < MIN_SESSION_S && summary.distanceM < MIN_SESSION_M) {
+            // Too short to mean anything (a test, a mis-tap): no session, no FIT, no progress.
+            sessionDao.deleteSession(sessionId)
+            app.tripRepository.updateStatus(tripId, statusBeforeRide)
+            SessionState.update { it.copy(running = false, finished = true, discarded = true, result = null) }
+            trainer?.disconnect()
+            heartRate?.disconnect()
+            cadenceSensor?.disconnect()
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return
+        }
         sessionDao.finishSession(
             id = sessionId,
             endedAtMs = System.currentTimeMillis(),

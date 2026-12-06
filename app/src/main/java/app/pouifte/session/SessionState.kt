@@ -14,12 +14,18 @@ data class SessionResult(
     val warnings: List<app.pouifte.domain.workout.ThresholdWarning> = emptyList(),
 )
 
+/** A ride shorter than both limits is not recorded. */
+const val MIN_SESSION_S = 300
+const val MIN_SESSION_M = 1000.0
+
 /** What the session screen shows; written by the service, read by the UI (no binder needed). */
 data class SessionUiState(
     /** Wake-up screen phase: devices connect, the ride has not started. */
     val lobby: Boolean = true,
     val running: Boolean = false,
     val finished: Boolean = false,
+    /** The ride ended before [MIN_SESSION_S] and [MIN_SESSION_M]: nothing was recorded. */
+    val discarded: Boolean = false,
     val linkState: String = "—",
     val powerW: Int = 0,
     val cadenceRpm: Int? = null,

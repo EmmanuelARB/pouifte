@@ -71,9 +71,9 @@ fun SessionSummaryScreen(
                         Icon(Icons.Default.EmojiEvents, null, Modifier.size(40.dp), tint = PouifteTheme.colors.accent)
                     }
                     Column {
-                        Text("Séance terminée", style = MaterialTheme.typography.headlineLarge)
+                        Text(if (state.discarded) "Séance ignorée" else "Séance terminée", style = MaterialTheme.typography.headlineLarge)
                         Text(
-                            "Bravo, belle sortie !",
+                            if (state.discarded) "Moins de 5 min et de 1 km : rien n'est enregistré." else "Bravo, belle sortie !",
                             style = MaterialTheme.typography.titleMedium,
                             color = PouifteTheme.colors.accent,
                         )
