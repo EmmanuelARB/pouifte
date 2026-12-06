@@ -2,9 +2,15 @@
 [versions]
 kotlin = "2.4.20"
 junit = "4.13.2"
+# JSON for the trip-creation clients (ORS, Photon, Mapillary, Protomaps builds). Same version as
+# debunkax, known to work with Kotlin 2.4.20; 1.13.0 exists (2026-12-06), upgrade later with Kotlin.
+serializationJson = "1.11.0"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serializationJson" }
+
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
