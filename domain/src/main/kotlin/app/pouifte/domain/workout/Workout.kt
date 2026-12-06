@@ -11,6 +11,8 @@ data class WorkoutStep(
     val durationS: Int,
     val startFraction: Double,
     val endFraction: Double = startFraction,
+    /** Cadence the step asks for, in rpm; null when the rider is free to pedal as he likes. */
+    val cadence: IntRange? = null,
 ) {
     init {
         require(durationS > 0) { "step duration must be > 0" }

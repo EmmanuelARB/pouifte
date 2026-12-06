@@ -3,12 +3,12 @@ package app.pouifte.domain.workout
 import kotlin.math.roundToInt
 
 enum class WorkoutStyle(val key: String, val label: String, val description: String) {
-    ENDURANCE("endurance", "Endurance", "Un seul effort facile et régulier, à 65 % de la FTP."),
-    TEMPO("tempo", "Tempo", "Longs blocs soutenus à 90 % de la FTP, coupés de courtes récupérations."),
-    INTERVALS("intervals", "Fractionné", "30 s à fond (130 %) puis 30 s tranquille, en séries de 8 minutes."),
-    INTENSE("intense", "Intense", "Blocs de 3 min à 115 % de la FTP avec 3 min de récupération."),
-    RAMP("ramp", "Montée progressive", "La puissance monte en continu de 55 % à 105 % de la FTP."),
-    PYRAMID("pyramid", "Pyramide", "Efforts de plus en plus longs puis de plus en plus courts, à 105 %."),
+    ENDURANCE("endurance", "Endurance", "Un seul effort facile et régulier, à 65 % de la FTP et 85–95 rpm."),
+    TEMPO("tempo", "Tempo", "Longs blocs soutenus à 90 % de la FTP et 85–95 rpm, coupés de courtes récupérations."),
+    INTERVALS("intervals", "Fractionné", "30 s à fond (130 %) à 105–115 rpm puis 30 s tranquille, en séries de 8 minutes."),
+    INTENSE("intense", "Intense", "Blocs de 3 min à 115 % de la FTP et 90–100 rpm avec 3 min de récupération."),
+    RAMP("ramp", "Montée progressive", "La puissance monte en continu de 55 % à 105 % de la FTP, à 85–95 rpm."),
+    PYRAMID("pyramid", "Pyramide", "Efforts de plus en plus longs puis de plus en plus courts, à 105 % et 90–100 rpm."),
 }
 
 /**
@@ -31,22 +31,28 @@ object WorkoutCatalog {
         val framed = totalMin > 15
         val workS = if (framed) totalMin * 60 - WARMUP_S - COOLDOWN_S else totalMin * 60
         val steps = ArrayList<WorkoutStep>()
-        if (framed) steps.add(WorkoutStep("Échauffement", StepKind.WARMUP, WARMUP_S, 0.45, 0.70))
+        if (framed) steps.add(WorkoutStep("Échauffement", StepKind.WARMUP, WARMUP_S, 0.45, 0.70, cadence = 80..90))
         steps.addAll(work(style, workS))
         if (framed) steps.add(WorkoutStep("Retour au calme", StepKind.COOLDOWN, COOLDOWN_S, 0.60, 0.40))
         check(steps.sumOf { it.durationS } == totalMin * 60) { "$style $totalMin: ${steps.sumOf { it.durationS }} s" }
         return Workout(id(style, totalMin), style, totalMin, steps)
     }
 
-    private fun on(label: String, s: Int, f: Double) = WorkoutStep(label, StepKind.WORK, s, f)
+    private fun on(label: String, s: Int, f: Double, cadence: IntRange? = null) =
+        WorkoutStep(label, StepKind.WORK, s, f, cadence = cadence)
     private fun off(label: String, s: Int, f: Double = 0.55) = WorkoutStep(label, StepKind.RECOVERY, s, f)
 
+    // Cadence asked in the work blocks, in rpm: the usual road ranges (Zwift-style prescriptions).
+    private val STEADY_CADENCE = 85..95
+    private val SPIN_CADENCE = 105..115
+    private val HARD_CADENCE = 90..100
+
     private fun work(style: WorkoutStyle, workS: Int): List<WorkoutStep> = when (style) {
-        WorkoutStyle.ENDURANCE -> listOf(on("Endurance", workS, 0.65))
+        WorkoutStyle.ENDURANCE -> listOf(on("Endurance", workS, 0.65, STEADY_CADENCE))
         WorkoutStyle.TEMPO -> tempo(workS)
         WorkoutStyle.INTERVALS -> intervals(workS)
         WorkoutStyle.INTENSE -> intense(workS)
-        WorkoutStyle.RAMP -> listOf(WorkoutStep("Montée progressive", StepKind.WORK, workS, 0.55, 1.05))
+        WorkoutStyle.RAMP -> listOf(WorkoutStep("Montée progressive", StepKind.WORK, workS, 0.55, 1.05, cadence = STEADY_CADENCE))
         WorkoutStyle.PYRAMID -> pyramid(workS)
     }
 
@@ -59,7 +65,7 @@ object WorkoutCatalog {
         val steps = ArrayList<WorkoutStep>()
         for (b in 0 until blocks) {
             val s = if (b == blocks - 1) workTotal - each * (blocks - 1) else each
-            steps.add(on("Tempo ${b + 1}/$blocks", s, 0.90))
+            steps.add(on("Tempo ${b + 1}/$blocks", s, 0.90, STEADY_CADENCE))
             if (b < blocks - 1) steps.add(off("Récupération", recovery))
         }
         return steps
@@ -73,7 +79,7 @@ object WorkoutCatalog {
         while (remaining >= 60) {
             val cycles = minOf(8, remaining / 60)
             for (c in 1..cycles) {
-                steps.add(on("Série $set · $c/$cycles à fond", 30, 1.30))
+                steps.add(on("Série $set · $c/$cycles à fond", 30, 1.30, SPIN_CADENCE))
                 steps.add(off("Série $set · $c/$cycles souple", 30, 0.50))
             }
             remaining -= cycles * 60
@@ -95,7 +101,7 @@ object WorkoutCatalog {
         var remaining = workS
         var n = 1
         while (remaining >= 180) {
-            steps.add(on("Effort $n", 180, 1.15))
+            steps.add(on("Effort $n", 180, 1.15, HARD_CADENCE))
             remaining -= 180
             if (remaining >= 180 + 180) {
                 steps.add(off("Récupération $n", 180, 0.50))
@@ -117,7 +123,7 @@ object WorkoutCatalog {
         var used = 0
         for ((i, u) in units.withIndex()) {
             val s = (u * unit / 5).roundToInt() * 5
-            steps.add(on("Effort ${i + 1}/${units.size}", s, 1.05))
+            steps.add(on("Effort ${i + 1}/${units.size}", s, 1.05, HARD_CADENCE))
             used += s
             if (i < units.size - 1) {
                 steps.add(off("Récupération ${i + 1}", s))

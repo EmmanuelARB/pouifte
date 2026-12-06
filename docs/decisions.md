@@ -146,3 +146,9 @@ Decisions taken after the initial specification, with their reason. Newest first
   resends the target. After the last step the trainer goes back to grade simulation and the ride
   continues freely. No in-ride controls (no ±%, no skip). The session stores `workoutId` and the
   history shows it. Not yet verified: that the Noza S obeys page 49.
+- **Cadence targets in workouts**: each step may carry a cadence range (warm-up 80–90, steady
+  blocks 85–95, hard efforts 90–100, 30 s sprints 105–115, recoveries free). Shown in the ride
+  panel against the real cadence (green inside, orange with an arrow outside). Advisory only,
+  nothing is enforced on the trainer.
+- **Step countdown**: during the last 10 s of a step a big overlay on the map reads
+  "Passage à X W dans 10… 9…" with the next step's name and cadence (compact version in PiP).

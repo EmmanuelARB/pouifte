@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.pouifte.session.SessionUiState
+import app.pouifte.ui.workout.StepCountdown
 import app.pouifte.ui.workout.WorkoutPanel
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -86,9 +87,14 @@ fun SessionScreen(
             Cyclist3D(state.cadenceRpm, state.running, state.riderFemale)
             Column(Modifier.align(Alignment.TopStart)) {
                 state.workout?.let { w ->
-                    WorkoutPanel(w, state.ftpW, state.workoutElapsedS, state.powerW, state.workoutDone, Modifier.fillMaxWidth(0.55f))
+                    WorkoutPanel(w, state.ftpW, state.workoutElapsedS, state.powerW, state.cadenceRpm, state.workoutDone, Modifier.fillMaxWidth(0.55f))
                 }
                 NumbersOverlay(state)
+            }
+            if (state.running) {
+                state.workout?.let { w ->
+                    StepCountdown(w, state.ftpW, state.workoutElapsedS, Modifier.align(Alignment.Center))
+                }
             }
             if (!state.running) {
                 Text(
@@ -139,6 +145,11 @@ private fun PipLayout(state: SessionUiState) {
                 Text("%.1f %%".format(state.gradePercent), color = Color.White, fontSize = 18.sp)
             }
             Text("%.0f km".format(state.tripRemainingKm), color = Color.White, fontSize = 18.sp)
+        }
+        if (state.running) {
+            state.workout?.let { w ->
+                StepCountdown(w, state.ftpW, state.workoutElapsedS, Modifier.align(Alignment.Center), compact = true)
+            }
         }
         if (!state.running) {
             Text(

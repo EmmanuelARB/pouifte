@@ -71,4 +71,18 @@ class WorkoutTest {
         val end = r.at(w.durationS - 1.0)!!
         assertTrue(start.targetW > end.targetW)
     }
+
+    @Test
+    fun workBlocksAskForACadence() {
+        for (w in WorkoutCatalog.all()) {
+            for (step in w.steps) {
+                if (step.kind == StepKind.WORK) {
+                    val c = step.cadence
+                    assertNotNull("${w.id} ${step.label}", c)
+                    assertTrue(c!!.first in 60..120 && c.last in 60..120 && c.first < c.last)
+                }
+                if (step.kind == StepKind.RECOVERY) assertNull("${w.id} ${step.label}", step.cadence)
+            }
+        }
+    }
 }

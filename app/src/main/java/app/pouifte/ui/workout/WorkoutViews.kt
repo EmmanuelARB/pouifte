@@ -72,7 +72,15 @@ fun WorkoutChart(workout: Workout, modifier: Modifier = Modifier, height: Dp = 5
 
 /** Top strip of the ride screen in training mode: target, real power, time left, next step. */
 @Composable
-fun WorkoutPanel(workout: Workout, ftpW: Int, elapsedS: Double, powerW: Int, done: Boolean, modifier: Modifier = Modifier) {
+fun WorkoutPanel(
+    workout: Workout,
+    ftpW: Int,
+    elapsedS: Double,
+    powerW: Int,
+    cadenceRpm: Int?,
+    done: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val runner = remember(workout, ftpW) { WorkoutRunner(workout, ftpW) }
     val position = runner.at(elapsedS)
     Card(
@@ -100,6 +108,7 @@ fun WorkoutPanel(workout: Workout, ftpW: Int, elapsedS: Double, powerW: Int, don
                         Text("réel $powerW W", fontSize = 12.sp)
                     }
                 }
+                position.step.cadence?.let { range -> CadenceLine(range, cadenceRpm) }
                 position.next?.let { next ->
                     val label = if (next.kind == StepKind.COOLDOWN) next.label else "${next.label} · ${position.nextTargetW} W"
                     Text("ensuite : $label", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -109,3 +118,58 @@ fun WorkoutPanel(workout: Workout, ftpW: Int, elapsedS: Double, powerW: Int, don
         }
     }
 }
+
+
+/** Cadence asked by the step against the real one: green inside the range, orange with an arrow outside. */
+@Composable
+private fun CadenceLine(range: IntRange, cadenceRpm: Int?) {
+    val (hint, color) = when {
+        cadenceRpm == null -> "" to MaterialTheme.colorScheme.onSurfaceVariant
+        cadenceRpm < range.first -> "  ↑ accélère" to Color(0xFFF76707)
+        cadenceRpm > range.last -> "  ↓ ralentis" to Color(0xFFF76707)
+        else -> "  ✓" to Color(0xFF2B8A3E)
+    }
+    Text(
+        "cadence ${range.first}–${range.last} rpm · réelle ${cadenceRpm ?: "—"}$hint",
+        fontSize = 13.sp, fontWeight = FontWeight.Medium, color = color,
+    )
+}
+
+/**
+ * Big countdown shown over the map during the last [COUNTDOWN_S] seconds of a step:
+ * "Passage à 250 W dans 10… 9… 8…", with the cadence the next step asks for.
+ */
+@Composable
+fun StepCountdown(
+    workout: Workout,
+    ftpW: Int,
+    elapsedS: Double,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+) {
+    val runner = remember(workout, ftpW) { WorkoutRunner(workout, ftpW) }
+    val position = runner.at(elapsedS) ?: return
+    val next = position.next ?: return
+    if (position.stepRemainingS > COUNTDOWN_S) return
+    val nextW = position.nextTargetW ?: return
+    val color = intensityColor(nextW.toDouble() / ftpW)
+    Column(
+        modifier.background(Color(0xCC000000), androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).padding(if (compact) 8.dp else 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            "Passage à $nextW W dans",
+            color = Color.White, fontSize = if (compact) 14.sp else 34.sp, fontWeight = FontWeight.Medium,
+        )
+        Text(
+            "${position.stepRemainingS}",
+            color = color, fontSize = if (compact) 48.sp else 150.sp, fontWeight = FontWeight.Black,
+        )
+        Text(
+            next.label + (next.cadence?.let { " · ${it.first}–${it.last} rpm" } ?: ""),
+            color = Color.White, fontSize = if (compact) 11.sp else 24.sp,
+        )
+    }
+}
+
+const val COUNTDOWN_S = 10
