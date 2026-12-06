@@ -42,6 +42,13 @@ class TripRepository(
 
     suspend fun get(id: Long): TripEntity? = tripDao.getById(id)
 
+    /**
+     * A preparation that was killed (app closed, crash, reboot) leaves its trip in PREPARING for
+     * ever, with no service to finish it. Called at startup: those trips go back to DRAFT so the
+     * preparation can be resumed from the files already on disk.
+     */
+    suspend fun repairOrphanedPreparations(): Int = tripDao.resetPreparing()
+
     suspend fun waypoints(id: Long): List<WaypointEntity> = waypointDao.forTrip(id)
 
     suspend fun updateStatus(id: Long, status: TripStatus) = tripDao.updateStatus(id, status.name)

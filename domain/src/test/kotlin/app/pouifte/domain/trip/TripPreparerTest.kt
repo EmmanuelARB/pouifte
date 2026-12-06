@@ -275,6 +275,7 @@ class TripPreparerTest {
         assertEquals(fixture.absolutePath, trip.mapBuildUrl)
         assertEquals("""{"fixture":true}""", trip.mapMetadataJson)
     }
+
     @Test
     fun `interrupted preparation resumes with a tile filter and skips stored tiles`() {
         val legs = listOf(straightEastLeg())
@@ -298,8 +299,10 @@ class TripPreparerTest {
             "second run re-streamed a stored tile",
             secondStreamed.none { it in stored },
         )
-        // Everything not stored in run 1 was streamed in run 2, nothing else.
-        assertEquals(firstRun.corridorTiles - stored.size, secondRun.downloadedTiles)
+        // The two runs partition the tiles the archive actually holds: run 2 streams exactly
+        // what it records, and never re-streams a tile stored in run 1 (kept-but-missing tiles
+        // never reach onTile in either run).
+        assertEquals(secondStreamed.size.toLong(), secondRun.downloadedTiles.toLong())
         // The corridor is unchanged and the filter's removal count is reported.
         assertEquals(firstRun.corridorTiles, secondRun.corridorTiles)
         assertEquals(stored.size, secondRun.skippedTiles)

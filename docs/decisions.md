@@ -9,6 +9,14 @@ Decisions taken after the initial specification, with their reason. Newest first
   what it stored and only refetches the missing tiles; the MBTiles writer reopens the partial
   archive (`CREATE TABLE IF NOT EXISTS`) and replaces metadata instead of appending it.
   Nothing is deleted on failure any more (that was the earlier behaviour, and it defeated resume).
+- **Verified on the tablet** (interrupted at 200 tiles, then resumed): 900 tiles in total, 21 towns
+  identical to a complete run, 51 images, 87 s instead of 150 s.
+- Two defects found by that test: tiles were committed only every 500 (a kill threw away 9 MB and
+  left 0 tiles — now every 100), and a killed preparation left the trip in PREPARING for ever
+  (now reset to DRAFT at startup, and the list offers "Reprendre").
+- **Towns are decoded from the saved archive**, not from the tiles streamed in the current run: a
+  resumed run downloads only the missing tiles, so the stream is incomplete and gave 9 towns
+  instead of 21.
 
 ## 2026-12-06 (history)
 

@@ -121,12 +121,16 @@ fun TripsScreen(
                                 trailingContent = {
                                     Row {
                                         when (TripStatus.fromString(trip.status)) {
-                                            TripStatus.DRAFT -> IconButton(
+                                            TripStatus.DRAFT, TripStatus.PREPARING -> IconButton(
                                                 onClick = { onStartPreparation(trip) },
                                             ) {
                                                 Icon(
                                                     Icons.Default.Refresh,
-                                                    contentDescription = "Préparer",
+                                                    contentDescription = if (trip.status == TripStatus.PREPARING.name) {
+                                                        "Reprendre"
+                                                    } else {
+                                                        "Préparer"
+                                                    },
                                                 )
                                             }
                                             TripStatus.READY, TripStatus.FROZEN -> IconButton(
@@ -154,7 +158,7 @@ fun TripsScreen(
 private fun tripSummary(trip: TripEntity): String = buildString {
     when (TripStatus.fromString(trip.status)) {
         TripStatus.DRAFT -> append("brouillon, à préparer")
-        TripStatus.PREPARING -> append("préparation en cours…")
+        TripStatus.PREPARING -> append("préparation interrompue : relance-la pour reprendre")
         TripStatus.READY -> {
             append("%.0f km".format(trip.totalDistanceM / 1000))
             append(" · %.0f m D+".format(trip.totalAscentM))

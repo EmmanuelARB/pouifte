@@ -17,6 +17,10 @@ interface TripDao {
     @Query("DELETE FROM trip WHERE id = :id")
     suspend fun delete(id: Long)
 
+    /** Startup repair: nothing can be PREPARING when no preparation service is running. */
+    @Query("UPDATE trip SET status = 'DRAFT' WHERE status = 'PREPARING'")
+    suspend fun resetPreparing(): Int
+
     @Query("SELECT * FROM trip WHERE profileId = :profileId ORDER BY createdAtMs DESC, id DESC")
     fun observeForProfile(profileId: Long): Flow<List<TripEntity>>
 

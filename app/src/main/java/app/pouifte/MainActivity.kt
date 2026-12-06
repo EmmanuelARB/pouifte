@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
         // MapLibre must be initialized before any MapView is created (hard crash otherwise). Done
         // here rather than in Application so JVM tests never load the native library.
         org.maplibre.android.MapLibre.getInstance(this)
+        lifecycleScope.launch { app.tripRepository.repairOrphanedPreparations() }
         enableEdgeToEdge()
         setContent {
             MaterialTheme { PouifteNav() }

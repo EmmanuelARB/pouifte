@@ -95,7 +95,7 @@ class TripPrepareService : Service() {
             val preparer = TripPreparer(
                 existingRoute = existingRoute,
                 tileFilter = { wanted -> java.util.TreeSet(wanted.filterNot { it in presentTiles }) },
-                skipPlaces = existingPlaces.isNotEmpty(),
+                skipPlaces = true, // decoded from the archive below, see PlacesFromArchive
                 existingPlaces = existingPlaces,
                 skipImages = hadImages,
                 routeLegs = {
@@ -134,7 +134,9 @@ class TripPrepareService : Service() {
             writer = null
 
             repository.files.saveRoute(tripId, prepared.route)
-            repository.files.savePlaces(tripId, prepared.places)
+            // Places come from the finished archive, so a resumed run still gets every town.
+            val places = app.pouifte.data.PlacesFromArchive.read(tripId, repository.files, prepared.route)
+            repository.files.savePlaces(tripId, places)
             saveImages(
                 this,
                 tripId,

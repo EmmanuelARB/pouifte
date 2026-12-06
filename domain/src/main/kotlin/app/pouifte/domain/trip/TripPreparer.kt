@@ -174,7 +174,7 @@ class TripPreparer(
 
             return PreparedTrip(
                 route = route,
-                corridorTiles = wanted.size,
+                corridorTiles = corridor.size,
                 downloadedTiles = streamed,
                 downloadBytes = plan.downloadBytes,
                 places = places,
