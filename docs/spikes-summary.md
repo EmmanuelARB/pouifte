@@ -25,4 +25,7 @@ Android 16, Xplova Noza S). Each spike has its own `REPORT.md`; this page is the
 - `spikes/01-ble-noza/.../protocol/`: FTMS, Cycling Power, FE-C codecs (62 tests).
 - `spikes/02b-extract/src/main/kotlin/app/pouifte/pmtiles/`: PMTiles reader, tile cover,
   extraction plan, HTTP range source (20 tests + a network test on demand).
-- `domain/` (the real app module): physics engine (23 tests), FIT export (14 tests).
+- `domain/` (the real app module). The FIT export was
+  validated with Garmin's official decoder (`garmin/fit-python-sdk` 21.223.0, commit `055f547`,
+  run once from /tmp, not installed): integrity OK, no decoding error, all fields read back as
+  written, on a synthetic file and on the replay of real Noza S power.
