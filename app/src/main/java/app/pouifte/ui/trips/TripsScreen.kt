@@ -111,7 +111,7 @@ fun TripsScreen(
         )
     }
     if (creating) {
-        NewTripDialog(
+        NewTripScreen(
             onSearch = onSearch,
             onCancel = { creating = false },
             onCreate = { start, end ->
@@ -119,6 +119,7 @@ fun TripsScreen(
                 onCreate(start, end)
             },
         )
+        return
     }
 
     Scaffold(
@@ -322,98 +323,4 @@ private fun TripMenu(onDelete: () -> Unit) {
             )
         }
     }
-}
-
-/** Departure and arrival, each resolved through an address search before creating the trip. */
-@Composable
-private fun NewTripDialog(
-    onSearch: suspend (String) -> List<Geocoded>,
-    onCancel: () -> Unit,
-    onCreate: (start: Geocoded, end: Geocoded) -> Unit,
-) {
-    var departureQuery by remember { mutableStateOf("") }
-    var departure by remember { mutableStateOf<Geocoded?>(null) }
-    var arrivalQuery by remember { mutableStateOf("") }
-    var arrival by remember { mutableStateOf<Geocoded?>(null) }
-    var results by remember { mutableStateOf<List<Geocoded>>(emptyList()) }
-    var resultsFor by remember { mutableStateOf<String?>(null) }   // "departure" or "arrival"
-    var searchingFor by remember { mutableStateOf<String?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
-
-    fun runSearch(target: String) {
-        if (departureQuery.isBlank() || (target == "arrival" && arrivalQuery.isBlank())) return
-        searchingFor = target
-        error = null
-        scope.launch {
-            try {
-                results = onSearch(if (target == "departure") departureQuery else arrivalQuery)
-                resultsFor = target
-            } catch (e: Exception) {
-                results = emptyList()
-                error = "Recherche impossible : ${e.message ?: e.javaClass.simpleName}"
-            }
-            searchingFor = null
-        }
-    }
-
-    AlertDialog(
-        onDismissRequest = onCancel,
-        title = { Text("Nouveau voyage") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    departureQuery,
-                    { departureQuery = it },
-                    label = { Text(if (departure == null) "Départ (rechercher)" else "Départ : ${departure!!.label}") },
-                    singleLine = true,
-                )
-                if (departure == null) {
-                    TextButton(onClick = { runSearch("departure") }) {
-                        Text(if (searchingFor == "departure") "Recherche…" else "Rechercher le départ")
-                    }
-                }
-                OutlinedTextField(
-                    arrivalQuery,
-                    { arrivalQuery = it },
-                    label = { Text(if (arrival == null) "Arrivée (rechercher)" else "Arrivée : ${arrival!!.label}") },
-                    singleLine = true,
-                )
-                if (departure != null && arrival == null) {
-                    TextButton(onClick = { runSearch("arrival") }) {
-                        Text(if (searchingFor == "arrival") "Recherche…" else "Rechercher l'arrivée")
-                    }
-                }
-                results.forEach { candidate ->
-                    ListItem(
-                        headlineContent = { Text(candidate.label) },
-                        supportingContent = {
-                            Text("%.5f, %.5f".format(candidate.lat, candidate.lon))
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                if (resultsFor == "departure") departure = candidate else arrival = candidate
-                                results = emptyList()
-                                resultsFor = null
-                            },
-                    )
-                }
-                if (results.isEmpty() && searchingFor == null && departure != null && arrival == null) {
-                    Text(
-                        "Choisis l'arrivée, puis recherche-la.",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error)
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { departure?.let { d -> arrival?.let { a -> onCreate(d, a) } } },
-                enabled = departure != null && arrival != null,
-            ) { Text("Créer") }
-        },
-        dismissButton = { TextButton(onClick = onCancel) { Text("Annuler") } },
-    )
 }

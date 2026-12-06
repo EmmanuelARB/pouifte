@@ -8,7 +8,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.foundation.layout.ColumnScope
+import app.pouifte.ui.components.CenteredContent
+import app.pouifte.ui.theme.Spacing
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +34,6 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RichTooltip
 import androidx.compose.material3.TextButton
@@ -62,66 +68,90 @@ fun SettingsScreen(
             PouifteTopBar(title = "Réglages", onBack = onBack)
         },
     ) { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).imePadding().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text("Pas des images de rue", style = MaterialTheme.typography.titleMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SettingsStore.IMAGE_STEP_CHOICES_KM.forEach { km ->
-                    FilterChip(
-                        selected = km == imageStepKm,
-                        onClick = { onImageStepChange(km) },
-                        label = { Text(if (km < 1.0) "%.0f m".format(km * 1000) else "%.0f km".format(km)) },
+        CenteredContent(Modifier.padding(padding)) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(Spacing.l),
+                verticalArrangement = Arrangement.spacedBy(Spacing.l),
+            ) {
+                SettingsCard("Pas des images de rue") {
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        val choices = SettingsStore.IMAGE_STEP_CHOICES_KM
+                        choices.forEachIndexed { index, km ->
+                            SegmentedButton(
+                                selected = km == imageStepKm,
+                                onClick = { onImageStepChange(km) },
+                                shape = SegmentedButtonDefaults.itemShape(index, choices.size),
+                            ) { Text(stepLabel(km)) }
+                        }
+                    }
+                    Text(
+                        "Une image tous les ${stepLabel(imageStepKm)}. " +
+                            "Pris en compte à la préparation d'un voyage : les voyages déjà prêts gardent leur pas.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            }
-            Text(
-                "Une image tous les ${if (imageStepKm < 1.0) "%.0f m".format(imageStepKm * 1000) else "%.0f km".format(imageStepKm)}. " +
-                    "Pris en compte à la préparation d'un voyage : les voyages déjà prêts gardent leur pas.",
-                style = MaterialTheme.typography.bodySmall,
-            )
 
-            HorizontalDivider(Modifier.padding(vertical = 12.dp))
-            Text("Clés API", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "Nécessaires pour préparer un voyage (itinéraire et images de rue). " +
-                    "Stockées uniquement sur cette tablette.",
-                style = MaterialTheme.typography.bodySmall,
-            )
-            var ors by remember { mutableStateOf(initialKeys.orsApiKey) }
-            var mapillary by remember { mutableStateOf(initialKeys.mapillaryToken) }
-            var saved by remember { mutableStateOf(false) }
-            KeyField(
-                label = "OpenRouteService (clé API)",
-                value = ors,
-                onValueChange = { ors = it; saved = false },
-                helpTitle = "Obtenir une clé OpenRouteService",
-                help = "1. Crée un compte gratuit sur openrouteservice.org.\n" +
-                    "2. Ouvre le Dashboard, puis « Request a token ».\n" +
-                    "3. Choisis le type « Free » et donne-lui un nom (ex. Pouifte).\n" +
-                    "4. Copie la clé affichée et colle-la ici.\n" +
-                    "Quota gratuit : environ 2 000 requêtes par jour.",
-                url = "https://openrouteservice.org/dev/#/signup",
-            )
-            KeyField(
-                label = "Mapillary (client token)",
-                value = mapillary,
-                onValueChange = { mapillary = it; saved = false },
-                helpTitle = "Obtenir un token Mapillary",
-                help = "1. Crée un compte gratuit sur mapillary.com.\n" +
-                    "2. Va dans Paramètres → Développeurs, puis « Register application ».\n" +
-                    "3. Donne un nom à l'application et coche l'accès en lecture (read).\n" +
-                    "4. Copie le « Client Token » (il commence par MLY|) et colle-le ici.",
-                url = "https://www.mapillary.com/dashboard/developers",
-            )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(
-                    onClick = { onSaveKeys(ors, mapillary); saved = true },
-                    enabled = ors.isNotBlank() && mapillary.isNotBlank(),
-                ) { Text("Enregistrer") }
-                if (saved) Text("Clés enregistrées", style = MaterialTheme.typography.bodySmall)
+                SettingsCard("Clés API") {
+                    Text(
+                        "Nécessaires pour préparer un voyage (itinéraire et images de rue). " +
+                            "Stockées uniquement sur cette tablette.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    var ors by remember { mutableStateOf(initialKeys.orsApiKey) }
+                    var mapillary by remember { mutableStateOf(initialKeys.mapillaryToken) }
+                    var saved by remember { mutableStateOf(false) }
+                    KeyField(
+                        label = "OpenRouteService (clé API)",
+                        value = ors,
+                        onValueChange = { ors = it; saved = false },
+                        helpTitle = "Obtenir une clé OpenRouteService",
+                        help = "1. Crée un compte gratuit sur openrouteservice.org.\n" +
+                            "2. Ouvre le Dashboard, puis « Request a token ».\n" +
+                            "3. Choisis le type « Free » et donne-lui un nom (ex. Pouifte).\n" +
+                            "4. Copie la clé affichée et colle-la ici.\n" +
+                            "Quota gratuit : environ 2 000 requêtes par jour.",
+                        url = "https://openrouteservice.org/dev/#/signup",
+                    )
+                    KeyField(
+                        label = "Mapillary (client token)",
+                        value = mapillary,
+                        onValueChange = { mapillary = it; saved = false },
+                        helpTitle = "Obtenir un token Mapillary",
+                        help = "1. Crée un compte gratuit sur mapillary.com.\n" +
+                            "2. Va dans Paramètres → Développeurs, puis « Register application ».\n" +
+                            "3. Donne un nom à l'application et coche l'accès en lecture (read).\n" +
+                            "4. Copie le « Client Token » (il commence par MLY|) et colle-le ici.",
+                        url = "https://www.mapillary.com/dashboard/developers",
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
+                        Button(
+                            onClick = { onSaveKeys(ors, mapillary); saved = true },
+                            enabled = ors.isNotBlank() && mapillary.isNotBlank(),
+                        ) { Text("Enregistrer") }
+                        if (saved) Text("Clés enregistrées", style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
             }
+        }
+    }
+}
+
+private fun stepLabel(km: Double) = if (km < 1.0) "%.0f m".format(km * 1000) else "%.0f km".format(km)
+
+/** A titled card grouping one family of settings. */
+@Composable
+private fun SettingsCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    ) {
+        Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            content()
         }
     }
 }

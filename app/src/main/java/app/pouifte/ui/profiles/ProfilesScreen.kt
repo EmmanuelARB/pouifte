@@ -3,6 +3,9 @@ package app.pouifte.ui.profiles
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,7 +25,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -233,46 +239,79 @@ private fun ProfileDialog(
 
     AlertDialog(
         onDismissRequest = onClose,
+        // Wider than the platform default so the fields can sit in two aligned columns.
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+        modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(0.92f),
         title = { Text(if (initial.id == 0L) "Nouveau profil" else "Modifier ${initial.name}") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it; }, label = { Text("Nom") }, singleLine = true)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        mass, { mass = it }, label = { Text("Poids (kg)") }, singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedTextField(
-                        height, { height = it }, label = { Text("Taille (m)") }, singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Spacing.m),
+            ) {
                 OutlinedTextField(
-                    bikeMass, { bikeMass = it }, label = { Text("Vélo (kg)") }, singleLine = true,
+                    name, { name = it }, label = { Text("Nom") }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
-                    difficulty, { difficulty = it }, label = { Text("Difficulté (%)") },
-                    singleLine = true,
+                FieldRow(
+                    { UnitField(mass, { mass = it }, "Poids", "kg", it) },
+                    { UnitField(height, { height = it }, "Taille", "m", it) },
                 )
-                OutlinedTextField(
-                    maxHr, { maxHr = it },
-                    label = { Text("FC max (bpm, pour les zones cardio)") },
-                    singleLine = true,
+                FieldRow(
+                    { UnitField(bikeMass, { bikeMass = it }, "Vélo", "kg", it) },
+                    { UnitField(difficulty, { difficulty = it }, "Difficulté", "%", it) },
                 )
-                OutlinedTextField(
-                    ftp, { ftp = it },
-                    label = { Text("FTP (W, pour les entraînements)") },
-                    singleLine = true,
+                FieldRow(
+                    { UnitField(maxHr, { maxHr = it }, "FC max", "bpm", it, hint = "Pour les zones cardio") },
+                    { UnitField(ftp, { ftp = it }, "FTP", "W", it, hint = "Pour les entraînements") },
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Cycliste 3D", Modifier.padding(top = 10.dp))
-                    FilterChip(selected = !female, onClick = { female = false }, label = { Text("Homme") })
-                    FilterChip(selected = female, onClick = { female = true }, label = { Text("Femme") })
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    Text("Cycliste 3D", style = MaterialTheme.typography.labelLarge)
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        SegmentedButton(
+                            selected = !female,
+                            onClick = { female = false },
+                            shape = SegmentedButtonDefaults.itemShape(0, 2),
+                        ) { Text("Homme") }
+                        SegmentedButton(
+                            selected = female,
+                            onClick = { female = true },
+                            shape = SegmentedButtonDefaults.itemShape(1, 2),
+                        ) { Text("Femme") }
+                    }
                 }
                 if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error)
             }
         },
         confirmButton = { TextButton(onClick = { commit() }) { Text("Enregistrer") } },
         dismissButton = { TextButton(onClick = onClose) { Text("Annuler") } },
+    )
+}
+
+/** Two form fields of equal width side by side. */
+@Composable
+private fun FieldRow(left: @Composable (Modifier) -> Unit, right: @Composable (Modifier) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
+        left(Modifier.weight(1f))
+        right(Modifier.weight(1f))
+    }
+}
+
+/** Text field with its unit as a suffix and an optional one-line hint underneath. */
+@Composable
+private fun UnitField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    unit: String,
+    modifier: Modifier,
+    hint: String? = null,
+) {
+    OutlinedTextField(
+        value, onValueChange,
+        label = { Text(label) },
+        suffix = { Text(unit) },
+        supportingText = hint?.let { { Text(it) } },
+        singleLine = true,
+        modifier = modifier,
     )
 }
