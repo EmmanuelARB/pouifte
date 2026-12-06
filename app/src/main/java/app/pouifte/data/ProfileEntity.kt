@@ -1,0 +1,17 @@
+package app.pouifte.data
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+/** Rider/bike profile, docs/data-model.md. */
+@Entity(tableName = "profile")
+data class ProfileEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val riderMassKg: Double,
+    val riderHeightM: Double,
+    val bikeMassKg: Double = 10.0,
+    val difficultyPercent: Int = 100,
+    val powerCorrection: Double = 1.0,
+    val createdAtMs: Long,
+)

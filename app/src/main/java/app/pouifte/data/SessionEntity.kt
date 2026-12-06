@@ -1,0 +1,39 @@
+package app.pouifte.data
+
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+/**
+ * A riding session. Sessions survive a trip deletion (tripId becomes null) and
+ * outlive profile deletion (profileId has no foreign key), docs/data-model.md Q3.
+ */
+@Entity(
+    tableName = "session",
+    foreignKeys = [
+        ForeignKey(
+            entity = TripEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["tripId"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
+    ],
+    indices = [Index("tripId"), Index("profileId")],
+)
+data class SessionEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val tripId: Long?,
+    val profileId: Long,
+    val startedAtMs: Long,
+    val endedAtMs: Long?,
+    val movingTimeS: Int,
+    val startProgressM: Double,
+    val endProgressM: Double,
+    val distanceM: Double,
+    val avgPowerW: Int,
+    val maxPowerW: Int,
+    val energyKj: Double,
+    val ascentM: Double,
+    val trainerName: String?,
+)
