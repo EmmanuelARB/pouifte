@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
@@ -170,14 +171,14 @@ private fun RideLayout(
     CompositionLocalProvider(LocalDensity provides scaled) {
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
         if (maxWidth >= 720.dp) {
-            Row(Modifier.fillMaxSize()) {
-                NumbersPanel(state, Modifier.width(340.dp).fillMaxHeight())
-                Column(Modifier.weight(1f).fillMaxHeight()) {
-                    MapArea(state, Modifier.weight(1f).fillMaxWidth())
-                    StreetImageStrip(state)
-                    ElevationStrip(state)
-                    Controls(state, onEnterPip, onPause, onResume, onEnd)
-                }
+            // Wide layout: numbers in a band across the top, then the map at full width, so no
+            // column of stretched tiles is left half empty beside it.
+            Column(Modifier.fillMaxSize()) {
+                NumbersBand(state, Modifier.fillMaxWidth().height(148.dp))
+                MapArea(state, Modifier.weight(1f).fillMaxWidth())
+                StreetImageStrip(state)
+                ElevationStrip(state)
+                Controls(state, onEnterPip, onPause, onResume, onEnd, showLinks = true)
             }
         } else {
             Column(Modifier.fillMaxSize()) {
@@ -311,6 +312,22 @@ private fun PipLayout(state: SessionUiState) {
 
 // ---- Numbers ---------------------------------------------------------------------------------
 
+/** Wide layout: power, the four main numbers and the trip figures in one row above the map. */
+@Composable
+private fun NumbersBand(state: SessionUiState, modifier: Modifier) {
+    Row(modifier.padding(Spacing.s), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        PowerTile(state, Modifier.weight(1.5f).fillMaxHeight(), heroSize = 76.sp)
+        MetricTile("VITESSE", "%.1f".format(state.speedKmh), "km/h", Color.White, Modifier.weight(1f).fillMaxHeight())
+        MetricTile("CADENCE", state.cadenceRpm?.toString() ?: "—", "rpm", Color.White, Modifier.weight(1f).fillMaxHeight())
+        HeartRateTile(state, Modifier.weight(1f).fillMaxHeight())
+        MetricTile(
+            "PENTE", "%.1f".format(state.gradePercent), "%", Zones.grade(state.gradePercent), Modifier.weight(1f).fillMaxHeight(),
+            footnote = "trainer %.1f %%".format(state.trainerGradePercent),
+        )
+        TripFigures(state, Modifier.weight(1.6f).fillMaxHeight())
+    }
+}
+
 /** Left dashboard of the wide layout: link pills, power, the four main numbers, trip figures. */
 @Composable
 private fun NumbersPanel(state: SessionUiState, modifier: Modifier) {
@@ -349,7 +366,7 @@ private fun NumbersStrip(state: SessionUiState) {
 }
 
 @Composable
-private fun PowerTile(state: SessionUiState, modifier: Modifier) {
+private fun PowerTile(state: SessionUiState, modifier: Modifier, heroSize: androidx.compose.ui.unit.TextUnit = 112.sp) {
     val target = if (state.ftpW > 0) Zones.power(state.powerW.toDouble() / state.ftpW) else Color.White
     val color by animateColorAsState(target, label = "power colour")
     Column(
@@ -361,7 +378,7 @@ private fun PowerTile(state: SessionUiState, modifier: Modifier) {
         Row(verticalAlignment = Alignment.Bottom) {
             AnimatedNumber(
                 "${state.powerW}",
-                Numerals.hero.copy(fontSize = 112.sp, lineHeight = 116.sp),
+                Numerals.hero.copy(fontSize = heroSize, lineHeight = heroSize * 1.04f),
                 color,
             )
             Text(
@@ -451,12 +468,12 @@ private fun AnimatedNumber(
 
 /** Session and trip figures, smaller than the live numbers. */
 @Composable
-private fun TripFigures(state: SessionUiState) {
+private fun TripFigures(state: SessionUiState, modifier: Modifier = Modifier.fillMaxWidth()) {
     val fraction = if (state.tripTotalKm > 0) (state.tripDoneKm / state.tripTotalKm).toFloat().coerceIn(0f, 1f) else 0f
     Column(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.medium)
+        modifier.background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.medium)
             .padding(horizontal = Spacing.m, vertical = Spacing.s),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs, Alignment.CenterVertically),
     ) {
         FigureRow("Séance", "%.2f km · %d min".format(state.sessionKm, state.movingTimeS / 60))
         FigureRow("Voyage", "%.0f / %.0f km".format(state.tripDoneKm, state.tripTotalKm))
@@ -544,6 +561,7 @@ private fun Controls(
     onPause: () -> Unit,
     onResume: () -> Unit,
     onEnd: () -> Unit,
+    showLinks: Boolean = false,
 ) {
     Row(
         Modifier.fillMaxWidth().padding(Spacing.s),
@@ -565,7 +583,13 @@ private fun Controls(
             Icon(Icons.Default.PictureInPictureAlt, null)
             Text("Petite fenêtre", Modifier.padding(start = Spacing.s))
         }
-        Spacer(Modifier.weight(1f))
+        if (showLinks) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Box(Modifier.widthIn(max = 420.dp)) { LinkPills(state) }
+            }
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
         OutlinedButton(
             onClick = onEnd,
             Modifier.height(52.dp),
