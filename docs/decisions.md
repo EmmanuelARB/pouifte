@@ -2,6 +2,17 @@
 
 Decisions taken after the initial specification, with their reason. Newest first.
 
+## 2026-12-06 (heart rate)
+
+- **Cardio strap: standard BLE Heart Rate service** (0x180D/0x2A37), on a separate GATT link from
+  the trainer; a missing strap only changes a status label. Verified on the tablet: strap
+  "41490-1" paired, 92-114 bpm on screen, zones Z1/Z2 with max HR 180, 96 samples out of 103 with
+  heart rate, FIT session avg 103 / max 114 bpm.
+- **Zones by % of max heart rate** (user decision): Z1 50-60, Z2 60-70, Z3 70-80, Z4 80-90,
+  Z5 90-100+ %. Max HR is a profile field (180 for "Dad").
+- **Calories from mechanical work**, not from heart rate: 1 kJ ≈ 1 kcal (efficiency 0.24, and
+  0.24 × 4.184 ≈ 1.004), the value bicycle computers show. Written to `session.total_calories`.
+
 ## 2026-12-06 (session screen)
 
 - **BLE scan must stay unfiltered**: a bonded Noza S stops advertising its FE-C service UUID, so a
