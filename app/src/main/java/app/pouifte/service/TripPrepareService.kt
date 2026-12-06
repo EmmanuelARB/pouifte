@@ -49,7 +49,17 @@ class TripPrepareService : Service() {
             return START_NOT_STICKY
         }
         startForeground(NOTIFICATION_ID, notification("Préparation du voyage…"))
-        scope.launch { prepare(tripId) }
+        // A second tap while this trip is being prepared must change nothing: two runs would fight
+        // over the MBTiles file ("database is locked") and the loser used to stop the service,
+        // cancelling the run that was working.
+        if (!preparing.add(tripId)) return START_NOT_STICKY
+        scope.launch {
+            try {
+                prepare(tripId)
+            } finally {
+                preparing.remove(tripId)
+            }
+        }
         return START_NOT_STICKY
     }
 
@@ -240,6 +250,9 @@ class TripPrepareService : Service() {
         private const val DONE_ID = 21
         private const val FAILED_ID = 22
         const val EXTRA_TRIP_ID = "tripId"
+
+        /** Trips being prepared right now, one run per trip. */
+        private val preparing = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
 
         fun start(context: Context, tripId: Long) {
             val intent = Intent(context, TripPrepareService::class.java)
