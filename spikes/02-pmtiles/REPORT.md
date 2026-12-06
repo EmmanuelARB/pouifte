@@ -45,6 +45,9 @@ measured over 5 s windows:
   each 50 m route segment. Fix: the camera looks at the route 300 m ahead and smooths the bearing
   with a 1.5 s time constant. The rider judged the result smooth.
 - Edge-to-edge (Android 15+) put the buttons under the navigation bar; system-bar insets fix it.
+- Street names were missing (style oversight): added as line-placed labels from zoom 13, with the
+  route line drawn below them so the current street name stays readable. Checked on screenshots
+  (`adb exec-out screencap`), accents included.
 
 ## Chosen session view (rider's choice)
 

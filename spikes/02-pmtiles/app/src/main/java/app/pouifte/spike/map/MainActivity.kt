@@ -128,7 +128,11 @@ class MainActivity : ComponentActivity() {
         val routeJson = routeFile.readText()
         m.setStyle(Style.Builder().fromJson(styleJson)) { style ->
             style.addSource(GeoJsonSource("route", routeJson))
-            style.addLayer(LineLayer("route-line", "route").withProperties(lineColor("#d6336c"), lineWidth(5f)))
+            // Below the labels, so the name of the road being ridden stays readable.
+            style.addLayerBelow(
+                LineLayer("route-line", "route").withProperties(lineColor("#d6336c"), lineWidth(5f)),
+                "road-labels",
+            )
             rider = GeoJsonSource("rider").also { style.addSource(it) }
             style.addLayer(
                 CircleLayer("rider-dot", "rider").withProperties(
