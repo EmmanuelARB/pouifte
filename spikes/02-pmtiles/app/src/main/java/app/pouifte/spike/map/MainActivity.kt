@@ -7,6 +7,7 @@ import android.view.Choreographer
 import android.view.Gravity
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.FrameLayout
@@ -21,7 +22,13 @@ import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.PropertyFactory.circleColor
+import org.maplibre.android.style.layers.PropertyFactory.circleRadius
+import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
+import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
+import org.maplibre.geojson.Point
 import org.maplibre.android.style.layers.PropertyFactory.lineColor
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.sources.GeoJsonSource
@@ -32,6 +39,12 @@ import kotlin.math.sqrt
 
 private const val TAG = "PouifteMap"
 private const val RIDER_SPEED_MPS = 30 / 3.6
+
+/** The camera points at the route this far ahead, so it turns before a bend, not at each vertex. */
+private const val LOOK_AHEAD_M = 300.0
+
+/** Bearing smoothing time constant: the camera closes ~63 % of the heading gap in this time. */
+private const val BEARING_TAU_S = 1.5
 
 /**
  * Map spike: offline PMTiles corridor + route line, a camera that follows the route like a
@@ -47,7 +60,11 @@ class MainActivity : ComponentActivity() {
     private var cumulative: DoubleArray = DoubleArray(0)
     private var distanceM = 0.0
     private var speedFactor = 10.0
-    private var zoom = 14.0
+    private var zoom = 17.0
+    private var dataFile = "corridor.pmtiles"
+    private var tilt = 60.0
+    private var rider: GeoJsonSource? = null
+    private var bearing = Double.NaN
 
     private var lastFrameNs = 0L
     private val intervalsMs = ArrayList<Double>()
@@ -68,7 +85,22 @@ class MainActivity : ComponentActivity() {
         val controls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             listOf(1.0, 10.0, 100.0).forEach { f -> addView(button("×${f.toInt()}") { speedFactor = f; resetStats() }) }
-            listOf(10.0, 13.0, 15.0).forEach { z -> addView(button("z${z.toInt()}") { zoom = z; resetStats() }) }
+            listOf(13.0, 15.0, 16.0, 17.0).forEach { z -> addView(button("z${z.toInt()}") { zoom = z; resetStats() }) }
+            listOf(45.0, 60.0).forEach { t -> addView(button("${t.toInt()}°") { tilt = t }) }
+            // Compare map detail: corridor.pmtiles (maxzoom 14) vs corridor-z15.pmtiles (maxzoom 15).
+            addView(button("data z14/z15") {
+                dataFile = if (dataFile == "corridor.pmtiles") "corridor-z15.pmtiles" else "corridor.pmtiles"
+                loadStyle()
+            })
+        }
+        // Android 15+ draws apps edge to edge: keep the overlays clear of the system bars.
+        listOf(stats, controls).forEach { v ->
+            v.setOnApplyWindowInsetsListener { view, insets ->
+                val bars = insets.getInsets(WindowInsets.Type.systemBars())
+                (view.layoutParams as FrameLayout.LayoutParams).setMargins(bars.left, bars.top, bars.right, bars.bottom)
+                view.requestLayout()
+                insets
+            }
         }
         setContentView(FrameLayout(this).apply {
             addView(mapView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
@@ -79,22 +111,35 @@ class MainActivity : ComponentActivity() {
         mapView.onCreate(savedInstanceState)
         mapView.getMapAsync { m ->
             map = m
-            val pmtiles = File(filesDir, "corridor.pmtiles")
-            val routeFile = File(filesDir, "route.geojson")
-            if (!pmtiles.exists() || !routeFile.exists()) {
-                stats.text = "Missing ${pmtiles.name} or ${routeFile.name} in $filesDir"
-                return@getMapAsync
-            }
-            val styleJson = assets.open("style.json").bufferedReader().readText()
-                .replace("__PMTILES_PATH__", pmtiles.absolutePath)
-            val routeJson = routeFile.readText()
-            m.setStyle(Style.Builder().fromJson(styleJson)) { style ->
-                style.addSource(GeoJsonSource("route", routeJson))
-                style.addLayer(LineLayer("route-line", "route").withProperties(lineColor("#d6336c"), lineWidth(5f)))
+            loadStyle()
+        }
+    }
+
+    private fun loadStyle() {
+        val m = map ?: return
+        val pmtiles = File(filesDir, dataFile)
+        val routeFile = File(filesDir, "route.geojson")
+        if (!pmtiles.exists() || !routeFile.exists()) {
+            stats.text = "Missing ${pmtiles.name} or ${routeFile.name} in $filesDir"
+            return
+        }
+        val styleJson = assets.open("style.json").bufferedReader().readText()
+            .replace("__PMTILES_PATH__", pmtiles.absolutePath)
+        val routeJson = routeFile.readText()
+        m.setStyle(Style.Builder().fromJson(styleJson)) { style ->
+            style.addSource(GeoJsonSource("route", routeJson))
+            style.addLayer(LineLayer("route-line", "route").withProperties(lineColor("#d6336c"), lineWidth(5f)))
+            rider = GeoJsonSource("rider").also { style.addSource(it) }
+            style.addLayer(
+                CircleLayer("rider-dot", "rider").withProperties(
+                    circleRadius(9f), circleColor("#1c7ed6"), circleStrokeColor("#ffffff"), circleStrokeWidth(3f),
+                ),
+            )
+            if (route.isEmpty()) {
                 loadRoute(routeJson)
-                Log.i(TAG, "style loaded, ${route.size} route points, ${"%.0f".format(cumulative.last() / 1000)} km")
                 Choreographer.getInstance().postFrameCallback(frame)
             }
+            Log.i(TAG, "style loaded with $dataFile, ${route.size} route points, ${"%.0f".format(cumulative.last() / 1000)} km")
         }
     }
 
@@ -139,6 +184,10 @@ class MainActivity : ComponentActivity() {
         return p to bearing
     }
 
+    private fun headingDegrees(a: LatLng, b: LatLng): Double = Math.toDegrees(
+        atan2((b.longitude - a.longitude) * cos(Math.toRadians(a.latitude)), b.latitude - a.latitude),
+    )
+
     private val frame = object : Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
             if (lastFrameNs != 0L) {
@@ -149,12 +198,23 @@ class MainActivity : ComponentActivity() {
                 windowStartNs = frameTimeNanos
             }
             lastFrameNs = frameTimeNanos
-            val (p, bearing) = pointAt(distanceM)
+            val dtS = if (intervalsMs.isEmpty()) 0.0 else intervalsMs.last() / 1000
+            val p = pointAt(distanceM).first
+            val ahead = pointAt((distanceM + LOOK_AHEAD_M).coerceAtMost(cumulative.last())).first
+            val target = headingDegrees(p, ahead)
+            bearing = if (bearing.isNaN()) target else {
+                val gap = ((target - bearing + 540.0) % 360.0) - 180.0 // shortest way round
+                (bearing + gap * (1 - kotlin.math.exp(-dtS / BEARING_TAU_S)) + 360.0) % 360.0
+            }
             map?.moveCamera(
                 CameraUpdateFactory.newCameraPosition(
-                    CameraPosition.Builder().target(p).zoom(zoom).bearing(bearing).tilt(30.0).build(),
+                    // Third-person view: max tilt (60° in MapLibre 13.8) and the rider in the lower part
+                    // of the screen, so most of the view shows the road ahead.
+                    CameraPosition.Builder().target(p).zoom(zoom).bearing(bearing).tilt(tilt)
+                        .padding(0.0, mapView.height * 0.5, 0.0, 0.0).build(),
                 ),
             )
+            rider?.setGeoJson(Point.fromLngLat(p.longitude, p.latitude))
             if (frameTimeNanos - windowStartNs > 5_000_000_000L) report(frameTimeNanos)
             Choreographer.getInstance().postFrameCallback(this)
         }
@@ -164,7 +224,7 @@ class MainActivity : ComponentActivity() {
         val sorted = intervalsMs.sorted()
         if (sorted.isEmpty()) return
         val seconds = (now - windowStartNs) / 1e9
-        val line = "×%.0f z%.0f km %.1f | fps %.1f | p50 %.1f ms p95 %.1f ms max %.0f ms | >33ms %.1f %%".format(
+        val line = "$dataFile ×%.0f z%.0f km %.1f | fps %.1f | p50 %.1f ms p95 %.1f ms max %.0f ms | >33ms %.1f %%".format(
             speedFactor, zoom, distanceM / 1000, sorted.size / seconds,
             sorted[sorted.size / 2], sorted[(sorted.size * 95) / 100], sorted.last(),
             100.0 * sorted.count { it > 33.4 } / sorted.size,

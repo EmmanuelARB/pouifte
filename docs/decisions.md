@@ -4,6 +4,11 @@ Decisions taken after the initial specification, with their reason. Newest first
 
 ## 2026-12-05
 
+- **Offline map: corridor 5 km each side, maxzoom 14** (~0.15 MB per km), over-zoomed to 17. z15
+  is sharper but 2.1× bigger: not worth it for now. See `spikes/02-pmtiles/REPORT.md`.
+- **Session camera: zoom 17, tilt 60°**, bearing looking 300 m ahead and smoothed (1.5 s),
+  rider dot in the lower middle of the screen ("third-person" view).
+
 - **Any trip, built in the app.** Paris → Berlin is only the spikes' test case. Geocoding,
   routing, corridor and offline map extraction all run on the device when a trip is created.
 - **Offline map = in-app extraction** of the trip corridor from the Protomaps daily build, by HTTP
