@@ -92,7 +92,7 @@ fun SessionScreen(
             }
             if (!state.running) {
                 Text(
-                    "En pause",
+                    if (state.autoPaused) "En pause : pédale pour reprendre" else "En pause",
                     Modifier.align(Alignment.Center).background(Color(0xCC000000), RoundedCornerShape(8.dp))
                         .padding(12.dp),
                     color = Color.White,

@@ -71,6 +71,13 @@ class SessionService : Service() {
     private var lastTargetW = -1
     private var lastTargetSentMs = 0L
     private var lastGradeCommand = 0.0
+
+    // Training mode stops by itself when the rider stops pedalling (0 W), and restarts when he does.
+    private var lastRawPowerW = 0
+    private var lastRawPowerMs = 0L
+    private var autoPaused = false
+    private var zeroSinceMs: Long? = null
+    private var pedallingSinceMs: Long? = null
     private var maxHeartRateBpm = 0
     private var engine: SessionEngine? = null
     private var tripId = 0L
@@ -101,7 +108,7 @@ class SessionService : Service() {
             }
             ACTION_BEGIN -> scope.launch { beginRide() }
             ACTION_RESCAN -> rescan()
-            ACTION_PAUSE -> if (!SessionState.flow.value.lobby) pause()
+            ACTION_PAUSE -> if (!SessionState.flow.value.lobby) { autoPaused = false; pause() }
             ACTION_RESUME -> if (!SessionState.flow.value.lobby) resume()
             ACTION_END -> scope.launch {
                 if (SessionState.flow.value.lobby) cancelLobby() else endSession()
@@ -205,6 +212,8 @@ class SessionService : Service() {
             context = applicationContext,
             onPower = { watts, cadence, tMs ->
                 engine.onPower(watts, tMs)
+                lastRawPowerW = watts
+                lastRawPowerMs = tMs
                 // A dedicated cadence sensor wins over the trainer's own value while it reports.
                 val sensorActive = tMs - lastSensorCadenceMs < SENSOR_PRIORITY_MS
                 if (cadence != null && !sensorActive) engine.onCadence(cadence, tMs)
@@ -297,6 +306,7 @@ class SessionService : Service() {
             val now = SystemClock.elapsedRealtime()
             val events = engine.tick(now)
             handleEvents(events)
+            autoPauseCheck(now)
             driveWorkout(now, engine.state.movingTimeMs)
             val s = engine.state
             val places = placeIndex
@@ -385,6 +395,32 @@ class SessionService : Service() {
         }
     }
 
+    /**
+     * Training mode: 0 W for [AUTO_PAUSE_ZERO_MS] pauses the workout (clock, progress, trainer goes
+     * easy so the restart is gentle); it resumes after [AUTO_RESUME_PEDAL_MS] above [AUTO_RESUME_W].
+     * A pause the rider asked for is never undone by pedalling.
+     */
+    private fun autoPauseCheck(nowMs: Long) {
+        if (workoutRunner == null || workoutOver || SessionState.flow.value.lobby) return
+        val power = if (nowMs - lastRawPowerMs > 3_000) 0 else lastRawPowerW
+        val running = SessionState.flow.value.running
+        if (running) {
+            zeroSinceMs = if (power <= 0) (zeroSinceMs ?: nowMs) else null
+            if (zeroSinceMs?.let { nowMs - it >= AUTO_PAUSE_ZERO_MS } == true) {
+                zeroSinceMs = null
+                autoPaused = true
+                pause()
+                SessionState.update { it.copy(autoPaused = true) }
+            }
+        } else if (autoPaused) {
+            pedallingSinceMs = if (power >= AUTO_RESUME_W) (pedallingSinceMs ?: nowMs) else null
+            if (pedallingSinceMs?.let { nowMs - it >= AUTO_RESUME_PEDAL_MS } == true) {
+                pedallingSinceMs = null
+                resume()
+            }
+        }
+    }
+
     private fun pause() {
         val engine = engine ?: return
         if (workoutRunner != null && !workoutOver) trainer?.setGrade(0.0) // easy spin while paused
@@ -396,6 +432,9 @@ class SessionService : Service() {
     private fun resume() {
         val engine = engine ?: return
         lastTargetSentMs = 0L // the target goes out again on the next tick
+        autoPaused = false
+        zeroSinceMs = null
+        SessionState.update { it.copy(autoPaused = false) }
         handleEvents(engine.resume(SystemClock.elapsedRealtime()))
         SessionState.update { it.copy(running = true) }
         updateNotification()
@@ -570,6 +609,9 @@ class SessionService : Service() {
         private const val TICK_MS = 200L
         private const val SENSOR_PRIORITY_MS = 3_000L
         private const val TARGET_RESEND_MS = 5_000L
+        private const val AUTO_PAUSE_ZERO_MS = 3_000L
+        private const val AUTO_RESUME_PEDAL_MS = 1_000L
+        private const val AUTO_RESUME_W = 15
         const val ACTION_START = "app.pouifte.START_SESSION"
         const val ACTION_BEGIN = "app.pouifte.BEGIN_RIDE"
         const val ACTION_RESCAN = "app.pouifte.RESCAN_DEVICES"

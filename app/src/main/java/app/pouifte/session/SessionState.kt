@@ -42,6 +42,8 @@ data class SessionUiState(
     val ftpW: Int = 0,
     val workoutElapsedS: Double = 0.0,
     val workoutDone: Boolean = false,
+    /** The workout stopped by itself because the rider stopped pedalling. */
+    val autoPaused: Boolean = false,
 ) {
     val trainerConnected get() = linkState.startsWith("Prêt")
     val hrConnected get() = hrLinkState == "Cardio : prêt"
