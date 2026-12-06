@@ -1,7 +1,16 @@
 package app.pouifte.ui.session
 
 import android.graphics.BitmapFactory
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -52,11 +61,14 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import app.pouifte.domain.workout.Workout
+import app.pouifte.domain.workout.WorkoutRunner
 import app.pouifte.session.SessionUiState
 import app.pouifte.ui.components.ElevationProfile
 import app.pouifte.ui.theme.DarkSurface
@@ -65,6 +77,7 @@ import app.pouifte.ui.theme.Numerals
 import app.pouifte.ui.theme.PouifteTheme
 import app.pouifte.ui.theme.Spacing
 import app.pouifte.ui.theme.Zones
+import app.pouifte.ui.workout.COUNTDOWN_S
 import app.pouifte.ui.workout.StepCountdown
 import app.pouifte.ui.workout.WorkoutPanel
 import org.maplibre.android.camera.CameraPosition
@@ -90,6 +103,12 @@ import org.maplibre.geojson.Point
 
 private const val SESSION_ZOOM = 17.0
 private const val SESSION_TILT = 60.0
+
+/** Live numbers change every second: short fades/slides, cheap enough to run continuously. */
+private const val NUMBER_MS = 150
+
+/** Panels appearing or disappearing over the map: a little slower so they read as overlays. */
+private const val PANEL_MS = 250
 
 /** Dark scrims over the map and the street image. */
 private object Scrim {
@@ -169,22 +188,42 @@ private fun MapArea(state: SessionUiState, modifier: Modifier) {
     Box(modifier) {
         RouteMap(state)
         Cyclist3D(state.cadenceRpm, state.running, state.riderFemale)
-        state.workout?.let { w ->
-            WorkoutPanel(
-                w, state.ftpW, state.workoutElapsedS, state.powerW, state.cadenceRpm, state.workoutDone,
-                Modifier.align(Alignment.TopStart).fillMaxWidth(0.55f),
-            )
-        }
-        if (state.running) {
-            state.workout?.let { w ->
-                StepCountdown(w, state.ftpW, state.workoutElapsedS, Modifier.align(Alignment.CenterEnd).padding(Spacing.m))
+        // The overlays fade in/out; the workout ones keep their last content while they fade out,
+        // otherwise a panel dropped from the state would vanish in a single frame.
+        var lastWorkout by remember { mutableStateOf<Workout?>(null) }
+        state.workout?.let { lastWorkout = it }
+        AnimatedVisibility(
+            visible = state.workout != null,
+            enter = fadeIn(tween(PANEL_MS)) + slideInVertically(tween(PANEL_MS)) { -it / 3 },
+            exit = fadeOut(tween(PANEL_MS)) + slideOutVertically(tween(PANEL_MS)) { -it / 3 },
+            modifier = Modifier.align(Alignment.TopStart).fillMaxWidth(0.55f),
+        ) {
+            lastWorkout?.let { w ->
+                WorkoutPanel(
+                    w, state.ftpW, state.workoutElapsedS, state.powerW, state.cadenceRpm, state.workoutDone,
+                )
             }
         }
-        if (!state.running) {
+        AnimatedVisibility(
+            visible = countdownActive(state),
+            enter = fadeIn(tween(PANEL_MS)) + scaleIn(tween(PANEL_MS), initialScale = 0.9f),
+            exit = fadeOut(tween(PANEL_MS)),
+            modifier = Modifier.align(Alignment.CenterEnd).padding(Spacing.m),
+        ) {
+            lastWorkout?.let { w ->
+                StepCountdown(w, state.ftpW, state.workoutElapsedS)
+            }
+        }
+        AnimatedVisibility(
+            visible = !state.running,
+            enter = fadeIn(tween(PANEL_MS)) + slideInVertically(tween(PANEL_MS)) { -it / 3 },
+            exit = fadeOut(tween(PANEL_MS)) + slideOutVertically(tween(PANEL_MS)) { -it / 3 },
+            modifier = Modifier
+                .align(if (state.workout != null) Alignment.TopEnd else Alignment.TopCenter)
+                .padding(Spacing.m),
+        ) {
             Row(
-                Modifier.align(if (state.workout != null) Alignment.TopEnd else Alignment.TopCenter)
-                    .padding(Spacing.m)
-                    .background(Scrim.strong, MaterialTheme.shapes.large)
+                Modifier.background(Scrim.strong, MaterialTheme.shapes.large)
                     .padding(horizontal = Spacing.xl, vertical = Spacing.m),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.s),
@@ -198,6 +237,14 @@ private fun MapArea(state: SessionUiState, modifier: Modifier) {
             }
         }
     }
+}
+
+/** The step countdown shows during the last [COUNTDOWN_S] seconds of a workout step. */
+private fun countdownActive(state: SessionUiState): Boolean {
+    if (!state.running) return false
+    val workout = state.workout ?: return false
+    val position = WorkoutRunner(workout, state.ftpW).at(state.workoutElapsedS) ?: return false
+    return position.next != null && position.nextTargetW != null && position.stepRemainingS <= COUNTDOWN_S
 }
 
 /**
@@ -217,26 +264,31 @@ private fun PipLayout(state: SessionUiState) {
             verticalAlignment = Alignment.Bottom,
         ) {
             val powerColor = if (state.ftpW > 0) Zones.power(state.powerW.toDouble() / state.ftpW) else Color.White
-            Text("%d W".format(state.powerW), color = powerColor, style = Numerals.m)
+            AnimatedNumber("%d W".format(state.powerW), Numerals.m, powerColor)
             val targetW = state.workout?.let { w ->
                 app.pouifte.domain.workout.WorkoutRunner(w, state.ftpW).at(state.workoutElapsedS)?.targetW
             }
             if (targetW != null) {
-                Text("→ $targetW W", color = Zones.hr(3), style = Numerals.m)
+                AnimatedNumber("→ $targetW W", Numerals.m, Zones.hr(3))
             } else {
-                Text("%.1f %%".format(state.gradePercent), color = Zones.grade(state.gradePercent), style = Numerals.m)
+                AnimatedNumber("%.1f %%".format(state.gradePercent), Numerals.m, Zones.grade(state.gradePercent))
             }
-            Text("%.0f km".format(state.tripRemainingKm), color = Color.White, style = Numerals.m)
+            AnimatedNumber("%.0f km".format(state.tripRemainingKm), Numerals.m, Color.White)
         }
         if (state.running) {
             state.workout?.let { w ->
                 StepCountdown(w, state.ftpW, state.workoutElapsedS, Modifier.align(Alignment.Center), compact = true)
             }
         }
-        if (!state.running) {
+        AnimatedVisibility(
+            visible = !state.running,
+            enter = fadeIn(tween(PANEL_MS)) + slideInVertically(tween(PANEL_MS)) { -it / 3 },
+            exit = fadeOut(tween(PANEL_MS)) + slideOutVertically(tween(PANEL_MS)) { -it / 3 },
+            modifier = Modifier.align(Alignment.TopCenter),
+        ) {
             Text(
                 "Pause",
-                Modifier.align(Alignment.TopCenter).background(Scrim.strong, MaterialTheme.shapes.small)
+                Modifier.background(Scrim.strong, MaterialTheme.shapes.small)
                     .padding(horizontal = Spacing.s, vertical = Spacing.xs),
                 color = Color.White, style = MaterialTheme.typography.labelMedium,
             )
@@ -294,7 +346,11 @@ private fun PowerTile(state: SessionUiState, modifier: Modifier) {
     ) {
         Text("PUISSANCE", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(verticalAlignment = Alignment.Bottom) {
-            Text("${state.powerW}", style = Numerals.hero.copy(fontSize = 112.sp, lineHeight = 116.sp), color = color)
+            AnimatedNumber(
+                "${state.powerW}",
+                Numerals.hero.copy(fontSize = 112.sp, lineHeight = 116.sp),
+                color,
+            )
             Text(
                 "W", Modifier.padding(start = Spacing.s, bottom = 18.dp),
                 style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -347,7 +403,7 @@ private fun MetricTile(
             }
         }
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(value, style = Numerals.l, color = color, maxLines = 1)
+            AnimatedNumber(value, Numerals.l, color)
             Text(
                 unit, Modifier.padding(start = Spacing.xs, bottom = 6.dp),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -357,6 +413,26 @@ private fun MetricTile(
         if (footnote != null) {
             Text(footnote, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+/** One number as a quick crossfade: the old value slides up out, the new one slides in. */
+@Composable
+private fun AnimatedNumber(
+    value: String,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    AnimatedContent(
+        targetState = value,
+        transitionSpec = {
+            (fadeIn(tween(NUMBER_MS)) + slideInVertically(tween(NUMBER_MS)) { it / 4 })
+                .togetherWith(fadeOut(tween(NUMBER_MS)) + slideOutVertically(tween(NUMBER_MS)) { it / 4 })
+        },
+        label = "number",
+    ) { text ->
+        Text(text, modifier, style = style, color = color, maxLines = 1)
     }
 }
 
@@ -395,7 +471,7 @@ private fun TripFigures(state: SessionUiState) {
 private fun FigureRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = Numerals.xs)
+        AnimatedNumber(value, Numerals.xs, MaterialTheme.colorScheme.onSurface)
     }
 }
 
