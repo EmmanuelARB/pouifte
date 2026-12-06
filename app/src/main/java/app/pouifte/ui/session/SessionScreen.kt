@@ -171,7 +171,7 @@ private fun RideLayout(
     val scaled = remember(density) { Density(density.density * RIDE_UI_SCALE, density.fontScale) }
     CompositionLocalProvider(LocalDensity provides scaled) {
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
-        if (maxWidth >= 720.dp) {
+        if (maxWidth > maxHeight) {
             // Wide layout: numbers in a band across the top, then the map at full width, so no
             // column of stretched tiles is left half empty beside it.
             Column(Modifier.fillMaxSize()) {
@@ -188,7 +188,7 @@ private fun RideLayout(
             Column(Modifier.fillMaxSize()) {
                 NumbersStrip(state)
                 MapArea(state, Modifier.weight(1f).fillMaxWidth())
-                StreetImageStrip(state)
+                StreetImageStrip(state, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
                 ElevationStrip(state)
                 Controls(state, onEnterPip, onPause, onResume, onEnd)
             }
