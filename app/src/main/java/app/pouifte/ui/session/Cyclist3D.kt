@@ -36,7 +36,7 @@ data class Vec3(val x: Double, val y: Double, val z: Double) {
 }
 
 /** One round-capped limb of the figure; [widthM] is its thickness in metres. */
-data class Limb(val a: Vec3, val b: Vec3, val widthM: Double, val color: Color)
+data class Limb(val a: Vec3, val b: Vec3, val widthM: Double, val color: Color, val widthEndM: Double = widthM)
 
 private const val THIGH_M = 0.43
 private const val SHIN_M = 0.43
@@ -92,7 +92,7 @@ fun cyclistLimbs(crankRad: Double, female: Boolean): List<Limb> {
                 Limb(
                     centre + Vec3(0.0, sin(a0) * 0.34, cos(a0) * 0.34),
                     centre + Vec3(0.0, sin(a1) * 0.34, cos(a1) * 0.34),
-                    0.05, tyre,
+                    0.03, tyre,
                 ),
             )
         }
@@ -115,12 +115,12 @@ fun cyclistLimbs(crankRad: Double, female: Boolean): List<Limb> {
     // Rider.
     val hipCentre = Vec3(0.0, 0.97, -0.10)
     val shoulderCentre = Vec3(0.0, 1.20, 0.26)
-    limbs.add(Limb(hipCentre + Vec3(-hipHalf, 0.0, 0.0), hipCentre + Vec3(hipHalf, 0.0, 0.0), 0.17, shorts))
-    limbs.add(Limb(hipCentre, shoulderCentre, torsoWidth, jersey))
+    limbs.add(Limb(hipCentre + Vec3(-hipHalf, 0.0, 0.0), hipCentre + Vec3(hipHalf, 0.0, 0.0), 0.13, shorts))
+    limbs.add(Limb(hipCentre, shoulderCentre, if (female) 0.19 else 0.19, jersey, torsoWidth + 0.04))
     limbs.add(Limb(shoulderCentre + Vec3(-shoulderHalf, 0.0, 0.0), shoulderCentre + Vec3(shoulderHalf, 0.0, 0.0), 0.10, jersey))
     val headCentre = shoulderCentre + Vec3(0.0, 0.07, 0.12)
     limbs.add(Limb(headCentre, headCentre + Vec3(0.0, 0.0, 0.01), 0.17, skin))
-    limbs.add(Limb(headCentre + Vec3(0.0, 0.05, -0.02), headCentre + Vec3(0.0, 0.05, 0.03), 0.20, Color(0xFFF03E3E))) // helmet
+    limbs.add(Limb(headCentre + Vec3(0.0, 0.045, -0.03), headCentre + Vec3(0.0, 0.05, 0.03), 0.215, if (female) Color(0xFFFFFFFF) else Color(0xFFF03E3E))) // helmet
     if (female) {
         // Ponytail, swinging a little with the pedal stroke.
         val sway = sin(crankRad) * 0.03
@@ -131,16 +131,16 @@ fun cyclistLimbs(crankRad: Double, female: Boolean): List<Limb> {
         val shoulder = shoulderCentre + Vec3(side * shoulderHalf, 0.0, 0.0)
         val hand = Vec3(side * 0.20, 0.80, 0.50)
         val elbow = Vec3(side * (shoulderHalf + 0.05), 1.00, 0.30)
-        limbs.add(Limb(shoulder, elbow, 0.075, jersey))
-        limbs.add(Limb(elbow, hand, 0.06, skin))
+        limbs.add(Limb(shoulder, elbow, 0.09, jersey, 0.07))
+        limbs.add(Limb(elbow, hand, 0.065, skin, 0.045))
 
         val hip = hipCentre + Vec3(side * hipHalf, 0.0, 0.0)
         // The right leg's crank leads by half a turn.
         val pedal = pedalPosition(if (side > 0) crankRad else crankRad + PI, side)
         val foot = pedal + Vec3(0.0, 0.03, 0.0)
         val knee = kneePosition(hip, foot)
-        limbs.add(Limb(hip, knee, 0.13, shorts))
-        limbs.add(Limb(knee, foot, 0.085, skin))
+        limbs.add(Limb(hip, knee, 0.15, shorts, 0.10))
+        limbs.add(Limb(knee, foot, 0.10, skin, 0.055))
         limbs.add(Limb(pedal + Vec3(0.0, 0.02, -0.04), pedal + Vec3(0.0, 0.02, 0.10), 0.07, shorts)) // shoe
         limbs.add(Limb(BOTTOM_BRACKET + Vec3(side * 0.06, 0.0, 0.0), pedal, 0.025, frame)) // crank
     }
@@ -179,7 +179,7 @@ fun Cyclist3D(
     female: Boolean,
     modifier: Modifier = Modifier,
     anchorY: Float = 0.66f,
-    heightFraction: Float = 0.36f,
+    heightFraction: Float = 0.22f,
 ) {
     var crank by remember { mutableStateOf(0.0) }
     val rpm = if (running) (cadenceRpm ?: 0).toFloat() else 0f
@@ -209,14 +209,55 @@ fun Cyclist3D(
                 .map { limb -> Triple(limb, camera.project(limb.a), camera.project(limb.b)) }
                 .sortedByDescending { (_, a, b) -> a.depth + b.depth } // far first
                 .forEach { (limb, a, b) ->
-                    drawLine(
-                        color = limb.color,
-                        start = Offset(origin.x + a.x - 0f, origin.y + a.y - ground.y),
-                        end = Offset(origin.x + b.x, origin.y + b.y - ground.y),
-                        strokeWidth = (limb.widthM * (a.pxPerM + b.pxPerM) / 2).toFloat().coerceAtLeast(1.5f),
-                        cap = StrokeCap.Round,
-                    )
+                    val pa = Offset(origin.x + a.x, origin.y + a.y - ground.y)
+                    val pb = Offset(origin.x + b.x, origin.y + b.y - ground.y)
+                    drawShadedLimb(pa, (limb.widthM * a.pxPerM).toFloat(), pb, (limb.widthEndM * b.pxPerM).toFloat(), limb.color)
                 }
         }
     }
+}
+
+
+private fun shade(c: Color, k: Float) =
+    Color((c.red * k).coerceIn(0f, 1f), (c.green * k).coerceIn(0f, 1f), (c.blue * k).coerceIn(0f, 1f), c.alpha)
+
+/**
+ * A tapered capsule with a dark rim and a lighter stripe on the lit side (light from the upper
+ * left), which is what makes flat strokes read as rounded volumes.
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawShadedLimb(
+    a: Offset, wa: Float, b: Offset, wb: Float, color: Color,
+) {
+    val ra = (wa / 2f).coerceAtLeast(1f)
+    val rb = (wb / 2f).coerceAtLeast(1f)
+    fun capsule(extra: Float, c: Color, shift: Offset = Offset.Zero, scale: Float = 1f) {
+        val pa = a + shift
+        val pb = b + shift
+        val r0 = ra * scale + extra
+        val r1 = rb * scale + extra
+        val dx = pb.x - pa.x
+        val dy = pb.y - pa.y
+        val len = sqrt(dx * dx + dy * dy)
+        drawCircle(c, r0, pa)
+        drawCircle(c, r1, pb)
+        if (len > 0.5f) {
+            val nx = -dy / len
+            val ny = dx / len
+            val path = androidx.compose.ui.graphics.Path().apply {
+                moveTo(pa.x + nx * r0, pa.y + ny * r0)
+                lineTo(pb.x + nx * r1, pb.y + ny * r1)
+                lineTo(pb.x - nx * r1, pb.y - ny * r1)
+                lineTo(pa.x - nx * r0, pa.y - ny * r0)
+                close()
+            }
+            drawPath(path, c)
+        }
+    }
+    if (ra < 3.2f && rb < 3.2f) { // thin tubes (wheels, frame): a single stroke
+        drawLine(color, a, b, strokeWidth = (ra + rb).coerceAtLeast(1.5f), cap = StrokeCap.Round)
+        return
+    }
+    capsule(extra = 0.8f, c = shade(color, 0.55f))
+    capsule(extra = 0f, c = color)
+    capsule(extra = 0f, c = shade(color, 1.28f), shift = Offset(-ra * 0.28f, -ra * 0.28f), scale = 0.4f)
 }
