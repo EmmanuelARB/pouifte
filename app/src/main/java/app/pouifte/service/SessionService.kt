@@ -19,6 +19,8 @@ import app.pouifte.data.SessionSampleEntity
 import app.pouifte.data.TripStatus
 import app.pouifte.data.loadImages
 import app.pouifte.domain.fit.FitActivityWriter
+import app.pouifte.domain.hr.HrZones
+import app.pouifte.domain.physics.Energy
 import app.pouifte.domain.fit.FitSample
 import app.pouifte.domain.fit.FitSummary
 import app.pouifte.domain.physics.Bike
@@ -31,6 +33,7 @@ import app.pouifte.domain.session.SessionEngine
 import app.pouifte.domain.session.SessionEvent
 import app.pouifte.domain.trip.MapillaryImages
 import app.pouifte.session.SessionState
+import app.pouifte.trainer.HeartRateConnection
 import app.pouifte.trainer.TrainerConnection
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +46,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.URL
 import java.time.Instant
+import kotlin.math.roundToInt
 
 /**
  * A ride in progress: BLE link to the trainer, the domain session engine, the on-screen state.
@@ -53,6 +57,8 @@ class SessionService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var tickLoop: Job? = null
     private var trainer: TrainerConnection? = null
+    private var heartRate: HeartRateConnection? = null
+    private var maxHeartRateBpm = 0
     private var engine: SessionEngine? = null
     private var tripId = 0L
     private var profileId = 0L
@@ -127,6 +133,7 @@ class SessionService : Service() {
             ),
         )
         this.engine = engine
+        maxHeartRateBpm = profile.maxHeartRateBpm
         startedAtMs = System.currentTimeMillis()
         sessionId = app.database.sessionDao().insert(
             SessionEntity(
@@ -183,8 +190,21 @@ class SessionService : Service() {
             onLinkState = { state -> SessionState.update { it.copy(linkState = state) } },
         ).also { it.startScan() }
 
-        // Show the image of the current kilometre right away (no km crossing at start).
-        scope.launch { loadImageForKm((engine.state.progressM / 1000).toInt()) }
+        // Cardio strap: independent link, a missing strap must never disturb the ride.
+        heartRate = HeartRateConnection(
+            context = applicationContext,
+            onHeartRate = { bpm, tMs ->
+                engine.onHeartRate(bpm, tMs)
+                SessionState.update {
+                    it.copy(
+                        heartRateBpm = bpm,
+                        hrZoneLabel = HrZones.zoneFor(bpm, maxHeartRateBpm)?.label,
+                    )
+                }
+            },
+            onLinkState = { state -> SessionState.update { it.copy(hrLinkState = state) } },
+        ).also { it.startScan() }
+
         val events = engine.start(SystemClock.elapsedRealtime())
         handleEvents(events)
         tickLoop = scope.launch { tick() }
@@ -214,6 +234,11 @@ class SessionService : Service() {
                     riderLat = s.position.lat,
                     riderLon = s.position.lon,
                     headingDeg = s.headingDeg,
+                    heartRateBpm = s.heartRateBpm,
+                    hrZoneLabel = s.heartRateBpm?.let {
+                        HrZones.zoneFor(it, maxHeartRateBpm)?.label
+                    },
+                    caloriesKcal = Energy.kcalFromWorkKj(s.energyKj),
                 )
             }
             updateNotification()
@@ -286,6 +311,9 @@ class SessionService : Service() {
             maxPowerW = summary.maxPowerW,
             energyKj = summary.energyKj,
             ascentM = summary.ascentM,
+            avgHeartRateBpm = summary.avgHeartRateBpm,
+            maxHeartRateBpm = summary.maxHeartRateBpm,
+            caloriesKcal = summary.caloriesKcal,
         )
         val samples = engine.samples
         samples.chunked(500).forEach { chunk ->
@@ -295,6 +323,7 @@ class SessionService : Service() {
                         sessionId = sessionId, tS = s.tS, powerW = s.powerW, cadenceRpm = s.cadenceRpm,
                         speedMps = s.speedMps, distanceM = s.sessionDistanceM, progressM = s.progressM,
                         gradePercent = s.gradePercent, elevationM = s.elevationM, lat = s.lat, lon = s.lon,
+                        heartRateBpm = s.heartRateBpm,
                     )
                 },
             )
@@ -314,6 +343,7 @@ class SessionService : Service() {
         SessionState.update { it.copy(running = false, finished = true) }
         notifyText("Séance terminée : %.1f km".format(summary.distanceM / 1000))
         trainer?.disconnect()
+        heartRate?.disconnect()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -333,6 +363,7 @@ class SessionService : Service() {
                     altitudeM = it.elevationM,
                     lat = it.lat,
                     lon = it.lon,
+                    heartRateBpm = it.heartRateBpm,
                 )
             }
             if (samples.isEmpty()) return@runCatching
@@ -348,6 +379,12 @@ class SessionService : Service() {
                     avgSpeedMps = if (summary.movingTimeS > 0) summary.distanceM / summary.movingTimeS else 0.0,
                     maxSpeedMps = engine.samples.maxOf { it.speedMps },
                     ascentM = summary.ascentM,
+                    avgHeartRateBpm = summary.avgHeartRateBpm,
+                    maxHeartRateBpm = summary.maxHeartRateBpm,
+                    caloriesKcal = summary.caloriesKcal,
+                    avgCadenceRpm = engine.samples.mapNotNull { it.cadenceRpm }.takeIf { it.isNotEmpty() }
+                        ?.average()?.roundToInt(),
+                    maxCadenceRpm = engine.samples.mapNotNull { it.cadenceRpm }.maxOrNull(),
                 ),
             )
             val dir = File(filesDir, "exports").apply { mkdirs() }
@@ -411,6 +448,7 @@ class SessionService : Service() {
 
     override fun onDestroy() {
         trainer?.disconnect()
+        heartRate?.disconnect()
         scope.cancel()
         super.onDestroy()
     }

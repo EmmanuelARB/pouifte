@@ -11,9 +11,8 @@ import app.pouifte.data.TripRepository
 /** Owns the single database and repositories; services reach them through here. */
 class PouifteApp : Application() {
 
-    val database by lazy {
-        androidx.room.Room.databaseBuilder(this, PouifteDatabase::class.java, "pouifte.db").build()
-    }
+    // Through the factory: it carries the schema migrations (v1 -> v2 added heart rate columns).
+    val database by lazy { PouifteDatabase.build(this) }
     val settings by lazy { SettingsStore(this) }
     val profileRepository by lazy { ProfileRepository(database.profileDao(), settings) }
     val tripRepository by lazy { TripRepository(database.tripDao(), database.waypointDao(), TripFiles(this)) }

@@ -23,11 +23,14 @@ class FitSampleFileTest {
                 altitudeM = 35.0 + t * 0.1,
                 lat = 48.8566 + t * 1e-4,
                 lon = 2.3522 + t * 1e-4,
+                heartRateBpm = if (t % 7 == 0) null else 120 + t % 30,
             )
         }
         val summary = FitSummary(
             start = start, end = start.plusSeconds(600), timerTimeS = 600.0, distanceM = 4792.0,
             avgPowerW = 174, maxPowerW = 199, avgSpeedMps = 8.0, maxSpeedMps = 8.0, ascentM = 60.0,
+            avgHeartRateBpm = 134, maxHeartRateBpm = 149, caloriesKcal = 407.0,
+            avgCadenceRpm = 88, maxCadenceRpm = 96,
         )
         File(out!!).writeBytes(FitActivityWriter.write(samples, summary))
     }

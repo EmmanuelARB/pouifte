@@ -20,6 +20,9 @@ class ProfileRepository(
         Bike(profile.bikeMassKg)
         require(profile.difficultyPercent in 0..200) { "Difficulté entre 0 et 200 %" }
         require(profile.powerCorrection in 0.5..1.5) { "Correction de puissance entre 0,5 et 1,5" }
+        require(profile.maxHeartRateBpm == 0 || profile.maxHeartRateBpm in 100..230) {
+            "FC max : laisse vide, ou entre 100 et 230 bpm"
+        }
 
         if (profile.id == 0L) dao.insert(profile.copy(name = profile.name.trim()))
         else dao.update(profile.copy(name = profile.name.trim()))

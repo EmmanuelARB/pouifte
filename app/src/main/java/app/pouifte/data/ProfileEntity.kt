@@ -13,5 +13,8 @@ data class ProfileEntity(
     val bikeMassKg: Double = 10.0,
     val difficultyPercent: Int = 100,
     val powerCorrection: Double = 1.0,
+    /** Cardio zones are computed from this (user decision: zones by % of max HR). 0 = unknown. */
+    val maxHeartRateBpm: Int = 0,
+    val restingHeartRateBpm: Int = 0,
     val createdAtMs: Long,
 )

@@ -89,10 +89,13 @@ fun ProfilesScreen(
                             headlineContent = { Text(profile.name) },
                             supportingContent = {
                                 Text(
-                                    "%.0f kg · %.2f m · vélo %.0f kg · difficulté %d %%" .format(
-                                        profile.riderMassKg, profile.riderHeightM, profile.bikeMassKg,
-                                        profile.difficultyPercent,
-                                    )
+                                    buildString {
+                                        append("%.0f kg · %.2f m · vélo %.0f kg · difficulté %d %%".format(
+                                            profile.riderMassKg, profile.riderHeightM,
+                                            profile.bikeMassKg, profile.difficultyPercent,
+                                        ))
+                                        if (profile.maxHeartRateBpm > 0) append(" · FC max ${profile.maxHeartRateBpm}")
+                                    }
                                 )
                             },
                             trailingContent = {
@@ -137,6 +140,7 @@ private fun ProfileDialog(
     var height by remember { mutableStateOf(initial.riderHeightM.toString()) }
     var bikeMass by remember { mutableStateOf(initial.bikeMassKg.toString()) }
     var difficulty by remember { mutableStateOf(initial.difficultyPercent.toString()) }
+    var maxHr by remember { mutableStateOf(initial.maxHeartRateBpm.takeIf { it > 0 }?.toString() ?: "") }
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -149,6 +153,7 @@ private fun ProfileDialog(
             riderHeightM = height.toDoubleOrNull() ?: -1.0,
             bikeMassKg = bikeMass.toDoubleOrNull() ?: -1.0,
             difficultyPercent = difficulty.toIntOrNull() ?: -1,
+            maxHeartRateBpm = maxHr.trim().toIntOrNull() ?: 0,
         )
         if (profile.name.isBlank()) {
             error = "Nom obligatoire"
@@ -183,6 +188,11 @@ private fun ProfileDialog(
                 )
                 OutlinedTextField(
                     difficulty, { difficulty = it }, label = { Text("Difficulté (%)") },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    maxHr, { maxHr = it },
+                    label = { Text("FC max (bpm, pour les zones cardio)") },
                     singleLine = true,
                 )
                 if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error)

@@ -12,7 +12,8 @@ data class FitSample(
     val gradePercent: Double?,
     val altitudeM: Double?,
     val lat: Double?,
-    val lon: Double?
+    val lon: Double?,
+    val heartRateBpm: Int? = null
 )
 
 /** Aggregate values of the whole session, written to lap/session/activity messages. */
@@ -25,5 +26,11 @@ data class FitSummary(
     val maxPowerW: Int?,
     val avgSpeedMps: Double,
     val maxSpeedMps: Double,
-    val ascentM: Double
+    val ascentM: Double,
+    val avgHeartRateBpm: Int? = null,
+    val maxHeartRateBpm: Int? = null,
+    /** Burnt calories from mechanical work (1 kJ ≈ 1 kcal). Field 11 of the session message. */
+    val caloriesKcal: Double? = null,
+    val avgCadenceRpm: Int? = null,
+    val maxCadenceRpm: Int? = null
 )

@@ -26,6 +26,10 @@ data class SessionUiState(
     val routeGeoJson: String? = null,
     /** Elevation every 50 m along the route, for the profile strip at the bottom of the screen. */
     val profileElevations: DoubleArray? = null,
+    val heartRateBpm: Int? = null,
+    val hrZoneLabel: String? = null,
+    val hrLinkState: String = "Cardio : —",
+    val caloriesKcal: Double = 0.0,
     val riderLat: Double? = null,
     val riderLon: Double? = null,
     val headingDeg: Double = 0.0,

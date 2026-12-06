@@ -98,10 +98,16 @@ class SessionDaoTest {
             maxPowerW = 610,
             energyKj = 717.5,
             ascentM = 320.0,
+            avgHeartRateBpm = 132,
+            maxHeartRateBpm = 158,
+            caloriesKcal = 714.0,
         )
 
         val finished = db.sessionDao().observeSessionsForProfile(profileId).first().single()
         assertEquals(8_600_000L, finished.endedAtMs)
+        assertEquals(132, finished.avgHeartRateBpm)
+        assertEquals(158, finished.maxHeartRateBpm)
+        assertEquals(714.0, finished.caloriesKcal, 0.001)
         assertEquals(3_500, finished.movingTimeS)
         assertEquals(10_000.0, finished.startProgressM, 0.0)
         assertEquals(38_000.0, finished.endProgressM, 0.0)

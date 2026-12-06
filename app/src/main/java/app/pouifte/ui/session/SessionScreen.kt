@@ -109,6 +109,18 @@ private fun NumbersOverlay(state: SessionUiState, modifier: Modifier = Modifier)
                 "Pente %.1f %%  (trainer %.1f %%)".format(state.gradePercent, state.trainerGradePercent),
                 fontSize = 16.sp,
             )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    state.heartRateBpm?.let { "$it bpm" } ?: "— bpm",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFFC92A2A),
+                )
+                state.hrZoneLabel?.let {
+                    Text("  $it", fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                }
+            }
+            Text("%.0f kcal".format(state.caloriesKcal), fontSize = 16.sp)
             Text("Séance %.2f km · %d min".format(state.sessionKm, state.movingTimeS / 60), fontSize = 16.sp)
             Text(
                 "Voyage %.0f / %.0f km (reste %.0f)".format(
@@ -118,6 +130,7 @@ private fun NumbersOverlay(state: SessionUiState, modifier: Modifier = Modifier)
             )
             state.nearestPlace?.let { Text(it, fontSize = 16.sp, fontWeight = FontWeight.Medium) }
             Text(state.linkState, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(state.hrLinkState, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

@@ -15,7 +15,8 @@ interface SessionDao {
         "UPDATE session SET endedAtMs = :endedAtMs, movingTimeS = :movingTimeS, " +
             "startProgressM = :startProgressM, endProgressM = :endProgressM, " +
             "distanceM = :distanceM, avgPowerW = :avgPowerW, maxPowerW = :maxPowerW, " +
-            "energyKj = :energyKj, ascentM = :ascentM WHERE id = :id"
+            "energyKj = :energyKj, ascentM = :ascentM, avgHeartRateBpm = :avgHeartRateBpm, " +
+            "maxHeartRateBpm = :maxHeartRateBpm, caloriesKcal = :caloriesKcal WHERE id = :id"
     )
     suspend fun finishSession(
         id: Long,
@@ -28,6 +29,9 @@ interface SessionDao {
         maxPowerW: Int,
         energyKj: Double,
         ascentM: Double,
+        avgHeartRateBpm: Int?,
+        maxHeartRateBpm: Int?,
+        caloriesKcal: Double,
     )
 
     @Insert

@@ -36,4 +36,8 @@ data class SessionEntity(
     val energyKj: Double,
     val ascentM: Double,
     val trainerName: String?,
+    val avgHeartRateBpm: Int? = null,
+    val maxHeartRateBpm: Int? = null,
+    /** From mechanical work (1 kJ ≈ 1 kcal), see domain Energy. */
+    val caloriesKcal: Double = 0.0,
 )

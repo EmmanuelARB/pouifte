@@ -1,5 +1,6 @@
 package app.pouifte.domain.session
 
+import app.pouifte.domain.physics.Energy
 import app.pouifte.domain.physics.RideModel
 import app.pouifte.domain.physics.SpeedIntegrator
 import app.pouifte.domain.route.FrozenRoute
@@ -21,6 +22,8 @@ data class SessionConfig(
     val imageEveryKm: Double = 1.0,
     /** Reported power older than this is treated as 0 W (trainer lost), in ms. */
     val powerTimeoutMs: Long = 3_000,
+    /** A silent cardio strap stops being reported after this delay, like the power meter. */
+    val hrTimeoutMs: Long = 5_000,
     /** The trainer grade command is resent at least every this many ms (no FE-C confirmation). */
     val gradeResendMs: Long = 5_000,
     /** Trainer grade command limits, in percent. */
@@ -56,6 +59,9 @@ data class LiveState(
     val speedMps: Double,
     val powerW: Int,
     val cadenceRpm: Int?,
+    val heartRateBpm: Int?,
+    /** Mechanical work done so far, in kJ (calories = Energy.kcalFromWorkKj of this). */
+    val energyKj: Double,
     /** Real grade at the current progress, in percent (not the trainer command). */
     val gradePercent: Double,
     val sessionDistanceM: Double,
@@ -72,6 +78,7 @@ data class Sample(
     val tS: Int,
     val powerW: Int,
     val cadenceRpm: Int?,
+    val heartRateBpm: Int? = null,
     val speedMps: Double,
     val sessionDistanceM: Double,
     val progressM: Double,
@@ -91,6 +98,10 @@ data class Summary(
     val ascentM: Double,
     val startProgressM: Double,
     val endProgressM: Double,
+    val avgHeartRateBpm: Int? = null,
+    val maxHeartRateBpm: Int? = null,
+    /** From mechanical work: 1 kJ ≈ 1 kcal (see domain Energy). */
+    val caloriesKcal: Double = 0.0,
 )
 
 /**
@@ -131,6 +142,8 @@ class SessionEngine(
     private var lastPowerTMs: Long? = null
     private var lastCadenceRpm: Int? = null
     private var lastCadenceTMs: Long? = null
+    private var lastHeartRateBpm: Int? = null
+    private var lastHeartRateTMs: Long? = null
 
     /** Effective power used by the last tick (rounded, corrected, 0 on timeout). */
     private var lastEffectivePowerW: Int = 0
@@ -199,6 +212,17 @@ class SessionEngine(
     private fun cadenceAt(tMs: Long?): Int? {
         val t = lastCadenceTMs ?: return null
         return if (tMs != null && tMs - t > config.powerTimeoutMs) null else lastCadenceRpm
+    }
+
+    fun onHeartRate(bpm: Int, tMs: Long) {
+        lastHeartRateBpm = bpm
+        lastHeartRateTMs = tMs
+    }
+
+    /** Heart rate expires like power: a strap that goes silent must not freeze the last value. */
+    private fun heartRateAt(tMs: Long?): Int? {
+        val t = lastHeartRateTMs ?: return null
+        return if (tMs != null && tMs - t > config.hrTimeoutMs) null else lastHeartRateBpm
     }
 
     fun pause(tMs: Long) {
@@ -273,6 +297,7 @@ class SessionEngine(
                     tS = recordedSeconds,
                     powerW = lastEffectivePowerW,
                     cadenceRpm = cadenceAt(lastTickTMs),
+                    heartRateBpm = heartRateAt(lastTickTMs),
                     speedMps = integrator?.speedMps ?: 0.0,
                     sessionDistanceM = sessionDistanceM,
                     progressM = progressM,
@@ -296,6 +321,7 @@ class SessionEngine(
             val delta = recordedSamples[i].elevationM - recordedSamples[i - 1].elevationM
             if (delta > 0) ascentM += delta
         }
+        val heartRates = recordedSamples.mapNotNull { it.heartRateBpm }
         return Summary(
             movingTimeS = (movingTimeMs / 1000).toInt(),
             distanceM = sessionDistanceM,
@@ -305,6 +331,9 @@ class SessionEngine(
             ascentM = ascentM,
             startProgressM = startProgressM,
             endProgressM = progressM,
+            avgHeartRateBpm = if (heartRates.isEmpty()) null else heartRates.average().roundToInt(),
+            maxHeartRateBpm = heartRates.maxOrNull(),
+            caloriesKcal = Energy.kcalFromWorkKj(energyJ / 1000.0),
         )
     }
 
@@ -316,6 +345,8 @@ class SessionEngine(
                 speedMps = speed,
                 powerW = lastEffectivePowerW,
                 cadenceRpm = cadenceAt(lastTickTMs),
+                heartRateBpm = heartRateAt(lastTickTMs),
+                energyKj = energyJ / 1000.0,
                 gradePercent = route.profile.gradeAt(progressM),
                 sessionDistanceM = sessionDistanceM,
                 movingTimeMs = movingTimeMs,

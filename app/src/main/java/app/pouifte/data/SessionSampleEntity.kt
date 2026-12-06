@@ -32,4 +32,5 @@ data class SessionSampleEntity(
     val elevationM: Double,
     val lat: Double,
     val lon: Double,
+    val heartRateBpm: Int? = null,
 )

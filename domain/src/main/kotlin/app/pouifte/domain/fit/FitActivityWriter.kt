@@ -79,6 +79,7 @@ object FitActivityWriter {
         FitField(0, 4, BaseType.SINT32), // position_lat
         FitField(1, 4, BaseType.SINT32), // position_long
         FitField(2, 2, BaseType.UINT16), // altitude
+        FitField(3, 1, BaseType.UINT8), // heart_rate
         FitField(4, 1, BaseType.UINT8), // cadence
         FitField(5, 4, BaseType.UINT32), // distance
         FitField(6, 2, BaseType.UINT16), // speed
@@ -114,6 +115,11 @@ object FitActivityWriter {
         FitField(9, 4, BaseType.UINT32), // total_distance
         FitField(14, 2, BaseType.UINT16), // avg_speed
         FitField(15, 2, BaseType.UINT16), // max_speed
+        FitField(11, 2, BaseType.UINT16), // total_calories
+        FitField(16, 1, BaseType.UINT8), // avg_heart_rate
+        FitField(17, 1, BaseType.UINT8), // max_heart_rate
+        FitField(18, 1, BaseType.UINT8), // avg_cadence
+        FitField(19, 1, BaseType.UINT8), // max_cadence
         FitField(20, 2, BaseType.UINT16), // avg_power
         FitField(21, 2, BaseType.UINT16), // max_power
         FitField(22, 2, BaseType.UINT16), // total_ascent
@@ -196,6 +202,7 @@ object FitActivityWriter {
             val alt = s.altitudeM
             if (alt == null || alt < -500.0) b.u16(UINT16_INVALID)
             else b.u16(Math.round((alt + 500.0) * 5.0).coerceIn(0, 65534L).toInt())
+            b.byte(s.heartRateBpm?.coerceIn(0, 254) ?: UINT8_INVALID)
             b.byte(s.cadenceRpm?.coerceIn(0, 254) ?: UINT8_INVALID)
             b.u32(Math.round(s.distanceM * 100.0).coerceIn(0, UINT32_MAX_VALID))
             b.u16(Math.round(s.speedMps * 1000.0).coerceIn(0, 65534L).toInt())
@@ -242,6 +249,12 @@ object FitActivityWriter {
         b.u32(distanceCm)
         b.u16(avgSpeed.toInt())
         b.u16(maxSpeed.toInt())
+        // Calories: absent (invalid) when the caller does not know it.
+        b.u16(summary.caloriesKcal?.let { Math.round(it).coerceIn(0, 65534L).toInt() } ?: UINT16_INVALID)
+        b.byte(summary.avgHeartRateBpm?.coerceIn(0, 254) ?: UINT8_INVALID)
+        b.byte(summary.maxHeartRateBpm?.coerceIn(0, 254) ?: UINT8_INVALID)
+        b.byte(summary.avgCadenceRpm?.coerceIn(0, 254) ?: UINT8_INVALID)
+        b.byte(summary.maxCadenceRpm?.coerceIn(0, 254) ?: UINT8_INVALID)
         b.u16(summary.avgPowerW?.coerceIn(0, 65534) ?: UINT16_INVALID)
         b.u16(summary.maxPowerW?.coerceIn(0, 65534) ?: UINT16_INVALID)
         b.u16(ascent.toInt())
