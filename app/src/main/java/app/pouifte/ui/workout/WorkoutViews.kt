@@ -94,7 +94,7 @@ fun WorkoutPanel(
                     fontSize = 16.sp, fontWeight = FontWeight.Bold,
                 )
             } else {
-                val color = intensityColor(position.targetW.toDouble() / ftpW)
+                val color = intensityColor(if (ftpW > 0 && position.targetW > 0) position.targetW.toDouble() / ftpW else position.step.startFraction)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Column {
                         Text(position.step.label, fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -104,13 +104,15 @@ fun WorkoutPanel(
                         )
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text("cible ${position.targetW} W", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = color)
+                        Text(if (position.targetW > 0) "cible ${position.targetW} W" else "effort libre", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = color)
                         Text("réel $powerW W", fontSize = 12.sp)
                     }
                 }
                 position.step.cadence?.let { range -> CadenceLine(range, cadenceRpm) }
                 position.next?.let { next ->
-                    val label = if (next.kind == StepKind.COOLDOWN) next.label else "${next.label} · ${position.nextTargetW} W"
+                    val label = if (next.kind == StepKind.COOLDOWN) next.label
+                    else if ((position.nextTargetW ?: 0) <= 0) "${next.label} · libre"
+                    else "${next.label} · ${position.nextTargetW} W"
                     Text("ensuite : $label", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -152,13 +154,13 @@ fun StepCountdown(
     val next = position.next ?: return
     if (position.stepRemainingS > COUNTDOWN_S) return
     val nextW = position.nextTargetW ?: return
-    val color = intensityColor(nextW.toDouble() / ftpW)
+    val color = intensityColor(if (ftpW > 0 && nextW > 0) nextW.toDouble() / ftpW else next.startFraction)
     Column(
         modifier.background(Color(0xCC000000), androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).padding(if (compact) 8.dp else 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            "Passage à $nextW W dans",
+            if (nextW > 0) "Passage à $nextW W dans" else "Effort libre dans",
             color = Color.White, fontSize = if (compact) 14.sp else 34.sp, fontWeight = FontWeight.Medium,
         )
         Text(

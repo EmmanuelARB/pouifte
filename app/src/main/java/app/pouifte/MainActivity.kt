@@ -33,6 +33,7 @@ import app.pouifte.ui.profiles.ProfilesViewModel
 import app.pouifte.ui.trips.TripsScreen
 import app.pouifte.ui.trips.TripsViewModel
 import app.pouifte.ui.trips.SessionTotals
+import app.pouifte.domain.workout.ThresholdIssue
 import app.pouifte.ui.workout.WorkoutPickerScreen
 import app.pouifte.ui.trips.TripPreviewData
 import app.pouifte.ui.trips.TripPreviewScreen
@@ -171,8 +172,24 @@ class MainActivity : ComponentActivity() {
                     onResume = { SessionService.command(this@MainActivity, SessionService.ACTION_RESUME) },
                     onEnd = {
                         SessionService.command(this@MainActivity, SessionService.ACTION_END)
-                        navController.popBackStack()
+                        // A ride in progress ends on its summary screen; the wake-up screen just closes.
+                        if (sessionState.lobby) navController.popBackStack()
                     },
+                    onApplyThreshold = { profileId, issue, value ->
+                        lifecycleScope.launch {
+                            val profile = app.database.profileDao().getById(profileId) ?: return@launch
+                            runCatching {
+                                profileRepository.upsert(
+                                    if (issue == ThresholdIssue.MAX_HR_TOO_LOW) {
+                                        profile.copy(maxHeartRateBpm = value)
+                                    } else {
+                                        profile.copy(ftpW = value)
+                                    },
+                                )
+                            }
+                        }
+                    },
+                    onClose = { navController.popBackStack() },
                 )
             }
             composable("workouts/{tripId}/{profileId}") { entry ->

@@ -18,7 +18,7 @@ class WorkoutTest {
 
     @Test
     fun framedExceptFifteenMinutes() {
-        for (style in WorkoutStyle.entries) {
+        for (style in WorkoutCatalog.GRID_STYLES) {
             val short = WorkoutCatalog.build(style, 15)
             assertTrue(short.steps.none { it.kind == StepKind.WARMUP || it.kind == StepKind.COOLDOWN })
             for (m in listOf(30, 45, 60, 90)) {
@@ -84,5 +84,19 @@ class WorkoutTest {
                 if (step.kind == StepKind.RECOVERY) assertNull("${w.id} ${step.label}", step.cadence)
             }
         }
+    }
+
+    @Test
+    fun ftpTestIsFreeDuringTheEffortAndWorksWithoutFtp() {
+        val test = WorkoutCatalog.byId("ftp-test")!!
+        assertTrue(test.isFtpTest)
+        assertEquals(test.totalMin * 60, test.durationS)
+        val unknown = WorkoutRunner(test, 0)
+        assertEquals(0, unknown.at(10.0)!!.targetW) // warm-up has no target without an FTP
+        val known = WorkoutRunner(test, 200)
+        assertTrue(known.at(10.0)!!.targetW > 0)
+        val effortStart = test.steps.takeWhile { !it.free }.sumOf { it.durationS }
+        assertEquals(0, known.at(effortStart + 10.0)!!.targetW)
+        assertNull(WorkoutCatalog.all().firstOrNull { it.isFtpTest })
     }
 }

@@ -146,6 +146,18 @@ Decisions taken after the initial specification, with their reason. Newest first
   resends the target. After the last step the trainer goes back to grade simulation and the ride
   continues freely. No in-ride controls (no ±%, no skip). The session stores `workoutId` and the
   history shows it. Not yet verified: that the Noza S obeys page 49.
+- **FTP test and threshold check**: `WorkoutCatalog.ftpTest()` (43 min: warm-up, two openers, 5 min
+  easy, 20 min *free* effort, cool-down; id `ftp-test`, not in the style x duration grid). A `free`
+  step sends no ERG target: the trainer is put in flat grade simulation (0 %) and the rider sets
+  the effort. It works without a stored FTP (warm-up targets are then free too). Result = 95 % of
+  the mean power of the 20 min, offered with a "save in profile" button. At the end of every ride
+  the session screen now stays on a summary (it used to close at once) showing the result and
+  `ThresholdCheck` warnings: FTP probably higher (best 20 min x 0.95 or 60 min >= 105 % of FTP in
+  this ride or the last 10 of 60 days; or a >= 5 min block at >= 85 % FTP ridden at <= 68 % max HR),
+  FTP probably lower (a >= 5 min block at <= 95 % FTP, really ridden, at >= 92 % max HR), max HR
+  probably higher (a HR held 5 s above the profile's max). Wording: "au regard de cet entraînement
+  [et des précédents] il est probable que ...". The HR-based FTP checks only look at the current
+  ride. Thresholds are untested heuristics, to tune with real rides.
 - **Cadence targets in workouts**: each step may carry a cadence range (warm-up 80–90, steady
   blocks 85–95, hard efforts 90–100, 30 s sprints 105–115, recoveries free). Shown in the ride
   panel against the real cadence (green inside, orange with an arrow outside). Advisory only,

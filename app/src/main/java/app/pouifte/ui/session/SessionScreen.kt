@@ -72,8 +72,14 @@ fun SessionScreen(
     onPause: () -> Unit,
     onResume: () -> Unit,
     onEnd: () -> Unit,
+    onApplyThreshold: (profileId: Long, issue: app.pouifte.domain.workout.ThresholdIssue, value: Int) -> Unit,
+    onClose: () -> Unit,
 ) {
-    if (state.lobby || state.finished) {
+    if (state.finished) {
+        SessionSummaryScreen(state, onApply = onApplyThreshold, onClose = onClose)
+        return
+    }
+    if (state.lobby) {
         WakeUpScreen(state, onBegin = onBegin, onRescan = onRescan, onCancel = onEnd)
         return
     }

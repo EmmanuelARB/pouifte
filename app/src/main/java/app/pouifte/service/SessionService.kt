@@ -29,7 +29,10 @@ import app.pouifte.domain.physics.RideModel
 import app.pouifte.domain.physics.Rider
 import app.pouifte.domain.route.PlaceIndex
 import app.pouifte.domain.session.SessionConfig
+import app.pouifte.domain.workout.PowerHrSample
+import app.pouifte.domain.workout.ThresholdCheck
 import app.pouifte.domain.workout.WorkoutCatalog
+import app.pouifte.session.SessionResult
 import app.pouifte.domain.workout.WorkoutRunner
 import app.pouifte.domain.session.SessionEngine
 import app.pouifte.domain.session.SessionEvent
@@ -144,7 +147,7 @@ class SessionService : Service() {
         lastTargetW = -1
         workoutId?.let { id ->
             val workout = WorkoutCatalog.byId(id)
-            if (workout == null || profile.ftpW <= 0) {
+            if (workout == null || (profile.ftpW <= 0 && !workout.isFtpTest)) {
                 notifyFailure("Entraînement impossible : renseigne la FTP dans le profil.")
                 stopSelf()
                 return
@@ -391,7 +394,8 @@ class SessionService : Service() {
         if (position.targetW != lastTargetW || nowMs - lastTargetSentMs >= TARGET_RESEND_MS) {
             lastTargetW = position.targetW
             lastTargetSentMs = nowMs
-            trainer?.setTargetPower(position.targetW)
+            // Free step (FTP test effort, or unknown FTP): flat simulation, the rider sets the effort.
+            if (position.targetW > 0) trainer?.setTargetPower(position.targetW) else trainer?.setGrade(0.0)
         }
     }
 
@@ -485,13 +489,52 @@ class SessionService : Service() {
             )
         }
         writeFitFile(summary, engine)
-        SessionState.update { it.copy(running = false, finished = true) }
+        val result = runCatching { evaluateRide(summary, samples) }
+            .onFailure { Log.e(TAG, "threshold check failed", it) }
+            .getOrNull()
+        SessionState.update { it.copy(running = false, finished = true, result = result) }
         notifyText("Séance terminée : %.1f km".format(summary.distanceM / 1000))
         trainer?.disconnect()
         heartRate?.disconnect()
         cadenceSensor?.disconnect()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
+    }
+
+    /**
+     * End-of-ride review: FTP test outcome, and warnings when this ride (with the recent ones of the
+     * profile) suggests that the FTP or the max HR stored in the profile is off.
+     */
+    private suspend fun evaluateRide(
+        summary: app.pouifte.domain.session.Summary,
+        samples: List<app.pouifte.domain.session.Sample>,
+    ): SessionResult {
+        val profile = app.database.profileDao().getById(profileId)
+        val workout = workoutId?.let { WorkoutCatalog.byId(it) }
+        val current = samples.map { PowerHrSample(it.tS, it.powerW, it.heartRateBpm) }
+        val sessionDao = app.database.sessionDao()
+        val since = System.currentTimeMillis() - HISTORY_DAYS * 86_400_000L
+        val previous = sessionDao.recentFinished(profileId, sessionId, since, HISTORY_SESSIONS).map { s ->
+            sessionDao.samplesForSession(s.id).map { PowerHrSample(it.tS, it.powerW, it.heartRateBpm) }
+        }
+        val test = workout?.let { ThresholdCheck.ftpTestResult(it, current) }
+        val warnings = ThresholdCheck.evaluate(
+            // The test has its own verdict: no FTP comparison on top of it.
+            ftpW = if (workout?.isFtpTest == true) 0 else profile?.ftpW ?: 0,
+            maxHrBpm = profile?.maxHeartRateBpm ?: 0,
+            workout = workout,
+            current = current,
+            previous = previous,
+        )
+        return SessionResult(
+            profileId = profileId,
+            distanceKm = summary.distanceM / 1000,
+            movingTimeS = summary.movingTimeS,
+            avgPowerW = summary.avgPowerW,
+            ftpTest = test,
+            ftpTestIncomplete = workout?.isFtpTest == true && test == null,
+            warnings = warnings,
+        )
     }
 
     /** FIT export from v1 (specification): written next to the trip, shareable from the history. */
@@ -607,6 +650,8 @@ class SessionService : Service() {
         private const val NOTIFICATION_ID = 10
         private const val FAILED_ID = 11
         private const val TICK_MS = 200L
+        private const val HISTORY_DAYS = 60L
+        private const val HISTORY_SESSIONS = 10
         private const val SENSOR_PRIORITY_MS = 3_000L
         private const val TARGET_RESEND_MS = 5_000L
         private const val AUTO_PAUSE_ZERO_MS = 3_000L

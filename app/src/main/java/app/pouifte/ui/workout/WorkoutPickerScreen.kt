@@ -23,6 +23,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -43,6 +44,7 @@ fun WorkoutPickerScreen(
     onStart: (Workout) -> Unit,
 ) {
     var minutes by remember { mutableIntStateOf(30) }
+    var ftpTestMode by remember { mutableStateOf(false) }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -59,7 +61,7 @@ fun WorkoutPickerScreen(
             if (ftpW <= 0) {
                 Text(
                     "Renseigne ta FTP dans ton profil (crayon sur la liste des profils) : les puissances " +
-                        "cibles en sont des pourcentages.",
+                        "cibles en sont des pourcentages. Tu peux aussi la mesurer avec le test FTP ci-dessous.",
                     color = MaterialTheme.colorScheme.error,
                 )
             } else {
@@ -67,16 +69,36 @@ fun WorkoutPickerScreen(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 WorkoutCatalog.DURATIONS_MIN.forEach { m ->
-                    FilterChip(selected = m == minutes, onClick = { minutes = m }, label = { Text("$m min") })
+                    FilterChip(
+                        selected = !ftpTestMode && m == minutes,
+                        onClick = { minutes = m; ftpTestMode = false },
+                        label = { Text("$m min") },
+                    )
                 }
+                FilterChip(selected = ftpTestMode, onClick = { ftpTestMode = true }, label = { Text("Test FTP") })
             }
-            Text(
+            if (!ftpTestMode) Text(
                 if (minutes == 15) "15 min : pas d'échauffement ni de retour au calme."
                 else "$minutes min en tout : 5 min d'échauffement, ${minutes - 10} min de travail, 5 min de retour au calme.",
                 style = MaterialTheme.typography.bodySmall,
             )
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(WorkoutStyle.entries, key = { it.key }) { style ->
+                if (ftpTestMode) item(key = "ftp-test") {
+                    val test = remember { WorkoutCatalog.ftpTest() }
+                    Card(Modifier.fillMaxWidth().clickable { onStart(test) }) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("${WorkoutStyle.FTP_TEST.label} · ${test.totalMin} min", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Text(WorkoutStyle.FTP_TEST.description, style = MaterialTheme.typography.bodyMedium)
+                            WorkoutChart(test)
+                            Text(
+                                "Fonctionne même sans FTP renseignée. À la fin, la FTP mesurée peut être enregistrée dans ton profil.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                items(if (ftpTestMode) emptyList() else WorkoutCatalog.GRID_STYLES, key = { it.key }) { style ->
                     val workout = remember(style, minutes) { WorkoutCatalog.build(style, minutes) }
                     val avgW = (workout.averageFraction * ftpW).toInt()
                     val kj = avgW * workout.durationS / 1000

@@ -9,6 +9,11 @@ enum class WorkoutStyle(val key: String, val label: String, val description: Str
     INTENSE("intense", "Intense", "Blocs de 3 min à 115 % de la FTP et 90–100 rpm avec 3 min de récupération."),
     RAMP("ramp", "Montée progressive", "La puissance monte en continu de 55 % à 105 % de la FTP, à 85–95 rpm."),
     PYRAMID("pyramid", "Pyramide", "Efforts de plus en plus longs puis de plus en plus courts, à 105 % et 90–100 rpm."),
+    FTP_TEST(
+        "ftp-test", "Test FTP",
+        "Échauffement, puis 20 min à fond sur le plat (le trainer ne tient pas de cible, tu gères ton effort) : " +
+            "FTP = 95 % de ta puissance moyenne.",
+    ),
 }
 
 /**
@@ -20,13 +25,39 @@ object WorkoutCatalog {
     private const val WARMUP_S = 300
     private const val COOLDOWN_S = 300
 
-    fun all(): List<Workout> = DURATIONS_MIN.flatMap { m -> WorkoutStyle.entries.map { build(it, m) } }
+    /** Styles offered at every duration (the FTP test has its own fixed length). */
+    val GRID_STYLES = WorkoutStyle.entries.filter { it != WorkoutStyle.FTP_TEST }
 
-    fun byId(id: String): Workout? = all().firstOrNull { it.id == id }
+    fun all(): List<Workout> = DURATIONS_MIN.flatMap { m -> GRID_STYLES.map { build(it, m) } }
+
+    fun byId(id: String): Workout? =
+        if (id == FTP_TEST_ID) ftpTest() else all().firstOrNull { it.id == id }
+
+    const val FTP_TEST_ID = "ftp-test"
+    /** Length of the all-out effort whose average power gives the FTP (95 %). */
+    const val FTP_TEST_EFFORT_S = 1200
+
+    /**
+     * 20 min FTP test: 10 min progressive warm-up, two 1 min openers, 5 min easy, then 20 min all-out
+     * (free), 5 min cool-down. Warm-up targets need a known FTP; without one they are free too.
+     */
+    fun ftpTest(): Workout {
+        val steps = listOf(
+            WorkoutStep("Échauffement", StepKind.WARMUP, 600, 0.45, 0.75, cadence = 80..90),
+            on("Ouverture 1", 60, 1.05, SPIN_CADENCE),
+            off("Souple", 60),
+            on("Ouverture 2", 60, 1.05, SPIN_CADENCE),
+            off("Souple avant le test", 300, 0.50),
+            WorkoutStep("Test 20 min : à fond, régulier", StepKind.WORK, FTP_TEST_EFFORT_S, 1.0, free = true),
+            WorkoutStep("Retour au calme", StepKind.COOLDOWN, COOLDOWN_S, 0.60, 0.40),
+        )
+        return Workout(FTP_TEST_ID, WorkoutStyle.FTP_TEST, steps.sumOf { it.durationS } / 60, steps)
+    }
 
     fun id(style: WorkoutStyle, totalMin: Int) = "${style.key}-$totalMin"
 
     fun build(style: WorkoutStyle, totalMin: Int): Workout {
+        require(style != WorkoutStyle.FTP_TEST) { "use ftpTest()" }
         require(totalMin in DURATIONS_MIN) { "unsupported duration $totalMin" }
         val framed = totalMin > 15
         val workS = if (framed) totalMin * 60 - WARMUP_S - COOLDOWN_S else totalMin * 60
@@ -54,6 +85,7 @@ object WorkoutCatalog {
         WorkoutStyle.INTENSE -> intense(workS)
         WorkoutStyle.RAMP -> listOf(WorkoutStep("Montée progressive", StepKind.WORK, workS, 0.55, 1.05, cadence = STEADY_CADENCE))
         WorkoutStyle.PYRAMID -> pyramid(workS)
+        WorkoutStyle.FTP_TEST -> error("use ftpTest()")
     }
 
     /** Blocks of about 10 min at 90 % separated by 3 min of recovery; the time is shared evenly. */

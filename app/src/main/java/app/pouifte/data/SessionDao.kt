@@ -40,6 +40,13 @@ interface SessionDao {
     @Query("SELECT * FROM session WHERE profileId = :profileId ORDER BY startedAtMs DESC, id DESC")
     fun observeSessionsForProfile(profileId: Long): Flow<List<SessionEntity>>
 
+    /** The latest finished sessions of a profile since [sinceMs], newest first, for the FTP / max HR check. */
+    @Query(
+        "SELECT * FROM session WHERE profileId = :profileId AND endedAtMs IS NOT NULL AND id != :excludeId " +
+            "AND startedAtMs >= :sinceMs ORDER BY startedAtMs DESC LIMIT :limit"
+    )
+    suspend fun recentFinished(profileId: Long, excludeId: Long, sinceMs: Long, limit: Int): List<SessionEntity>
+
     @Query("SELECT * FROM session_sample WHERE sessionId = :sessionId ORDER BY tS")
     suspend fun samplesForSession(sessionId: Long): List<SessionSampleEntity>
 

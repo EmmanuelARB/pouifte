@@ -13,6 +13,11 @@ data class WorkoutStep(
     val endFraction: Double = startFraction,
     /** Cadence the step asks for, in rpm; null when the rider is free to pedal as he likes. */
     val cadence: IntRange? = null,
+    /**
+     * Free effort: the trainer is not held at a target (grade simulation, flat), the rider gives what
+     * he can. The fractions then only draw the chart. Used by the FTP test.
+     */
+    val free: Boolean = false,
 ) {
     init {
         require(durationS > 0) { "step duration must be > 0" }
@@ -32,6 +37,7 @@ data class Workout(
     val totalMin: Int,
     val steps: List<WorkoutStep>,
 ) {
+    val isFtpTest: Boolean get() = style == WorkoutStyle.FTP_TEST
     val durationS: Int = steps.sumOf { it.durationS }
     val name: String get() = "${style.label} · $totalMin min"
 
@@ -51,10 +57,15 @@ data class WorkoutPosition(
     val nextTargetW: Int?,
 )
 
-/** Resolves a workout against a rider's FTP; targets are rounded to 5 W. */
+/**
+ * Resolves a workout against a rider's FTP; targets are rounded to 5 W. [ftpW] may be 0 (unknown)
+ * only for the FTP test: every target is then 0, meaning "free" (see [WorkoutPosition.targetW]).
+ * A free step has targetW = 0 too.
+ */
 class WorkoutRunner(val workout: Workout, val ftpW: Int) {
     init {
-        require(ftpW > 0) { "FTP must be > 0" }
+        require(ftpW >= 0) { "FTP must be >= 0" }
+        require(ftpW > 0 || workout.isFtpTest) { "FTP must be > 0" }
     }
 
     /** null once the workout is over. */
@@ -71,9 +82,9 @@ class WorkoutRunner(val workout: Workout, val ftpW: Int) {
                     step = step,
                     stepRemainingS = Math.ceil(end - elapsedS).toInt(),
                     totalRemainingS = Math.ceil(workout.durationS - elapsedS).toInt(),
-                    targetW = watts(step.fractionAt(inStep)),
+                    targetW = if (step.free) 0 else watts(step.fractionAt(inStep)),
                     next = next,
-                    nextTargetW = next?.let { watts(it.startFraction) },
+                    nextTargetW = next?.let { if (it.free) 0 else watts(it.startFraction) },
                 )
             }
             start = end

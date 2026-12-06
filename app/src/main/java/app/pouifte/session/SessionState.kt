@@ -2,6 +2,18 @@ package app.pouifte.session
 
 import kotlinx.coroutines.flow.MutableStateFlow
 
+/** What the end-of-ride screen shows: totals, the FTP test outcome and the threshold warnings. */
+data class SessionResult(
+    val profileId: Long,
+    val distanceKm: Double,
+    val movingTimeS: Int,
+    val avgPowerW: Int,
+    val ftpTest: app.pouifte.domain.workout.FtpTestResult? = null,
+    /** The test was ridden but the 20 min effort was not completed. */
+    val ftpTestIncomplete: Boolean = false,
+    val warnings: List<app.pouifte.domain.workout.ThresholdWarning> = emptyList(),
+)
+
 /** What the session screen shows; written by the service, read by the UI (no binder needed). */
 data class SessionUiState(
     /** Wake-up screen phase: devices connect, the ride has not started. */
@@ -44,6 +56,8 @@ data class SessionUiState(
     val workoutDone: Boolean = false,
     /** The workout stopped by itself because the rider stopped pedalling. */
     val autoPaused: Boolean = false,
+    /** Filled when the ride ends, just before [finished]. */
+    val result: SessionResult? = null,
 ) {
     val trainerConnected get() = linkState.startsWith("Prêt")
     val hrConnected get() = hrLinkState == "Cardio : prêt"
