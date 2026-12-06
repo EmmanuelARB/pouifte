@@ -64,6 +64,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -702,5 +703,49 @@ private fun ElevationStrip(state: SessionUiState) {
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+// ---- Previews --------------------------------------------------------------------------------
+
+/** A plausible mid-ride state for the previews: linked sensors, numbers in motion. */
+private fun sampleRideState(running: Boolean = true) = SessionUiState(
+    lobby = false,
+    running = running,
+    linkState = "Prêt",
+    hrLinkState = "Cardio : prêt",
+    cadenceLinkState = "Cadence : 88 rpm",
+    powerW = 210,
+    cadenceRpm = 88,
+    speedKmh = 25.3,
+    gradePercent = 3.2,
+    trainerGradePercent = 2.9,
+    sessionKm = 12.34,
+    movingTimeS = 1_860,
+    tripDoneKm = 18.2,
+    tripTotalKm = 42.0,
+    tripRemainingKm = 23.8,
+    nearestPlace = "Saint-Nectaire",
+    heartRateBpm = 145,
+    hrZoneLabel = "Z3",
+    caloriesKcal = 310.0,
+    ftpW = 250,
+)
+
+/** The left dashboard of the wide ride layout, as it looks mid-ride. */
+@Preview
+@Composable
+private fun NumbersPanelPreview() {
+    DarkSurface {
+        NumbersPanel(sampleRideState(), Modifier.width(340.dp).fillMaxHeight())
+    }
+}
+
+/** The bottom controls while paused: Reprendre is the prominent button. */
+@Preview
+@Composable
+private fun ControlsPreview() {
+    DarkSurface {
+        Controls(sampleRideState(running = false), onEnterPip = {}, onPause = {}, onResume = {}, onEnd = {})
     }
 }
