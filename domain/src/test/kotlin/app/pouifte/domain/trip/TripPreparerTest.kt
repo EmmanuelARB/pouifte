@@ -3,14 +3,18 @@ package app.pouifte.domain.trip
 import app.pouifte.domain.imagery.ImageKind
 import app.pouifte.domain.imagery.StreetImage
 import app.pouifte.domain.map.LonLat
+import app.pouifte.domain.route.FrozenRoute
 import app.pouifte.domain.route.FrozenRouteCodec
+import app.pouifte.domain.route.Place
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
+import java.util.TreeSet
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.Continuation
@@ -121,6 +125,50 @@ class TripPreparerTest {
         return runPrep { preparer.prepare() } to rec
     }
 
+    /** Like [prepareTrip] but with the resume seams: existing route/places, tile filter, skips. */
+    private fun prepareResumable(
+        legs: List<RouteLeg>,
+        tileFilter: (java.util.SortedSet<Long>) -> java.util.SortedSet<Long> = { it },
+        existingRoute: FrozenRoute? = null,
+        skipPlaces: Boolean = false,
+        skipImages: Boolean = false,
+        existingPlaces: List<Place> = emptyList(),
+    ): Pair<PreparedTrip, Recorder> {
+        assumeTrue("fixture missing: run from the domain module directory", fixture.isFile)
+        val rec = Recorder()
+        val preparer = TripPreparer(
+            routeLegs = { RouteResult(legs) },
+            buildUrl = { fixture.absolutePath },
+            mapMetadata = { """{"fixture":true}""" },
+            searchImages = { _, _ -> emptyList() },
+            onProgress = { phase, done, total -> rec.progress.add(Triple(phase, done, total)) },
+            onTile = { tileId, zxy, bytes -> rec.tiles.add(Triple(tileId, zxy, bytes)) },
+            existingRoute = existingRoute,
+            tileFilter = tileFilter,
+            skipPlaces = skipPlaces,
+            skipImages = skipImages,
+            existingPlaces = existingPlaces,
+        )
+        return runPrep { preparer.prepare() } to rec
+    }
+
+    /** A tiny two-point eastward frozen route through the fixture area. */
+    private fun tinyFrozenRoute(): FrozenRoute = FrozenRoute(
+        doubleArrayOf(48.853, 48.853),
+        doubleArrayOf(2.35, 2.35 + 500.0 * degLonPerM),
+        doubleArrayOf(0.0, 500.0),
+    )
+
+    private fun placeNamed(name: String) = Place(
+        name = name,
+        kind = "locality",
+        population = 1_000,
+        lat = 48.853,
+        lon = 2.35,
+        progressM = 0.0,
+        offRouteM = 0.0,
+    )
+
     @Test
     fun `merged route drops the shared junction point and survives a codec round trip`() {
         val (trip, _) = prepareTrip(twoLegsSharingJunction())
@@ -226,5 +274,83 @@ class TripPreparerTest {
         assertEquals(listOf(fixture.absolutePath), rec.metadataUrls)
         assertEquals(fixture.absolutePath, trip.mapBuildUrl)
         assertEquals("""{"fixture":true}""", trip.mapMetadataJson)
+    }
+    @Test
+    fun `interrupted preparation resumes with a tile filter and skips stored tiles`() {
+        val legs = listOf(straightEastLeg())
+
+        // First run: simulated interruption keeping only the first half of the corridor tiles;
+        // every streamed tile counts as stored (the onTile callback is the sink).
+        val (firstRun, firstRec) = prepareResumable(legs, tileFilter = { corridor ->
+            val sorted = corridor.toList()
+            TreeSet(sorted.subList(0, sorted.size / 2))
+        })
+        val stored = firstRec.tiles.map { it.first }.toHashSet()
+        assertEquals(firstRun.downloadedTiles.toLong(), stored.size.toLong())
+
+        // Second run: remove the tile ids stored during the first run.
+        val (secondRun, secondRec) = prepareResumable(legs, tileFilter = { corridor ->
+            TreeSet(corridor.filterNot { it in stored })
+        })
+        val secondStreamed = secondRec.tiles.map { it.first }
+        assertTrue("second run streamed nothing", secondStreamed.isNotEmpty())
+        assertTrue(
+            "second run re-streamed a stored tile",
+            secondStreamed.none { it in stored },
+        )
+        // Everything not stored in run 1 was streamed in run 2, nothing else.
+        assertEquals(firstRun.corridorTiles - stored.size, secondRun.downloadedTiles)
+        // The corridor is unchanged and the filter's removal count is reported.
+        assertEquals(firstRun.corridorTiles, secondRun.corridorTiles)
+        assertEquals(stored.size, secondRun.skippedTiles)
+    }
+
+    @Test
+    fun `existingRoute bypasses a routeLegs lambda that throws`() {
+        val frozen = tinyFrozenRoute()
+        assumeTrue(fixture.isFile)
+        val preparer = TripPreparer(
+            routeLegs = { throw IllegalStateException("routeLegs must not be called on resume") },
+            buildUrl = { fixture.absolutePath },
+            searchImages = { _, _ -> emptyList() },
+            onTile = { _, _, _ -> },
+            existingRoute = frozen,
+        )
+        val trip = runPrep { preparer.prepare() }
+        assertSame(frozen, trip.route)
+    }
+
+    @Test
+    fun `skipPlaces returns existingPlaces with no PLACES tick`() {
+        val existing = listOf(placeNamed("Stored A"), placeNamed("Stored B"))
+        val (trip, rec) = prepareResumable(
+            legs = listOf(straightEastLeg()),
+            skipPlaces = true,
+            existingPlaces = existing,
+        )
+        assertEquals(existing, trip.places)
+        assertTrue(
+            "PLACES tick fired despite skipPlaces",
+            rec.progress.none { it.first == PrepPhase.PLACES },
+        )
+        val order = rec.progress.map { it.first }.distinct()
+        assertEquals(PrepPhase.ROUTING, order.first())
+        assertEquals(PrepPhase.DONE, order.last())
+    }
+
+    @Test
+    fun `skipImages returns an empty images list with no IMAGES tick`() {
+        val (trip, rec) = prepareResumable(
+            legs = listOf(straightEastLeg()),
+            skipImages = true,
+        )
+        assertTrue(trip.images.isEmpty())
+        assertTrue(
+            "IMAGES tick fired despite skipImages",
+            rec.progress.none { it.first == PrepPhase.IMAGES },
+        )
+        val order = rec.progress.map { it.first }.distinct()
+        assertEquals(PrepPhase.ROUTING, order.first())
+        assertEquals(PrepPhase.DONE, order.last())
     }
 }

@@ -2,6 +2,14 @@
 
 Decisions taken after the initial specification, with their reason. Newest first.
 
+## 2026-12-06 (resumable preparation)
+
+- **The files on disk are the preparation state**: `route.bin` (routing done), rows in
+  `map.mbtiles` (tiles downloaded), `places.json`, `images.json`. A preparation that fails keeps
+  what it stored and only refetches the missing tiles; the MBTiles writer reopens the partial
+  archive (`CREATE TABLE IF NOT EXISTS`) and replaces metadata instead of appending it.
+  Nothing is deleted on failure any more (that was the earlier behaviour, and it defeated resume).
+
 ## 2026-12-06 (history)
 
 - **History screen**: sessions per profile, one session with power and heart-rate curves, time per

@@ -78,12 +78,26 @@ class TripPrepareService : Service() {
         try {
             val file = repository.files.mapFile(tripId)
             file.parentFile?.mkdirs()
-            file.delete()
+
+            // Resumable preparation: files on disk are the state.
+            val existingRoute = repository.files.loadRoute(tripId)
+            val presentTiles = repository.files.presentTileIds(tripId)
+            val existingPlaces = repository.files.loadPlaces(tripId)
+            val hadImages = java.io.File(repository.files.dir(tripId), "images.json").exists()
+            if (presentTiles.isNotEmpty() || existingRoute != null) {
+                Log.i(TAG, "resuming: route=${existingRoute != null} tiles=${presentTiles.size} places=${existingPlaces.size} images=$hadImages")
+            }
             writer = MbtilesWriter(file.absolutePath)
 
             var buildUrl: String? = null
             var bounds: String? = null
+            var streamedTiles = 0
             val preparer = TripPreparer(
+                existingRoute = existingRoute,
+                tileFilter = { wanted -> java.util.TreeSet(wanted.filterNot { it in presentTiles }) },
+                skipPlaces = existingPlaces.isNotEmpty(),
+                existingPlaces = existingPlaces,
+                skipImages = hadImages,
                 routeLegs = {
                     OrsRouter.route(
                         waypoints.map { GeoPoint(it.lat, it.lon) },
@@ -97,7 +111,10 @@ class TripPrepareService : Service() {
                 onProgress = { phase, done, total ->
                     updateNotification(phase, done, total)
                 },
-                onTile = { _, (z, x, y), bytes -> writer!!.insert(z, x, y, bytes) },
+                onTile = { _, (z, x, y), bytes ->
+                    writer!!.insert(z, x, y, bytes)
+                    streamedTiles++
+                },
             )
             val prepared = withContext(Dispatchers.IO) { preparer.prepare() }
             bounds = prepared.bounds
@@ -140,10 +157,17 @@ class TripPrepareService : Service() {
             notifyDone(trip.name, prepared)
             Log.i(TAG, "prepared trip $tripId: ${prepared.route.lengthM} m, ${prepared.corridorTiles} tiles")
         } catch (t: Throwable) {
+            // Keep what was already stored: relaunching the preparation resumes from there
+            // instead of downloading the corridor again.
             writer?.abort()
-            repository.files.mapFile(tripId).delete()
-            Log.e(TAG, "preparation of trip $tripId failed", t)
-            fail(repository, tripId, "Préparation échouée : ${t.message ?: t.javaClass.simpleName}")
+            val kept = repository.files.presentTileIds(tripId).size
+            Log.e(TAG, "preparation of trip $tripId failed after $kept tiles, kept for resume", t)
+            fail(
+                repository,
+                tripId,
+                "Préparation interrompue (${t.message ?: t.javaClass.simpleName}). $kept tuiles " +
+                    "conservées : relance-la pour reprendre.",
+            )
         } finally {
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()

@@ -12,14 +12,17 @@ class MbtilesWriter(path: String) {
     private var transactionTiles = 0
 
     init {
-        db.execSQL("CREATE TABLE metadata (name TEXT, value TEXT)")
+        // Resumable preparation: a partial archive is reopened, not recreated.
+        db.execSQL("CREATE TABLE IF NOT EXISTS metadata (name TEXT, value TEXT)")
         db.execSQL(
-            "CREATE TABLE tiles (zoom_level INTEGER, tile_column INTEGER, tile_row INTEGER, tile_data BLOB)",
+            "CREATE TABLE IF NOT EXISTS tiles (zoom_level INTEGER, tile_column INTEGER, tile_row INTEGER, tile_data BLOB)",
         )
         db.beginTransaction()
     }
 
     fun metadata(rows: Map<String, String>) {
+        // Replaced, not appended: a resumed run must not leave two copies of each key.
+        db.execSQL("DELETE FROM metadata")
         rows.forEach { (k, v) -> db.execSQL("INSERT INTO metadata VALUES (?, ?)", arrayOf(k, v)) }
     }
 
@@ -41,7 +44,7 @@ class MbtilesWriter(path: String) {
 
     /** Creates the lookup index and commits the last transaction. */
     fun finish() {
-        db.execSQL("CREATE UNIQUE INDEX tile_index ON tiles (zoom_level, tile_column, tile_row)")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS tile_index ON tiles (zoom_level, tile_column, tile_row)")
         db.setTransactionSuccessful()
         db.endTransaction()
         db.close()

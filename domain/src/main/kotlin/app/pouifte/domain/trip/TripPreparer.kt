@@ -34,6 +34,8 @@ data class PreparedTrip(
     val mapMetadataJson: String,
     /** "minLon,minLat,maxLon,maxLat" of the corridor. */
     val bounds: String,
+    /** Corridor tiles dropped by [TripPreparer]'s tileFilter before planning (0 = nothing filtered). */
+    val skippedTiles: Int = 0,
 )
 
 /** One element of preparation reporting; [Progress] wraps a phase tick. */
@@ -77,13 +79,22 @@ class TripPreparer(
     private val onTile: suspend (tileId: Long, zxy: Triple<Int, Int, Int>, bytes: ByteArray) -> Unit,
     private val placeMinPopulation: Long = 10_000,
     private val imageStepKm: Double = 1.0,
+    /** Resume seam: when non-null the ROUTING phase reuses it instead of calling [routeLegs]. */
+    private val existingRoute: FrozenRoute? = null,
+    /** Resume seam: applied to the corridor tile ids before planning, to drop already-stored tiles. */
+    private val tileFilter: (java.util.SortedSet<Long>) -> java.util.SortedSet<Long> = { it },
+    private val skipPlaces: Boolean = false,
+    private val skipImages: Boolean = false,
+    /** Used as the trip's places when [skipPlaces] is true. */
+    private val existingPlaces: List<Place> = emptyList(),
 ) {
 
     /** Runs every phase in order: ROUTING -> CORRIDOR -> PLAN -> TILES -> PLACES -> IMAGES -> DONE. */
     suspend fun prepare(): PreparedTrip {
         // ROUTING: the legs' coordinates are concatenated, dropping the shared junction point
-        // between legs; elevation kept as is.
-        val route = mergeLegs(routeLegs().legs)
+        // between legs; elevation kept as is. On resume the frozen route is reused as is and
+        // routeLegs() is not called at all.
+        val route = existingRoute ?: mergeLegs(routeLegs().legs)
         onProgress(PrepPhase.ROUTING, 1, 1)
 
         // CORRIDOR.
@@ -99,8 +110,10 @@ class TripPreparer(
             val reader = PmtilesReader(source)
             val metadataJson = mapMetadata(url)
 
-            // PLAN.
-            val wanted = coverTiles(polygons, MAX_ZOOM)
+            // PLAN. tileFilter may drop tiles that a previous (interrupted) run already stored:
+            // corridorTiles keeps counting the whole corridor, skippedTiles the dropped ones.
+            val corridor = coverTiles(polygons, MAX_ZOOM)
+            val wanted = tileFilter(corridor)
             val plan = planExtract(reader, wanted)
             onProgress(PrepPhase.PLAN, 1, 1)
 
@@ -128,23 +141,33 @@ class TripPreparer(
             }
             if (total == 0) onProgress(PrepPhase.TILES, 0, 0)
 
-            // PLACES.
-            val mvtPoints = ArrayList<MvtPoint>()
-            for ((tileId, raw) in z12Tiles) {
-                val (z, x, y) = tileIdToZxy(tileId)
-                mvtPoints.addAll(decodePointLayer(gunzipIfNeeded(raw), PLACES_LAYER, z, x, y))
+            // PLACES: skipped entirely on resume, the caller's places are kept as is.
+            val places = if (skipPlaces) {
+                existingPlaces
+            } else {
+                val mvtPoints = ArrayList<MvtPoint>()
+                for ((tileId, raw) in z12Tiles) {
+                    val (z, x, y) = tileIdToZxy(tileId)
+                    mvtPoints.addAll(decodePointLayer(gunzipIfNeeded(raw), PLACES_LAYER, z, x, y))
+                }
+                placesAlongRoute(mvtPoints, route, minPopulation = placeMinPopulation)
+                    .also { onProgress(PrepPhase.PLACES, 1, 1) }
             }
-            val places = placesAlongRoute(mvtPoints, route, minPopulation = placeMinPopulation)
-            onProgress(PrepPhase.PLACES, 1, 1)
 
             // IMAGES: sampleKmPoints every [imageStepKm] km, one radius search per sample,
             // classified against the route heading at the sample; null when the search is empty.
-            val samples = sampleKmPoints(route, 0.0, imageStepKm)
-            val images = ArrayList<KmImageChoice>(samples.size)
-            for ((index, sample) in samples.withIndex()) {
-                val candidates = searchImages(LonLat(sample.point.lon, sample.point.lat), sample.headingDeg)
-                images.add(KmImageChoice(sample.kmIndex, chooseImage(candidates, sample.headingDeg, sample.point)))
-                onProgress(PrepPhase.IMAGES, index + 1, samples.size)
+            // Skipped entirely on resume: no search call, no tick, empty list.
+            val images = if (skipImages) {
+                emptyList()
+            } else {
+                val samples = sampleKmPoints(route, 0.0, imageStepKm)
+                val chosen = ArrayList<KmImageChoice>(samples.size)
+                for ((index, sample) in samples.withIndex()) {
+                    val candidates = searchImages(LonLat(sample.point.lon, sample.point.lat), sample.headingDeg)
+                    chosen.add(KmImageChoice(sample.kmIndex, chooseImage(candidates, sample.headingDeg, sample.point)))
+                    onProgress(PrepPhase.IMAGES, index + 1, samples.size)
+                }
+                chosen
             }
 
             onProgress(PrepPhase.DONE, 1, 1)
@@ -159,6 +182,7 @@ class TripPreparer(
                 mapBuildUrl = url,
                 mapMetadataJson = metadataJson,
                 bounds = bounds,
+                skippedTiles = corridor.size - wanted.size,
             )
         } finally {
             (source as? FileRangeSource)?.close()
