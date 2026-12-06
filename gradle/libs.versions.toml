@@ -1,0 +1,10 @@
+# Versions aligned on ~/projets/debunkax (known to build together), checked 2026-12-05.
+[versions]
+kotlin = "2.4.20"
+junit = "4.13.2"
+
+[libraries]
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+
+[plugins]
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
