@@ -1,16 +1,12 @@
 package app.pouifte.ui.session
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -169,53 +165,41 @@ class RiderCamera(private val focalPx: Float, private val distanceM: Double = 3.
 }
 
 /**
- * Pedals at [cadenceRpm] while [running]. [anchorY] is the fraction of the height where the
- * rider touches the ground (the session camera pins the rider there); [heightFraction] the size
- * of a 1.5 m tall figure relative to the view height.
+ * Draws the figure with its ground contact point at [origin]; [heightPx] is the size of a 1.5 m
+ * tall figure in pixels.
  */
-@Composable
-fun Cyclist3D(
-    cadenceRpm: Int?,
-    running: Boolean,
-    female: Boolean,
-    modifier: Modifier = Modifier,
-    anchorY: Float = 0.66f,
-    anchor: (() -> Offset?)? = null,
-    heightFraction: Float = 0.15f,
-) {
-    var crank by remember { mutableStateOf(0.0) }
-    val rpm = if (running) (cadenceRpm ?: 0).toFloat() else 0f
-    LaunchedEffect(rpm) {
-        if (rpm <= 0f) return@LaunchedEffect
-        var last = 0L
-        while (true) {
-            withFrameNanos { now ->
-                if (last != 0L) crank = (crank + (now - last) / 1e9 * rpm / 60.0 * 2 * PI) % (2 * PI)
-                last = now
-            }
+fun DrawScope.drawCyclist(origin: Offset, crankRad: Double, female: Boolean, heightPx: Float) {
+    val camera = RiderCamera(focalPx = heightPx / 1.5f * 3.4f)
+    val ground = camera.project(Vec3(0.0, 0.0, 0.0))
+    // Contact shadow under the bike.
+    drawOval(
+        CyclistColors.shadow,
+        topLeft = Offset(origin.x - ground.pxPerM * 0.35f, origin.y - ground.pxPerM * 0.9f * 0.25f),
+        size = Size(ground.pxPerM * 0.7f, ground.pxPerM * 1.8f * 0.25f),
+    )
+    cyclistLimbs(crankRad, female)
+        .map { limb -> Triple(limb, camera.project(limb.a), camera.project(limb.b)) }
+        .sortedByDescending { (_, a, b) -> a.depth + b.depth } // far first
+        .forEach { (limb, a, b) ->
+            val pa = Offset(origin.x + a.x, origin.y + a.y - ground.y)
+            val pb = Offset(origin.x + b.x, origin.y + b.y - ground.y)
+            drawShadedLimb(pa, (limb.widthM * a.pxPerM).toFloat(), pb, (limb.widthEndM * b.pxPerM).toFloat(), limb.color)
         }
-    }
+}
 
-    Box(modifier.fillMaxSize()) {
-        Canvas(Modifier.fillMaxSize()) {
-            val camera = RiderCamera(focalPx = size.height * heightFraction / 1.5f * 3.4f)
-            val origin = anchor?.invoke() ?: Offset(size.width / 2f, size.height * anchorY)
-            val ground = camera.project(Vec3(0.0, 0.0, 0.0))
-            // Contact shadow under the bike.
-            drawOval(
-                CyclistColors.shadow,
-                topLeft = Offset(origin.x - ground.pxPerM * 0.35f, origin.y - ground.pxPerM * 0.9f * 0.25f),
-                size = Size(ground.pxPerM * 0.7f, ground.pxPerM * 1.8f * 0.25f),
-            )
-            cyclistLimbs(crank, female)
-                .map { limb -> Triple(limb, camera.project(limb.a), camera.project(limb.b)) }
-                .sortedByDescending { (_, a, b) -> a.depth + b.depth } // far first
-                .forEach { (limb, a, b) ->
-                    val pa = Offset(origin.x + a.x, origin.y + a.y - ground.y)
-                    val pb = Offset(origin.x + b.x, origin.y + b.y - ground.y)
-                    drawShadedLimb(pa, (limb.widthM * a.pxPerM).toFloat(), pb, (limb.widthEndM * b.pxPerM).toFloat(), limb.color)
-                }
+/**
+ * One bitmap per crank angle, the ground point at the centre of each. They are given to the map
+ * as symbol images: drawn by the map itself the cyclist can never lag behind a pan or a zoom, which
+ * a Compose overlay positioned from a camera listener did.
+ */
+fun renderCyclistFrames(heightPx: Float, female: Boolean, count: Int): List<android.graphics.Bitmap> {
+    val side = (heightPx * 2.4f).toInt().coerceAtLeast(32)
+    return List(count) { i ->
+        val image = ImageBitmap(side, side)
+        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(side.toFloat(), side.toFloat())) {
+            drawCyclist(Offset(side / 2f, side / 2f), 2 * PI * i / count, female, heightPx)
         }
+        image.asAndroidBitmap()
     }
 }
 

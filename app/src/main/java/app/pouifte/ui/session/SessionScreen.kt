@@ -86,6 +86,14 @@ import app.pouifte.ui.theme.Zones
 import app.pouifte.ui.workout.COUNTDOWN_S
 import app.pouifte.ui.workout.StepCountdown
 import app.pouifte.ui.workout.WorkoutPanel
+import androidx.compose.ui.layout.onSizeChanged
+import org.maplibre.android.style.layers.SymbolLayer
+import org.maplibre.android.style.layers.PropertyFactory.iconAllowOverlap
+import org.maplibre.android.style.layers.PropertyFactory.iconAnchor
+import org.maplibre.android.style.layers.PropertyFactory.iconIgnorePlacement
+import org.maplibre.android.style.layers.PropertyFactory.iconImage
+import org.maplibre.android.style.layers.PropertyFactory.iconPitchAlignment
+import org.maplibre.android.style.layers.PropertyFactory.iconRotationAlignment
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -108,6 +116,7 @@ import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Point
 
 private const val SESSION_ZOOM = 17.0
+private const val CYCLIST_FRAMES = 24
 private const val SESSION_TILT = 60.0
 
 /** Live numbers change every second: short fades/slides, cheap enough to run continuously. */
@@ -204,9 +213,7 @@ private const val RIDE_UI_SCALE = 0.68f
 @Composable
 private fun MapArea(state: SessionUiState, modifier: Modifier) {
     Box(modifier) {
-        var riderPx by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
-        RouteMap(state, onRiderScreen = { riderPx = it })
-        Cyclist3D(state.cadenceRpm, state.running, state.riderFemale, anchor = { riderPx })
+        RouteMap(state)
         // The overlays fade in/out; the workout ones keep their last content while they fade out,
         // otherwise a panel dropped from the state would vanish in a single frame.
         var lastWorkout by remember { mutableStateOf<Workout?>(null) }
@@ -273,9 +280,7 @@ private fun countdownActive(state: SessionUiState): Boolean {
 @Composable
 private fun PipLayout(state: SessionUiState) {
     Box(Modifier.fillMaxSize()) {
-        var riderPx by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
-        RouteMap(state, onRiderScreen = { riderPx = it })
-        Cyclist3D(state.cadenceRpm, state.running, state.riderFemale, heightFraction = 0.30f, anchor = { riderPx })
+        RouteMap(state, cyclistHeightFraction = 0.30f)
         Row(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Scrim.strong)))
@@ -612,40 +617,29 @@ private fun Controls(
 
 /** Offline map of the trip, camera pinned behind the rider at the validated session view. */
 @Composable
-private fun RouteMap(state: SessionUiState, onRiderScreen: (androidx.compose.ui.geometry.Offset?) -> Unit = {}) {
+private fun RouteMap(state: SessionUiState, cyclistHeightFraction: Float = 0.15f) {
     val mapPath = state.mapPath ?: return
     val context = androidx.compose.ui.platform.LocalContext.current
     val mapView = remember { MapView(context) }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     val riderSource = remember { mutableStateOf<GeoJsonSource?>(null) }
     var styleLoaded by remember { mutableStateOf(false) }
-    val latestState by androidx.compose.runtime.rememberUpdatedState(state)
-    val latestOnRiderScreen by androidx.compose.runtime.rememberUpdatedState(onRiderScreen)
-    // The cyclist overlay is drawn at the rider's point on screen, so it stays on the dot when the
-    // rider pans or zooms the map by hand.
-    val reportRider = remember(mapView) {
-        {
-            val m = map
-            val p = riderPosition(latestState)
-            if (m != null && p != null) {
-                val pt = m.projection.toScreenLocation(p)
-                latestOnRiderScreen(androidx.compose.ui.geometry.Offset(pt.x, pt.y))
-            }
-        }
-    }
+    var viewHeightPx by remember { mutableStateOf(0) }
+    val cyclistLayer = remember { mutableStateOf<SymbolLayer?>(null) }
 
     DisposableEffect(Unit) {
         mapView.onCreate(null)
         onDispose { mapView.onDestroy() }
     }
 
-    AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
+    AndroidView(
+        factory = { mapView },
+        modifier = Modifier.fillMaxSize().onSizeChanged { viewHeightPx = it.height },
+    )
 
     LaunchedEffect(mapPath) {
         mapView.getMapAsync { m ->
             map = m
-            m.addOnCameraMoveListener { reportRider() }
-            m.addOnCameraIdleListener { reportRider() }
             val styleJson = context.assets.open("style.json").bufferedReader().readText()
                 .replace("__TILES_URL__", "mbtiles://$mapPath")
             m.setStyle(Style.Builder().fromJson(styleJson)) { style ->
@@ -665,8 +659,8 @@ private fun RouteMap(state: SessionUiState, onRiderScreen: (androidx.compose.ui.
                         ),
                     )
                 }
-                // The rider itself is the Cyclist3D overlay; this invisible-sized dot only keeps
-                // the source alive for the position updates.
+                // The rider: a dot under the cyclist, which is a symbol layer drawn by the map itself
+                // (see the frames effect below) so that it stays on the dot during any gesture.
                 val source = GeoJsonSource("rider")
                 style.addSource(source)
                 style.addLayer(
@@ -677,8 +671,43 @@ private fun RouteMap(state: SessionUiState, onRiderScreen: (androidx.compose.ui.
                         circleStrokeWidth(1f),
                     ),
                 )
+                val layer = SymbolLayer("rider-cyclist", "rider").withProperties(
+                    iconAllowOverlap(true), iconIgnorePlacement(true),
+                    iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_VIEWPORT),
+                    iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_VIEWPORT),
+                    iconAnchor(Property.ICON_ANCHOR_CENTER),
+                )
+                style.addLayer(layer)
+                cyclistLayer.value = layer
                 riderSource.value = source
                 styleLoaded = true
+            }
+        }
+    }
+
+    // The cyclist: one image per crank angle registered in the style, the layer switching between
+    // them as the legs turn. Rebuilt when the map size, the rider's sex or the style change.
+    val frameCount = CYCLIST_FRAMES
+    val latestState by androidx.compose.runtime.rememberUpdatedState(state)
+    LaunchedEffect(styleLoaded, viewHeightPx, state.riderFemale, cyclistHeightFraction) {
+        val m = map ?: return@LaunchedEffect
+        if (!styleLoaded || viewHeightPx <= 0) return@LaunchedEffect
+        val frames = renderCyclistFrames(viewHeightPx * cyclistHeightFraction, state.riderFemale, frameCount)
+        m.getStyle { style -> frames.forEachIndexed { i, bmp -> style.addImage("cyclist-$i", bmp) } }
+        cyclistLayer.value?.setProperties(iconImage("cyclist-0"))
+        var crank = 0.0
+        var shown = 0
+        var last = 0L
+        while (true) {
+            androidx.compose.runtime.withFrameNanos { now ->
+                val rpm = if (latestState.running) (latestState.cadenceRpm ?: 0) else 0
+                if (last != 0L && rpm > 0) crank = (crank + (now - last) / 1e9 * rpm / 60.0) % 1.0
+                last = now
+                val frame = (crank * frameCount).toInt() % frameCount
+                if (frame != shown) {
+                    shown = frame
+                    cyclistLayer.value?.setProperties(iconImage("cyclist-$frame"))
+                }
             }
         }
     }
@@ -699,7 +728,6 @@ private fun RouteMap(state: SessionUiState, onRiderScreen: (androidx.compose.ui.
                     .build(),
             ),
         )
-        reportRider()
     }
 }
 
