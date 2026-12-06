@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -80,6 +81,13 @@ class MainActivity : ComponentActivity() {
                 ) { grants ->
                     if (grants.values.all { it }) {
                         SessionService.start(this@MainActivity, navTripId, navProfileId)
+                    }
+                }
+                // Specification: the screen stays on during a ride.
+                DisposableEffect(Unit) {
+                    window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    onDispose {
+                        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     }
                 }
                 val sessionState by app.sessionStateFlow.collectAsStateWithLifecycle()
