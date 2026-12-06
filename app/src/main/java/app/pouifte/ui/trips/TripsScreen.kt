@@ -1,14 +1,36 @@
 package app.pouifte.ui.trips
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Route
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextOverflow
+import app.pouifte.service.PrepStatus
+import app.pouifte.ui.components.EmptyState
+import app.pouifte.ui.components.InfoChip
+import app.pouifte.ui.components.StatusBadge
+import app.pouifte.ui.theme.Numerals
+import app.pouifte.ui.theme.PouifteTheme
+import app.pouifte.ui.theme.Spacing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -18,9 +40,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CardDefaults
@@ -121,86 +141,35 @@ fun TripsScreen(
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (state.keysMissing) {
-                AssistChip(
-                    onClick = {},
-                    label = { Text("Clés API absentes : à saisir dans Réglages") },
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                )
+                KeysBanner(Modifier.padding(start = Spacing.l, end = Spacing.l, top = Spacing.l))
             }
             if (state.trips.isEmpty()) {
-                Text(
-                    "Aucun voyage. Crée le premier avec le bouton +.",
-                    Modifier.padding(24.dp),
-                    style = MaterialTheme.typography.bodyLarge,
+                EmptyState(
+                    icon = Icons.Default.Route,
+                    title = "Aucun voyage",
+                    message = "Crée le premier avec le bouton +.",
                 )
             } else {
-                LazyColumn {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 400.dp),
+                    contentPadding = PaddingValues(Spacing.l),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.l),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.l),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
                     items(state.trips, key = { it.id }) { trip ->
-                        val previewable = TripStatus.fromString(trip.status).let {
-                            it == TripStatus.READY || it == TripStatus.FROZEN || it == TripStatus.FINISHED
-                        }
-                        Card(
-                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
-                                .then(if (previewable) Modifier.clickable { onOpenPreview(trip) } else Modifier),
-                            colors = CardDefaults.cardColors(),
-                        ) {
-                            ListItem(
-                                headlineContent = { Text(trip.name) },
-                                supportingContent = {
-                                    val prep = state.progress[trip.id]
-                                    if (prep == null) {
-                                        Text(tripSummary(trip))
-                                    } else {
-                                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            Text("Préparation : ${prep.text}")
-                                            // Determinate while a phase counts tiles or images, otherwise a moving bar.
-                                            if (prep.fraction != null) {
-                                                LinearProgressIndicator(progress = { prep.fraction }, modifier = Modifier.fillMaxWidth())
-                                            } else {
-                                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                                            }
-                                        }
-                                    }
-                                },
-                                trailingContent = {
-                                    Row {
-                                        when (TripStatus.fromString(trip.status)) {
-                                            TripStatus.DRAFT, TripStatus.PREPARING ->
-                                                if (trip.id in state.progress) {
-                                                    CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), strokeWidth = 3.dp)
-                                                } else IconButton(
-                                                onClick = {
-                                                    if (isOnMeteredNetwork()) confirmingMobileData = trip
-                                                    else onStartPreparation(trip)
-                                                },
-                                            ) {
-                                                Icon(
-                                                    Icons.Default.Refresh,
-                                                    contentDescription = if (trip.status == TripStatus.PREPARING.name) {
-                                                        "Reprendre"
-                                                    } else {
-                                                        "Préparer"
-                                                    },
-                                                )
-                                            }
-                                            TripStatus.READY, TripStatus.FROZEN -> IconButton(
-                                                onClick = { onStartSession(trip) },
-                                            ) {
-                                                Icon(Icons.Default.PlayArrow, contentDescription = "Rouler")
-                                            }.also {
-                                                IconButton(onClick = { onStartWorkout(trip) }) {
-                                                    Icon(Icons.Default.FitnessCenter, contentDescription = "Entraînement")
-                                                }
-                                            }
-                                            else -> Unit
-                                        }
-                                        IconButton(onClick = { onDelete(trip) }) {
-                                            Icon(Icons.Default.Delete, contentDescription = "Supprimer")
-                                        }
-                                    }
-                                },
-                            )
-                        }
+                        TripCard(
+                            trip = trip,
+                            progress = state.progress[trip.id],
+                            onOpenPreview = { onOpenPreview(trip) },
+                            onPrepare = {
+                                if (isOnMeteredNetwork()) confirmingMobileData = trip
+                                else onStartPreparation(trip)
+                            },
+                            onRide = { onStartSession(trip) },
+                            onWorkout = { onStartWorkout(trip) },
+                            onDelete = { onDelete(trip) },
+                        )
                     }
                 }
             }
@@ -208,20 +177,150 @@ fun TripsScreen(
     }
 }
 
+/** Shown while the ORS / Mapillary keys are missing: trips cannot be prepared without them. */
 @Composable
-private fun tripSummary(trip: TripEntity): String = buildString {
-    when (TripStatus.fromString(trip.status)) {
-        TripStatus.DRAFT -> append("brouillon, à préparer")
-        TripStatus.PREPARING -> append("préparation interrompue : relance-la pour reprendre")
-        TripStatus.READY -> {
-            append("%.0f km".format(trip.totalDistanceM / 1000))
-            append(" · %.0f m D+".format(trip.totalAscentM))
-            append(" · prêt")
+private fun KeysBanner(modifier: Modifier = Modifier) {
+    val colors = PouifteTheme.colors
+    Row(
+        modifier.fillMaxWidth().background(colors.warningContainer, MaterialTheme.shapes.medium)
+            .padding(Spacing.m),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+    ) {
+        Icon(Icons.Default.Key, null, tint = colors.onWarningContainer)
+        Text(
+            "Clés API absentes : à saisir dans Réglages",
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.onWarningContainer,
+        )
+    }
+}
+
+/**
+ * One trip: name and status badge, "⋮" menu (delete lives there, away from the ride buttons),
+ * distance figures, a progress bar and the actions that fit the status. The elevation profile
+ * is not drawn here: it lives in the route file, which the list does not load.
+ */
+@Composable
+private fun TripCard(
+    trip: TripEntity,
+    progress: PrepStatus?,
+    onOpenPreview: () -> Unit,
+    onPrepare: () -> Unit,
+    onRide: () -> Unit,
+    onWorkout: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val status = TripStatus.fromString(trip.status)
+    val previewable = status == TripStatus.READY || status == TripStatus.FROZEN || status == TripStatus.FINISHED
+    val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    val elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    val content: @Composable ColumnScope.() -> Unit = {
+        Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    Text(trip.name, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    TripStatusBadge(status, preparing = progress != null)
+                }
+                TripMenu(onDelete)
+            }
+            val distanceKm = trip.totalDistanceM / 1000
+            if (progress != null) {
+                Text("Préparation : ${progress.text}", style = MaterialTheme.typography.bodyMedium)
+                // Determinate while a phase counts tiles or images, otherwise a moving bar.
+                if (progress.fraction != null) {
+                    LinearProgressIndicator(progress = { progress.fraction }, modifier = Modifier.fillMaxWidth())
+                } else {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+            } else when (status) {
+                TripStatus.DRAFT -> Text("À préparer : carte et images de rue à télécharger.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TripStatus.PREPARING -> Text("Préparation interrompue : relance-la pour reprendre.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                else -> {
+                    val doneKm = if (status == TripStatus.FINISHED) distanceKm else trip.progressM / 1000
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                        InfoChip("Distance", "%.0f km".format(distanceKm))
+                        InfoChip("D+", "%.0f m".format(trip.totalAscentM))
+                    }
+                    if (status != TripStatus.READY) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("%.0f / %.0f km".format(doneKm, distanceKm), style = Numerals.xs)
+                            Text(
+                                "%.0f %%".format(if (distanceKm > 0) 100 * doneKm / distanceKm else 0.0),
+                                style = Numerals.xs, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    LinearProgressIndicator(
+                        progress = { if (distanceKm > 0) (doneKm / distanceKm).toFloat().coerceIn(0f, 1f) else 0f },
+                        modifier = Modifier.fillMaxWidth().height(6.dp),
+                        color = PouifteTheme.colors.routeDone,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        drawStopIndicator = {},
+                    )
+                }
+            }
+            when (status) {
+                TripStatus.DRAFT, TripStatus.PREPARING -> if (progress == null) {
+                    Button(onClick = onPrepare) {
+                        Icon(Icons.Default.Refresh, null, Modifier.size(20.dp))
+                        Text(
+                            if (status == TripStatus.PREPARING) "Reprendre la préparation" else "Préparer",
+                            Modifier.padding(start = Spacing.s),
+                        )
+                    }
+                }
+                TripStatus.READY, TripStatus.FROZEN -> Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    Button(onClick = onRide) {
+                        Icon(Icons.Default.PlayArrow, null, Modifier.size(20.dp))
+                        Text("Rouler", Modifier.padding(start = Spacing.s))
+                    }
+                    FilledTonalButton(onClick = onWorkout) {
+                        Icon(Icons.Default.FitnessCenter, null, Modifier.size(20.dp))
+                        Text("Entraînement", Modifier.padding(start = Spacing.s))
+                    }
+                }
+                TripStatus.FINISHED -> Unit
+            }
         }
-        TripStatus.FROZEN -> {
-            append("%.0f / %.0f km".format(trip.progressM / 1000, trip.totalDistanceM / 1000))
+    }
+    if (previewable) {
+        Card(onClick = onOpenPreview, shape = MaterialTheme.shapes.large, colors = colors, elevation = elevation, content = content)
+    } else {
+        Card(shape = MaterialTheme.shapes.large, colors = colors, elevation = elevation, content = content)
+    }
+}
+
+@Composable
+private fun TripStatusBadge(status: TripStatus, preparing: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    val colors = PouifteTheme.colors
+    val (text, container, content) = when {
+        preparing -> Triple("préparation", colors.warningContainer, colors.onWarningContainer)
+        status == TripStatus.DRAFT -> Triple("brouillon", scheme.surfaceContainerHighest, scheme.onSurfaceVariant)
+        status == TripStatus.PREPARING -> Triple("préparation", colors.warningContainer, colors.onWarningContainer)
+        status == TripStatus.READY -> Triple("prêt", colors.accentContainer, colors.onAccentContainer)
+        status == TripStatus.FROZEN -> Triple("en cours", scheme.primaryContainer, scheme.onPrimaryContainer)
+        else -> Triple("terminé", scheme.surfaceContainerHighest, scheme.onSurface)
+    }
+    StatusBadge(text, container, content)
+}
+
+/** "⋮" overflow menu: delete is one step away from the ride buttons. */
+@Composable
+private fun TripMenu(onDelete: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Default.MoreVert, contentDescription = "Plus d'actions")
         }
-        TripStatus.FINISHED -> append("terminé")
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text("Supprimer", color = MaterialTheme.colorScheme.error) },
+                leadingIcon = { Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error) },
+                onClick = { open = false; onDelete() },
+            )
+        }
     }
 }
 

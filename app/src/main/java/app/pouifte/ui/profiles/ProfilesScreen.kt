@@ -1,18 +1,22 @@
 package app.pouifte.ui.profiles
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -22,20 +26,25 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import app.pouifte.ui.components.EmptyState
+import app.pouifte.ui.components.InfoChip
+import app.pouifte.ui.components.InitialAvatar
 import app.pouifte.ui.components.PouifteTopBar
+import app.pouifte.ui.theme.Spacing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -77,52 +86,28 @@ fun ProfilesScreen(
         },
     ) { padding ->
         if (state.profiles.isEmpty()) {
-            Column(Modifier.fillMaxSize().padding(padding).padding(24.dp)) {
-                Text(
-                    "Aucun profil. Crée le premier cycliste de la famille avec le bouton +.",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
+            EmptyState(
+                icon = Icons.Default.Person,
+                title = "Aucun profil",
+                message = "Crée le premier cycliste de la famille avec le bouton +.",
+                modifier = Modifier.padding(padding),
+            )
         } else {
-            LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 380.dp),
+                contentPadding = PaddingValues(Spacing.l),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.l),
+                verticalArrangement = Arrangement.spacedBy(Spacing.l),
+                modifier = Modifier.fillMaxSize().padding(padding),
+            ) {
                 items(state.profiles, key = { it.id }) { profile ->
-                    Card(
-                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
-                            .clickable { onSelect(profile) },
-                        colors = if (profile.id == state.selectedId) {
-                            CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            )
-                        } else {
-                            CardDefaults.cardColors()
-                        },
-                    ) {
-                        ListItem(
-                            headlineContent = { Text(profile.name) },
-                            supportingContent = {
-                                Text(
-                                    buildString {
-                                        append("%.0f kg · %.2f m · vélo %.0f kg · difficulté %d %%".format(
-                                            profile.riderMassKg, profile.riderHeightM,
-                                            profile.bikeMassKg, profile.difficultyPercent,
-                                        ))
-                                        if (profile.maxHeartRateBpm > 0) append(" · FC max ${profile.maxHeartRateBpm}")
-                                        if (profile.ftpW > 0) append(" · FTP ${profile.ftpW} W")
-                                    }
-                                )
-                            },
-                            trailingContent = {
-                                Row {
-                                    IconButton(onClick = { editing = profile }) {
-                                        Icon(Icons.Default.Edit, contentDescription = "Modifier")
-                                    }
-                                    IconButton(onClick = { deleting = profile }) {
-                                        Icon(Icons.Default.Delete, contentDescription = "Supprimer")
-                                    }
-                                }
-                            },
-                        )
-                    }
+                    ProfileCard(
+                        profile = profile,
+                        selected = profile.id == state.selectedId,
+                        onClick = { onSelect(profile) },
+                        onEdit = { editing = profile },
+                        onDelete = { deleting = profile },
+                    )
                 }
             }
         }
@@ -138,6 +123,68 @@ fun ProfilesScreen(
             },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text("Annuler") } },
         )
+    }
+}
+
+/** One rider: avatar, name and body/bike values as chips. The last used profile is highlighted. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ProfileCard(
+    profile: ProfileEntity,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Card(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = if (selected) {
+                MaterialTheme.colorScheme.primaryContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerLow
+            },
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    ) {
+        Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                InitialAvatar(profile.name, size = 64.dp)
+                Column(Modifier.weight(1f).padding(horizontal = Spacing.l)) {
+                    Text(
+                        profile.name,
+                        style = MaterialTheme.typography.headlineSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (selected) {
+                        Text(
+                            "Dernier utilisé",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
+                }
+                IconButton(onClick = onEdit) {
+                    Icon(Icons.Default.Edit, contentDescription = "Modifier")
+                }
+                IconButton(onClick = onDelete) {
+                    Icon(Icons.Default.Delete, contentDescription = "Supprimer")
+                }
+            }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+                verticalArrangement = Arrangement.spacedBy(Spacing.s),
+            ) {
+                InfoChip("Poids", "%.0f kg".format(profile.riderMassKg))
+                InfoChip("Taille", "%.2f m".format(profile.riderHeightM))
+                InfoChip("Vélo", "%.0f kg".format(profile.bikeMassKg))
+                InfoChip("Difficulté", "%d %%".format(profile.difficultyPercent))
+                if (profile.maxHeartRateBpm > 0) InfoChip("FC max", "${profile.maxHeartRateBpm} bpm")
+                if (profile.ftpW > 0) InfoChip("FTP", "${profile.ftpW} W")
+            }
+        }
     }
 }
 
