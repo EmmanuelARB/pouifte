@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -137,41 +138,44 @@ private fun PipLayout(state: SessionUiState) {
 
 @Composable
 private fun NumbersOverlay(state: SessionUiState, modifier: Modifier = Modifier) {
-    Card(modifier.padding(8.dp)) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("%d W".format(state.powerW), fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            Text("Vitesse %.1f km/h".format(state.speedKmh), fontSize = 16.sp)
+    Card(
+        modifier.padding(6.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)),
+    ) {
+        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+            Text("%d W".format(state.powerW), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("Vitesse %.1f km/h".format(state.speedKmh), fontSize = 12.sp)
             Text(
                 "Cadence " + (state.cadenceRpm?.let { "$it rpm" } ?: "—"),
-                fontSize = 16.sp,
+                fontSize = 12.sp,
             )
             Text(
                 "Pente %.1f %%  (trainer %.1f %%)".format(state.gradePercent, state.trainerGradePercent),
-                fontSize = 16.sp,
+                fontSize = 12.sp,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     state.heartRateBpm?.let { "$it bpm" } ?: "— bpm",
-                    fontSize = 22.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFFC92A2A),
                 )
                 state.hrZoneLabel?.let {
-                    Text("  $it", fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                    Text("  $it", fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 }
             }
-            Text("%.0f kcal".format(state.caloriesKcal), fontSize = 16.sp)
-            Text("Séance %.2f km · %d min".format(state.sessionKm, state.movingTimeS / 60), fontSize = 16.sp)
+            Text("%.0f kcal".format(state.caloriesKcal), fontSize = 12.sp)
+            Text("Séance %.2f km · %d min".format(state.sessionKm, state.movingTimeS / 60), fontSize = 12.sp)
             Text(
                 "Voyage %.0f / %.0f km (reste %.0f)".format(
                     state.tripDoneKm, state.tripTotalKm, state.tripRemainingKm,
                 ),
-                fontSize = 16.sp,
+                fontSize = 12.sp,
             )
-            state.nearestPlace?.let { Text(it, fontSize = 16.sp, fontWeight = FontWeight.Medium) }
-            Text(state.linkState, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(state.hrLinkState, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(state.cadenceLinkState, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            state.nearestPlace?.let { Text(it, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
+            Text(state.linkState, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(state.hrLinkState, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(state.cadenceLinkState, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
