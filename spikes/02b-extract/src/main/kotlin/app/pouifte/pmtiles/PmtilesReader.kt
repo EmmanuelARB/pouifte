@@ -76,6 +76,21 @@ class PmtilesReader(private val source: RangeSource) {
         }
     }
 
+    /** Root directory entries, exposed for extraction planning. */
+    internal val rootEntries: List<Entry> get() = rootDirectory
+
+    /**
+     * Entries of the leaf directory referenced by a root entry with
+     * runLength == 0 (empty for a tile entry), reusing the leaf cache.
+     */
+    internal fun leafEntries(entry: Entry): List<Entry> {
+        if (entry.runLength != 0) return emptyList()
+        val absolute = header.leafDirectoriesOffset + entry.offset
+        return leafCache.getOrPut(absolute) {
+            decodeDirectory(decompress(source.read(absolute, entry.length), header.internalCompression))
+        }
+    }
+
     private fun absoluteTileEntry(entry: Entry): Entry =
         Entry(entry.tileId, header.tileDataOffset + entry.offset, entry.length, entry.runLength)
 
