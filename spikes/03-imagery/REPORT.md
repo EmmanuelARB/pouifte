@@ -56,6 +56,21 @@ then 29, 28, 21 km. 1 087 requests took about 25 minutes, sequential with a 50 m
 4. Street View remains an option for later. It needs a Google Cloud account with billing, and a
    quota cap as decided in the specification.
 
+## Google pricing (official page, checked 2026-12-06)
+
+From developers.google.com/maps/billing-and-pricing/pricing ("Maps pricing lists", USD, per
+1 000 events, monthly):
+
+| SKU | Free usage cap | Then |
+|---|---|---|
+| Static Street View (the image) | 10 000 | $7.00 |
+| Street View Metadata (does an image exist here?) | unlimited | — |
+| Maps SDK (Android map, the map fallback) | unlimited | — |
+
+So a Street View coverage test along a trip costs nothing (metadata only). Showing one image per
+km stays within the 10 000 free images per month as long as the daily quota cap of the
+specification (300/day) is set. A billing account is still required.
+
 ## Not done
 
 - Street View comparison (no account).
