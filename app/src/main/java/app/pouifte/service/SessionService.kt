@@ -285,6 +285,11 @@ class SessionService : Service() {
         SessionState.update { it.copy(lobby = false, running = true) }
         val events = engine.start(SystemClock.elapsedRealtime())
         handleEvents(events)
+        // The engine only announces the next km: show the image of the place where the ride starts.
+        val stepM = (imagesByKm.values.firstOrNull()?.stepKm ?: 1.0) * 1000.0
+        val startKm = Math.round(engine.state.progressM / stepM).toInt()
+        val firstKm = imagesByKm.keys.filter { it <= startKm }.maxOrNull() ?: imagesByKm.keys.minOrNull()
+        if (firstKm != null) scope.launch { loadImageForKm(firstKm) }
         tickLoop = scope.launch { tick() }
         updateNotification()
     }
