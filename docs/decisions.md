@@ -127,3 +127,8 @@ Decisions taken after the initial specification, with their reason. Newest first
   and cadence links, but the engine, the session row and the trip's FROZEN status only start on
   "Commencer" (`ACTION_BEGIN`). Only the trainer is required; "Annuler" drops everything without
   recording anything, "Relancer la recherche" rescans the devices not yet connected.
+- **Trip preview screen** (tap a ready/started/finished trip in the list): offline map framed on
+  the route (done part green, remaining pink, rider marker), elevation area with the rider's
+  position, stats (km done/left, D+ done/left scaled to the trip's total, D-, altitudes, steepest
+  200 m grade, finished sessions, average speed and the riding time left at that speed, next
+  towns) and the "Rouler / Reprendre" button. Landscape: map left, details right.

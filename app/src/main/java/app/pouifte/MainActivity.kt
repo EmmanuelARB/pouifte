@@ -31,7 +31,14 @@ import app.pouifte.ui.profiles.ProfilesScreen
 import app.pouifte.ui.profiles.ProfilesViewModel
 import app.pouifte.ui.trips.TripsScreen
 import app.pouifte.ui.trips.TripsViewModel
+import app.pouifte.ui.trips.SessionTotals
+import app.pouifte.ui.trips.TripPreviewData
+import app.pouifte.ui.trips.TripPreviewScreen
+import app.pouifte.ui.trips.computeTripStats
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import androidx.lifecycle.lifecycleScope
 
@@ -68,6 +75,16 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme { PouifteNav() }
         }
+    }
+
+    /** Trip row, frozen route, places and finished sessions, reduced to the preview's statistics. */
+    private fun loadTripPreview(tripId: Long): TripPreviewData? = runBlocking {
+        val trip = tripRepository.get(tripId) ?: return@runBlocking null
+        val route = tripRepository.files.loadRoute(tripId) ?: return@runBlocking null
+        val sessions = app.database.sessionDao().finishedSessionsForTrip(tripId)
+            .map { SessionTotals(it.movingTimeS, it.distanceM) }
+        val stats = computeTripStats(route, tripRepository.files.loadPlaces(tripId), trip.progressM, sessions)
+        TripPreviewData(trip, route, stats, tripRepository.files.mapFile(tripId).absolutePath)
     }
 
     @Composable
@@ -144,6 +161,18 @@ class MainActivity : ComponentActivity() {
                     },
                 )
             }
+            composable("preview/{tripId}/{profileId}") { entry ->
+                val previewTripId = entry.arguments?.getString("tripId")?.toLongOrNull() ?: return@composable
+                val previewProfileId = entry.arguments?.getString("profileId")?.toLongOrNull() ?: return@composable
+                val data by androidx.compose.runtime.produceState<TripPreviewData?>(null, previewTripId) {
+                    value = withContext(Dispatchers.IO) { loadTripPreview(previewTripId) }
+                }
+                TripPreviewScreen(
+                    data = data,
+                    onBack = { navController.popBackStack() },
+                    onRide = { trip -> navController.navigate("session/${trip.id}/$previewProfileId") },
+                )
+            }
             composable("settings") {
                 val step by app.settings.observeImageStepKm
                     .collectAsStateWithLifecycle(initialValue = SettingsStore.DEFAULT_IMAGE_STEP_KM)
@@ -207,6 +236,7 @@ class MainActivity : ComponentActivity() {
                         getSystemService(android.net.ConnectivityManager::class.java).isActiveNetworkMetered
                     },
                     onStartSession = { trip -> navController.navigate("session/${trip.id}/$profileId") },
+                    onOpenPreview = { trip -> navController.navigate("preview/${trip.id}/$profileId") },
                     onOpenHistory = { navController.navigate("history/$profileId") },
                     onDelete = { tripsViewModel.delete(it) },
                 )

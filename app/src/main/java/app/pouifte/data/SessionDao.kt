@@ -43,6 +43,10 @@ interface SessionDao {
     @Query("SELECT * FROM session_sample WHERE sessionId = :sessionId ORDER BY tS")
     suspend fun samplesForSession(sessionId: Long): List<SessionSampleEntity>
 
+    /** Finished sessions of one trip, oldest first (trip preview statistics). */
+    @Query("SELECT * FROM session WHERE tripId = :tripId AND endedAtMs IS NOT NULL ORDER BY startedAtMs")
+    suspend fun finishedSessionsForTrip(tripId: Long): List<SessionEntity>
+
     /** Samples go with the session (foreign key cascade). */
     @Query("DELETE FROM session WHERE id = :id")
     suspend fun deleteSession(id: Long)

@@ -62,6 +62,7 @@ fun TripsScreen(
     onStartPreparation: (TripEntity) -> Unit,
     isOnMeteredNetwork: () -> Boolean,
     onStartSession: (TripEntity) -> Unit,
+    onOpenPreview: (TripEntity) -> Unit,
     onOpenHistory: () -> Unit,
     onDelete: (TripEntity) -> Unit,
 ) {
@@ -137,8 +138,12 @@ fun TripsScreen(
             } else {
                 LazyColumn {
                     items(state.trips, key = { it.id }) { trip ->
+                        val previewable = TripStatus.fromString(trip.status).let {
+                            it == TripStatus.READY || it == TripStatus.FROZEN || it == TripStatus.FINISHED
+                        }
                         Card(
-                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+                                .then(if (previewable) Modifier.clickable { onOpenPreview(trip) } else Modifier),
                             colors = CardDefaults.cardColors(),
                         ) {
                             ListItem(
