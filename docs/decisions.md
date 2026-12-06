@@ -2,6 +2,17 @@
 
 Decisions taken after the initial specification, with their reason. Newest first.
 
+## 2026-12-06 (user, after the spikes)
+
+- **Riding position: hoods** (Cd 1.0 × Bassett 1999 frontal area; CdA ≈ 0.34 m² at 1.78 m / 75 kg).
+- **Data model** as proposed in `docs/data-model.md`: difficulty and power correction per profile;
+  sessions kept in the history when their trip is deleted; street images fetched online during the
+  session (image ids chosen at trip creation).
+- **Street images: Mapillary only for v1**; the last image stays on screen through gaps. Street
+  View postponed.
+- **Allowed**: `kotlinx-serialization-json` 1.11.0 (+ serialization plugin) in `domain/`; one
+  run of Garmin's official FIT decoder on our export; starting the Android `:app` module.
+
 ## 2026-12-06
 
 - **Offline map extracted on the device into MBTiles** (Android SQLite, read by MapLibre with

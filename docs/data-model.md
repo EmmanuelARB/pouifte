@@ -1,7 +1,6 @@
 # Data model — proposal (to validate, not implemented)
 
-Status: draft written 2026-12-06 from the specification and the spike results. Nothing here is
-coded yet. Questions for the user are marked **Q**.
+Status: **validated by the user on 2026-12-06** (Q1–Q4 answered as proposed). Not coded yet.
 
 ## Principles
 
