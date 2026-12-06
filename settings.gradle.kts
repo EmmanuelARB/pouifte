@@ -16,6 +16,9 @@ dependencyResolutionManagement {
 
 rootProject.name = "pouifte"
 
-// Pure Kotlin/JVM: rules, physics, protocols, geometry. A separate JVM module makes any Android
-// import a compile error, which is the point. The Android app module comes after the data model.
+
+
+// :domain is pure Kotlin/JVM (rules, physics, protocols, geometry): a separate JVM module makes any
+// Android import a compile error. :app is the Android app.
 include(":domain")
+include(":app")
