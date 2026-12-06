@@ -65,8 +65,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.viewinterop.AndroidView
 import app.pouifte.domain.workout.Workout
 import app.pouifte.domain.workout.WorkoutRunner
@@ -160,6 +163,11 @@ private fun RideLayout(
     onResume: () -> Unit,
     onEnd: () -> Unit,
 ) {
+    // The whole ride dashboard (dp and sp alike) is drawn at RIDE_UI_SCALE of the normal size, which
+    // leaves more room to the map. Wrapping the density keeps every proportion identical.
+    val density = LocalDensity.current
+    val scaled = remember(density) { Density(density.density * RIDE_UI_SCALE, density.fontScale) }
+    CompositionLocalProvider(LocalDensity provides scaled) {
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
         if (maxWidth >= 720.dp) {
             Row(Modifier.fillMaxSize()) {
@@ -181,7 +189,11 @@ private fun RideLayout(
             }
         }
     }
+    }
 }
+
+/** Size of the ride dashboard relative to the normal UI: about a third smaller. */
+private const val RIDE_UI_SCALE = 0.68f
 
 /** Map with the cyclist, the workout panel on top and the pause banner in the middle. */
 @Composable
