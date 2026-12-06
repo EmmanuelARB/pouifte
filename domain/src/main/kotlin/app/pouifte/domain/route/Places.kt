@@ -1,10 +1,14 @@
 package app.pouifte.domain.route
 
+import kotlinx.serialization.Serializable
+
 import app.pouifte.domain.map.MvtPoint
 import kotlin.math.cos
 import kotlin.math.sqrt
 
 /** A named place projected onto a [FrozenRoute]. */
+/** A named town along the frozen route. Serializable to be stored as a per-trip file. */
+@kotlinx.serialization.Serializable
 data class Place(
     val name: String,
     val kind: String,
