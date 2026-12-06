@@ -113,7 +113,7 @@ Decisions taken after the initial specification, with their reason. Newest first
   The trip's progress is not rolled back.
 - **PiP**: the activity declares `supportsPictureInPicture`; auto-enter on Home (API 31+) is armed
   only while the session screen is shown, plus a "Petite fenêtre" button. The PiP layout is the
-  street image with power, grade and km left. The BLE session lives in its service, unaffected.
+  map with the cyclist, power, grade and km left. The BLE session lives in its service, unaffected.
 - **3D cyclist** = procedural skeleton (two-bone leg IK on a crank angle, pinhole camera), drawn
   as a Compose overlay at the rider's screen point, pedalling at the measured cadence. No model
   file, hence no licence. Male/female chosen per profile (`riderFemale`, schema v3).

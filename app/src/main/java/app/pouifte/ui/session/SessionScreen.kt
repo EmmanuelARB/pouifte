@@ -111,23 +111,13 @@ fun SessionScreen(
 
 /**
  * Floating-window layout (PiP windows are not interactive, pause/end stay in the notification):
- * the street image behind, and the three numbers that matter at a glance.
+ * the map with the cyclist, and the three numbers that matter at a glance.
  */
 @Composable
 private fun PipLayout(state: SessionUiState) {
     Box(Modifier.fillMaxSize().background(Color(0xFF22201C))) {
-        val bytes = state.imageBytes
-        val bitmap = remember(bytes) {
-            bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
-        }
-        if (bitmap != null) {
-            Image(
-                bitmap = bitmap,
-                contentDescription = null,
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
+        RouteMap(state)
+        Cyclist3D(state.cadenceRpm, state.running, state.riderFemale, heightFraction = 0.30f)
         Row(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xAA000000)).padding(4.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
