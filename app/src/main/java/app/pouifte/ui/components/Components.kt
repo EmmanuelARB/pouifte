@@ -64,9 +64,13 @@ fun PouifteTopBar(
 
 /** Centres [content] and limits its width to [ContentMaxWidth] (lists and forms on a wide screen). */
 @Composable
-fun CenteredContent(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun CenteredContent(
+    modifier: Modifier = Modifier,
+    maxWidth: androidx.compose.ui.unit.Dp = ContentMaxWidth,
+    content: @Composable () -> Unit,
+) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Box(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth()) { content() }
+        Box(Modifier.widthIn(max = maxWidth).fillMaxWidth()) { content() }
     }
 }
 

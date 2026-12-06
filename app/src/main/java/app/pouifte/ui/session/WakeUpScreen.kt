@@ -1,16 +1,31 @@
 package app.pouifte.ui.session
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.PedalBike
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -18,14 +33,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.pouifte.session.SessionUiState
+import app.pouifte.ui.components.CenteredContent
+import app.pouifte.ui.theme.DarkSurface
 import app.pouifte.ui.theme.PouifteTheme
+import app.pouifte.ui.theme.Spacing
 
 /**
  * Shown after "Rouler": the three Bluetooth links are being opened while the rider wakes the
@@ -39,53 +57,129 @@ fun WakeUpScreen(
     onRescan: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    Column(
-        Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text("Réveille tes appareils", fontSize = 30.sp, fontWeight = FontWeight.Bold)
-        Text(
-            "Pédale quelques tours pour réveiller le home trainer et le capteur de rotation, " +
-                "et mets ta ceinture cardiaque.",
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        DeviceRow("Home trainer", state.trainerConnected, state.linkState, required = true)
-        DeviceRow("Capteur cardiaque", state.hrConnected, state.hrLinkState.removePrefix("Cardio : "), required = false)
-        DeviceRow("Capteur de rotation", state.cadenceConnected, state.cadenceLinkState.removePrefix("Cadence : "), required = false)
-
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) { Text("Annuler") }
-            OutlinedButton(onClick = onRescan, modifier = Modifier.weight(1f)) { Text("Relancer la recherche") }
-            Button(onClick = onBegin, enabled = state.trainerConnected, modifier = Modifier.weight(1f)) {
+    DarkSurface {
+        CenteredContent(Modifier.safeDrawingPadding(), maxWidth = 1100.dp) {
+            Column(
+                Modifier.fillMaxSize().padding(Spacing.xl),
+                verticalArrangement = Arrangement.spacedBy(Spacing.l),
+            ) {
+                Text("Réveille tes appareils", style = MaterialTheme.typography.headlineLarge)
                 Text(
-                    if (state.hrConnected && state.cadenceConnected) "Commencer" else "Commencer quand même",
+                    "Pédale quelques tours pour réveiller le home trainer et le capteur de rotation, " +
+                        "et mets ta ceinture cardiaque.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Row(
+                    Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.l),
+                ) {
+                    DeviceCard(
+                        Icons.Default.PedalBike, "Home trainer", state.trainerConnected, state.linkState,
+                        required = true, Modifier.weight(1f).fillMaxHeight(),
+                    )
+                    DeviceCard(
+                        Icons.Default.Favorite, "Capteur cardiaque", state.hrConnected,
+                        state.hrLinkState.removePrefix("Cardio : "), required = false, Modifier.weight(1f).fillMaxHeight(),
+                    )
+                    DeviceCard(
+                        Icons.Default.Sync, "Capteur de rotation", state.cadenceConnected,
+                        state.cadenceLinkState.removePrefix("Cadence : "), required = false, Modifier.weight(1f).fillMaxHeight(),
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                if (!state.trainerConnected) {
+                    Text(
+                        "Le home trainer est nécessaire pour commencer.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedButton(onClick = onCancel, Modifier.height(56.dp)) { Text("Annuler") }
+                    OutlinedButton(onClick = onRescan, Modifier.height(56.dp)) {
+                        Icon(Icons.Default.Refresh, null, Modifier.size(20.dp))
+                        Text("Relancer la recherche", Modifier.padding(start = Spacing.s))
+                    }
+                    Button(
+                        onClick = onBegin,
+                        enabled = state.trainerConnected,
+                        modifier = Modifier.weight(1f).height(64.dp),
+                    ) {
+                        Text(
+                            if (state.hrConnected && state.cadenceConnected) "Commencer" else "Commencer quand même",
+                            style = MaterialTheme.typography.titleLarge,
+                        )
+                    }
+                }
             }
-        }
-        if (!state.trainerConnected) {
-            Text(
-                "Le home trainer est nécessaire pour commencer.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }
 
+/** One device: big icon in a ring that spins while searching, name, and what the link says. */
 @Composable
-private fun DeviceRow(name: String, connected: Boolean, detail: String, required: Boolean) {
-    // Searching/connecting texts spin; a final failure ("absent", "introuvable", "déconnecté") does not.
-    val failed = !connected && listOf("absent", "introuvable", "déconnecté", "impossible", "désactivé", "sans", "service absent")
-        .any { detail.contains(it, ignoreCase = true) }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        when {
-            connected -> Icon(Icons.Default.CheckCircle, null, Modifier.size(32.dp), tint = PouifteTheme.colors.success)
-            failed -> Icon(Icons.Default.RadioButtonUnchecked, null, Modifier.size(32.dp), tint = PouifteTheme.colors.danger)
-            else -> CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
+private fun DeviceCard(
+    icon: ImageVector,
+    name: String,
+    connected: Boolean,
+    detail: String,
+    required: Boolean,
+    modifier: Modifier,
+) {
+    val colors = PouifteTheme.colors
+    val status = linkStatus(connected, detail)
+    val tint by animateColorAsState(
+        when (status) {
+            LinkStatus.OK -> colors.success
+            LinkStatus.SEARCHING -> colors.warning
+            LinkStatus.OFF -> if (required) colors.danger else MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        label = "device colour",
+    )
+    Column(
+        modifier.background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.extraLarge)
+            .border(BorderStroke(2.dp, tint.copy(alpha = 0.55f)), MaterialTheme.shapes.extraLarge)
+            .padding(Spacing.l),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Top,
+    ) {
+        Box(Modifier.size(112.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(96.dp).background(tint.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
+                Icon(icon, null, Modifier.size(48.dp), tint = tint)
+            }
+            if (status == LinkStatus.SEARCHING) {
+                CircularProgressIndicator(Modifier.size(112.dp), color = tint, strokeWidth = 3.dp)
+            }
         }
-        Column {
-            Text(name + if (required) "" else " (facultatif)", fontSize = 20.sp, fontWeight = FontWeight.Medium)
-            Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            name, Modifier.padding(top = Spacing.l),
+            style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center,
+        )
+        if (!required) {
+            Text("facultatif", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Row(
+            Modifier.padding(top = Spacing.m),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+        ) {
+            when (status) {
+                LinkStatus.OK -> Icon(Icons.Default.CheckCircle, null, Modifier.size(22.dp), tint = tint)
+                LinkStatus.OFF -> Icon(Icons.Default.ErrorOutline, null, Modifier.size(22.dp), tint = tint)
+                LinkStatus.SEARCHING -> Unit
+            }
+            Text(
+                detail,
+                Modifier.widthIn(max = 260.dp),
+                style = MaterialTheme.typography.bodyLarge,
+                color = tint,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }

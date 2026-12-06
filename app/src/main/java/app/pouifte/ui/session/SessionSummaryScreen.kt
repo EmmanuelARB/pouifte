@@ -1,16 +1,28 @@
 package app.pouifte.ui.session
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -19,15 +31,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.pouifte.domain.workout.ThresholdIssue
 import app.pouifte.session.SessionUiState
+import app.pouifte.ui.components.CenteredContent
+import app.pouifte.ui.components.StatTile
+import app.pouifte.ui.theme.DarkSurface
+import app.pouifte.ui.theme.Numerals
 import app.pouifte.ui.theme.PouifteTheme
-import app.pouifte.ui.workout.mmss
+import app.pouifte.ui.theme.Spacing
 
 /**
  * End of a ride: totals, the FTP test outcome and, when the ride suggests the FTP or the max HR of
@@ -42,56 +57,97 @@ fun SessionSummaryScreen(
     val result = state.result
     var applied by remember { mutableStateOf(setOf<ThresholdIssue>()) }
     var testApplied by remember { mutableStateOf(false) }
-    Column(
-        Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp).verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Text("Séance terminée", fontSize = 30.sp, fontWeight = FontWeight.Bold)
-        if (result != null) {
-            Text(
-                "%.1f km · %s · %d W de moyenne".format(result.distanceKm, mmss(result.movingTimeS), result.avgPowerW),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            result.ftpTest?.let { t ->
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Résultat du test FTP", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        Text("Puissance moyenne sur 20 min : ${t.avgPowerW} W")
-                        Text("FTP = 95 % : ${t.ftpW} W", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        Button(
-                            onClick = { onApply(result.profileId, ThresholdIssue.FTP_TOO_LOW, t.ftpW); testApplied = true },
-                            enabled = !testApplied,
-                        ) { Text(if (testApplied) "FTP enregistrée" else "Enregistrer ${t.ftpW} W dans le profil") }
+    DarkSurface {
+        CenteredContent(Modifier.safeDrawingPadding()) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.xl),
+                verticalArrangement = Arrangement.spacedBy(Spacing.l),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.l)) {
+                    Box(
+                        Modifier.size(72.dp).background(PouifteTheme.colors.accentContainer, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Default.EmojiEvents, null, Modifier.size(40.dp), tint = PouifteTheme.colors.accent)
+                    }
+                    Column {
+                        Text("Séance terminée", style = MaterialTheme.typography.headlineLarge)
+                        Text(
+                            "Bravo, belle sortie !",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = PouifteTheme.colors.accent,
+                        )
                     }
                 }
-            }
-            if (result.ftpTestIncomplete) {
-                Text(
-                    "Test FTP non concluant : les 20 minutes d'effort n'ont pas été menées jusqu'au bout.",
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-            for (w in result.warnings) {
-                Card(
-                    Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = PouifteTheme.colors.warningContainer),
-                ) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("⚠ Attention", fontWeight = FontWeight.Bold, color = PouifteTheme.colors.onWarningContainer)
-                        Text(w.message, color = PouifteTheme.colors.onWarningContainer)
-                        val value = w.suggestedValue
-                        if (value != null) {
-                            val done = w.issue in applied
-                            val label = if (w.issue == ThresholdIssue.MAX_HR_TOO_LOW) "FC max $value bpm" else "FTP $value W"
-                            OutlinedButton(
-                                onClick = { onApply(result.profileId, w.issue, value); applied = applied + w.issue },
-                                enabled = !done,
-                            ) { Text(if (done) "Enregistré" else "Mettre à jour : $label") }
+                if (result != null) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
+                        StatTile("Distance", "%.1f".format(result.distanceKm), Modifier.weight(1f), unit = "km")
+                        StatTile("Durée", clock(result.movingTimeS), Modifier.weight(1f))
+                        StatTile(
+                            "Puissance moyenne", "${result.avgPowerW}", Modifier.weight(1f),
+                            unit = "W", valueColor = PouifteTheme.colors.power,
+                        )
+                    }
+                    result.ftpTest?.let { t ->
+                        Card(
+                            Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.large,
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                        ) {
+                            Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                                Text("Résultat du test FTP", style = MaterialTheme.typography.titleMedium)
+                                Text("Puissance moyenne sur 20 min : ${t.avgPowerW} W", style = MaterialTheme.typography.bodyLarge)
+                                Text("FTP = 95 % : ${t.ftpW} W", style = Numerals.m, color = PouifteTheme.colors.accent)
+                                Button(
+                                    onClick = { onApply(result.profileId, ThresholdIssue.FTP_TOO_LOW, t.ftpW); testApplied = true },
+                                    enabled = !testApplied,
+                                ) { Text(if (testApplied) "FTP enregistrée" else "Enregistrer ${t.ftpW} W dans le profil") }
+                            }
+                        }
+                    }
+                    if (result.ftpTestIncomplete) {
+                        Text(
+                            "Test FTP non concluant : les 20 minutes d'effort n'ont pas été menées jusqu'au bout.",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
+                    for (w in result.warnings) {
+                        Card(
+                            Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.large,
+                            colors = CardDefaults.cardColors(containerColor = PouifteTheme.colors.warningContainer),
+                        ) {
+                            Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                                    Icon(Icons.Default.Warning, null, tint = PouifteTheme.colors.onWarningContainer)
+                                    Text("Attention", fontWeight = FontWeight.Bold, color = PouifteTheme.colors.onWarningContainer, style = MaterialTheme.typography.titleMedium)
+                                }
+                                Text(w.message, color = PouifteTheme.colors.onWarningContainer, style = MaterialTheme.typography.bodyLarge)
+                                val value = w.suggestedValue
+                                if (value != null) {
+                                    val done = w.issue in applied
+                                    val label = if (w.issue == ThresholdIssue.MAX_HR_TOO_LOW) "FC max $value bpm" else "FTP $value W"
+                                    OutlinedButton(
+                                        onClick = { onApply(result.profileId, w.issue, value); applied = applied + w.issue },
+                                        enabled = !done,
+                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = PouifteTheme.colors.onWarningContainer),
+                                        border = BorderStroke(1.dp, PouifteTheme.colors.onWarningContainer.copy(alpha = 0.6f)),
+                                    ) { Text(if (done) "Enregistré" else "Mettre à jour : $label") }
+                                }
+                            }
                         }
                     }
                 }
+                Button(onClick = onClose, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+                    Text("Fermer", style = MaterialTheme.typography.titleMedium)
+                }
             }
         }
-        Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Fermer") }
     }
 }
+
+/** 62 min 05 s → "1:02:05"; under an hour → "42:05". */
+private fun clock(totalS: Int): String =
+    if (totalS >= 3600) "%d:%02d:%02d".format(totalS / 3600, totalS % 3600 / 60, totalS % 60)
+    else "%d:%02d".format(totalS / 60, totalS % 60)
