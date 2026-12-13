@@ -2,12 +2,11 @@
 
 🇫🇷 Français | [🇬🇧 English](README.md)
 
-**Pédale n'importe où dans le monde depuis ton salon.** Pouifte est une application Android pour
-tablette qui transforme un home trainer connecté en tour virtuel : tu choisis un départ et une
-arrivée où tu veux, l'app construit l'itinéraire à vélo, télécharge une carte hors-ligne et des
-photos de rue, puis tu pédales le long du parcours. La résistance du home trainer suit la pente
-réelle de la route, ta vitesse à l'écran vient de tes vrais watts, et chaque sortie est
-enregistrée dans un historique et exportée en fichier FIT.
+Pouifte est une application Android pour tablette qui permet de rouler un vrai parcours sur un
+home trainer connecté. Tu choisis un départ et une arrivée, l'app construit un itinéraire à vélo,
+télécharge une carte hors-ligne et des photos de rue, et tu pédales le long du parcours. La
+résistance du home trainer suit la pente de la route, la vitesse affichée est calculée à partir
+de ta puissance, et chaque sortie est enregistrée dans un historique et exportable en fichier FIT.
 
 <p align="center">
   <img src="docs/screenshots/fr/07-ride.png" alt="Écran de sortie : carte en direct, puissance, vitesse, cardio, photo de rue" width="100%">
@@ -18,7 +17,7 @@ enregistrée dans un historique et exportée en fichier FIT.
 
 ## Inspiration
 
-L'idée de cette application s'inspire de cette vidéo :
+L'idée vient de cette vidéo :
 https://www.youtube.com/watch?v=MO9frb3jFVw
 
 ## Fonctionnalités
@@ -27,19 +26,19 @@ https://www.youtube.com/watch?v=MO9frb3jFVw
   difficulté, cycliste 3D homme/femme, langue de l'interface). Chaque profil a ses propres voyages et son historique.
 - **Interface en français et en anglais** : un réglage *Langue* dans chaque profil (par défaut
   **Système**, qui suit la langue d'Android ; toute autre langue système retombe sur l'anglais).
-- **Voyages construits sur l'appareil** : géocodage du départ et de l'arrivée, itinéraire vélo
+- **Voyages préparés sur l'appareil** : géocodage du départ et de l'arrivée, itinéraire vélo
   avec altitude, carte hors-ligne du corridor autour du tracé, villes traversées et photos de
   rue tous les 0,5 / 1 / 2 / 5 km. La préparation est **reprenable** : un téléchargement
   interrompu ne retélécharge que ce qui manque.
 - **Pilotage du home trainer en Bluetooth (BLE uniquement, pas de clé ANT+)** : lecture de la
   puissance, envoi de la pente comme résistance (FE-C pour le Noza S ; codecs FTMS et Cycling
   Power pour d'autres home trainers).
-- **Vitesse virtuelle réaliste** : un modèle physique (roulement, traînée aérodynamique avec
+- **Vitesse virtuelle** : un modèle physique (roulement, traînée aérodynamique avec
   surface frontale de Bassett, gravité sur la pente réelle, inertie) transforme les watts en vitesse.
 - **Capteurs cardio et cadence** : ceinture cardiaque BLE standard (zones en % de la FC max) et
   capteur de cadence BLE (CSC).
-- **Écran de sortie en direct** : carte 3D inclinée qui suit un cycliste animé de façon
-  procédurale et qui pédale à ta cadence, photo de rue le long du parcours, profil d'altitude,
+- **Écran de sortie** : carte 3D inclinée qui suit un cycliste animé
+  qui pédale à ta cadence, photo de rue le long du parcours, profil d'altitude,
   puissance / vitesse / cadence / cardio / pente / calories, mode image dans l'image.
 - **Entraînements structurés** (mode ERG) : 30 séances (Endurance, Tempo, Fractionné, Intense,
   Montée progressive, Pyramide ; de 15 à 90 min) basées sur ta FTP, avec cibles de cadence et

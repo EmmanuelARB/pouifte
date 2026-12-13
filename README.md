@@ -2,11 +2,11 @@
 
 [🇫🇷 Français](README.fr.md) | 🇬🇧 English
 
-**Ride any route in the world from your living room.** Pouifte is an Android tablet app that
-turns an indoor smart trainer into a virtual tour: pick a start and an end anywhere, the app
-builds the cycling route, downloads an offline map and street-level photos, then lets you pedal
-along it. The trainer's resistance follows the real gradient of the road, your speed on screen
-comes from your real watts, and every ride is saved to a history and exported as a FIT file.
+Pouifte is an Android tablet app for riding a real route on an indoor smart trainer. You pick a
+start and an end, the app builds a cycling route, downloads an offline map and street-level
+photos, and you pedal along it. The trainer's resistance follows the gradient of the road, the
+speed on screen is computed from your power, and each ride is saved in a history and can be
+exported as a FIT file.
 
 <p align="center">
   <img src="docs/screenshots/en/07-ride.png" alt="Ride screen: live map, power, speed, heart rate, street photo" width="100%">
@@ -17,7 +17,7 @@ comes from your real watts, and every ride is saved to a history and exported as
 
 ## Inspiration
 
-The idea for this app was inspired by this video:
+The idea came from this video:
 https://www.youtube.com/watch?v=MO9frb3jFVw
 
 ## Features
@@ -26,16 +26,16 @@ https://www.youtube.com/watch?v=MO9frb3jFVw
   factor, 3D cyclist man/woman, interface language). Each profile has its own trips and history.
 - **French and English interface**: a *Language* setting in each profile (default **System**,
   which follows Android's language; any other system language falls back to English).
-- **Trips built on the device**: geocoding of the start and end, cycling route with elevation,
+- **Trips prepared on the device**: geocoding of the start and end, cycling route with elevation,
   offline map of the corridor around the route, towns along the way and street photos every
   0.5 / 1 / 2 / 5 km. Preparation is **resumable**: an interrupted download only fetches what is missing.
 - **Trainer control over Bluetooth (BLE only, no ANT+ dongle)**: reads power, sends the grade as
   resistance (FE-C for the Noza S; FTMS and Cycling Power codecs for other trainers).
-- **Realistic virtual speed**: a physical model (rolling resistance, aerodynamic drag with
+- **Virtual speed**: a physical model (rolling resistance, aerodynamic drag with
   Bassett frontal area, gravity on the real grade, inertia) turns watts into speed.
 - **Heart rate and cadence sensors**: standard BLE heart-rate strap (zones by % of max HR) and
   BLE cadence sensor (CSC).
-- **Live ride screen**: tilted 3D map following a procedurally animated cyclist who pedals at
+- **Ride screen**: tilted 3D map following an animated cyclist who pedals at
   your cadence, street photo along the route, elevation profile, power / speed / cadence / heart
   rate / grade / calories, picture-in-picture mode.
 - **Structured workouts** (ERG mode): 30 workouts (Endurance, Tempo, Intervals, Intense,
