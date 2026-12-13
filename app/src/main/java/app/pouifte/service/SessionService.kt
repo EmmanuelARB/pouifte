@@ -38,6 +38,7 @@ import app.pouifte.domain.session.SessionConfig
 import app.pouifte.domain.workout.PowerHrSample
 import app.pouifte.domain.workout.ThresholdCheck
 import app.pouifte.domain.workout.WorkoutCatalog
+import app.pouifte.session.RideCharts
 import app.pouifte.session.SessionResult
 import app.pouifte.domain.workout.WorkoutRunner
 import app.pouifte.domain.session.SessionEngine
@@ -572,6 +573,19 @@ class SessionService : Service() {
             ftpTest = test,
             ftpTestIncomplete = workout?.isFtpTest == true && test == null,
             warnings = warnings,
+            charts = rideCharts(samples),
+        )
+    }
+
+    private fun rideCharts(samples: List<app.pouifte.domain.session.Sample>): RideCharts {
+        val runner = workoutRunner
+        return RideCharts(
+            powerW = samples.map { it.powerW.toFloat() },
+            targetW = runner?.let {
+                samples.map { s -> runner.at(s.tS.toDouble())?.targetW?.takeIf { it > 0 }?.toFloat() ?: Float.NaN }
+            },
+            heartRateBpm = samples.mapNotNull { it.heartRateBpm?.toFloat() },
+            cadenceRpm = samples.mapNotNull { it.cadenceRpm?.toFloat() },
         )
     }
 

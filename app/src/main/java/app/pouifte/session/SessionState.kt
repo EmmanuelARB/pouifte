@@ -12,6 +12,15 @@ data class SessionResult(
     /** The test was ridden but the 20 min effort was not completed. */
     val ftpTestIncomplete: Boolean = false,
     val warnings: List<app.pouifte.domain.workout.ThresholdWarning> = emptyList(),
+    val charts: RideCharts? = null,
+)
+
+/** Per-second series of the ride for the end-of-ride curves; [targetW] only in training (NaN = free effort). */
+data class RideCharts(
+    val powerW: List<Float>,
+    val targetW: List<Float>? = null,
+    val heartRateBpm: List<Float> = emptyList(),
+    val cadenceRpm: List<Float> = emptyList(),
 )
 
 /** A ride shorter than both limits is not recorded. */

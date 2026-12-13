@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import app.pouifte.domain.workout.ThresholdIssue
 import app.pouifte.session.SessionUiState
 import app.pouifte.ui.components.CenteredContent
+import app.pouifte.ui.components.ChartCard
 import app.pouifte.ui.components.StatTile
 import app.pouifte.ui.theme.DarkSurface
 import app.pouifte.ui.theme.Numerals
@@ -87,6 +88,16 @@ fun SessionSummaryScreen(
                             "Puissance moyenne", "${result.avgPowerW}", Modifier.weight(1f),
                             unit = "W", valueColor = PouifteTheme.colors.power,
                         )
+                    }
+                    result.charts?.let { c ->
+                        val colors = PouifteTheme.colors
+                        ChartCard(
+                            if (c.targetW != null) "Puissance réelle vs cible (W)" else "Puissance (W)",
+                            c.powerW, colors.power,
+                            reference = c.targetW, referenceColor = colors.accent, referenceLabel = "cible de l'entraînement",
+                        )
+                        ChartCard("Cardio (bpm)", c.heartRateBpm, colors.heartRate)
+                        ChartCard("Cadence (rpm)", c.cadenceRpm, colors.cadenceOk)
                     }
                     result.ftpTest?.let { t ->
                         Card(

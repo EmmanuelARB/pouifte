@@ -1,7 +1,16 @@
 package app.pouifte.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import app.pouifte.ui.theme.Spacing
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -89,10 +98,14 @@ fun Sparkline(
     height: Dp = 80.dp,
     filled: Boolean = true,
     strokeWidth: Float = 2.5f,
+    reference: List<Float>? = null,
+    referenceColor: Color = Color.Unspecified,
 ) {
     if (values.size < 2) return
-    val min = values.min()
-    val max = values.max()
+    // The reference (e.g. the workout target) shares the scale; NaN = no target at that point.
+    val refValues = reference?.filter { !it.isNaN() }.orEmpty()
+    val min = minOf(values.min(), refValues.minOrNull() ?: Float.MAX_VALUE)
+    val max = maxOf(values.max(), refValues.maxOrNull() ?: Float.MIN_VALUE)
     val span = (max - min).coerceAtLeast(1f)
     Canvas(modifier.fillMaxWidth().height(height)) {
         val w = size.width
@@ -120,5 +133,53 @@ fun Sparkline(
             drawPath(area, Brush.verticalGradient(listOf(color.copy(alpha = 0.40f), color.copy(alpha = 0.03f))))
         }
         drawPath(line, color, style = Stroke(strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        if (reference != null && reference.size >= 2) {
+            val refLine = Path()
+            var pen = false
+            var j = 0f
+            val refStep = (reference.size / w.coerceAtLeast(1f)).coerceAtLeast(1f)
+            while (j < reference.size) {
+                val v = reference[j.toInt()]
+                if (v.isNaN()) pen = false else {
+                    val x = w * j / (reference.size - 1)
+                    val y = h * (1f - (v - min) / span) * 0.88f + h * 0.06f
+                    if (pen) refLine.lineTo(x, y) else { refLine.moveTo(x, y); pen = true }
+                }
+                j += refStep
+            }
+            drawPath(refLine, referenceColor, style = Stroke(strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
+/** Titled card around a [Sparkline] with the min/max of the series (history detail, ride summary). */
+@Composable
+fun ChartCard(
+    title: String,
+    values: List<Float>,
+    color: Color,
+    modifier: Modifier = Modifier,
+    reference: List<Float>? = null,
+    referenceColor: Color = Color.Unspecified,
+    referenceLabel: String? = null,
+) {
+    if (values.size < 2) return
+    Column(
+        modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.medium)
+            .padding(Spacing.m),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                "min %d · max %d".format(values.min().roundToInt(), values.max().roundToInt()),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Sparkline(values, color, height = 110.dp, reference = reference, referenceColor = referenceColor)
+        if (reference != null && referenceLabel != null) {
+            Text("— $referenceLabel", style = MaterialTheme.typography.labelSmall, color = referenceColor)
+        }
     }
 }

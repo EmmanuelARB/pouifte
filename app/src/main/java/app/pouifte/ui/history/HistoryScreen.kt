@@ -52,7 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pouifte.data.SessionEntity
 import app.pouifte.ui.components.EmptyState
 import app.pouifte.ui.components.PouifteTopBar
-import app.pouifte.ui.components.Sparkline
+import app.pouifte.ui.components.ChartCard
 import app.pouifte.ui.components.StatTile
 import app.pouifte.ui.theme.Numerals
 import app.pouifte.ui.theme.PouifteTheme
@@ -307,6 +307,9 @@ private fun SessionDetailPane(detail: SessionDetail, context: Context) {
             }
         }
 
+        val cadences = detail.samples.mapNotNull { it.cadenceRpm?.toFloat() }
+        if (cadences.size >= 2) ChartCard("Cadence (rpm)", cadences, PouifteTheme.colors.cadenceOk)
+
         if (detail.zoneSeconds.isNotEmpty()) ZonesCard(detail.zoneSeconds)
 
         detail.fitFile?.let { file ->
@@ -315,26 +318,6 @@ private fun SessionDetailPane(detail: SessionDetail, context: Context) {
                 Text("Partager le fichier FIT (${file.length() / 1024} Ko)", Modifier.padding(start = Spacing.s))
             }
         }
-    }
-}
-
-@Composable
-private fun ChartCard(title: String, values: List<Float>, color: Color) {
-    if (values.size < 2) return
-    Column(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.medium)
-            .padding(Spacing.m),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-    ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(
-                "min %d · max %d".format(values.min().roundToInt(), values.max().roundToInt()),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Sparkline(values, color, height = 110.dp)
     }
 }
 
