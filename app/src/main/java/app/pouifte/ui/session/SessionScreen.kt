@@ -13,6 +13,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,10 +29,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PedalBike
 import androidx.compose.material.icons.filled.PictureInPictureAlt
@@ -39,11 +44,14 @@ import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.ViewAgenda
+import androidx.compose.material.icons.filled.ViewSidebar
 import androidx.compose.material.icons.filled.Image as ImageIcon
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -54,10 +62,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import app.pouifte.data.RideLayoutPrefs
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
@@ -119,6 +133,9 @@ private const val SESSION_ZOOM = 17.0
 private const val CYCLIST_FRAMES = 24
 private const val SESSION_TILT = 60.0
 
+/** Without a touch on the map for this long, the camera goes back to the rider. */
+private const val EXPLORE_TIMEOUT_MS = 20_000L
+
 /** Live numbers change every second: short fades/slides, cheap enough to run continuously. */
 private const val NUMBER_MS = 150
 
@@ -178,6 +195,30 @@ private fun RideLayout(
     // leaves more room to the map. Wrapping the density keeps every proportion identical.
     val density = LocalDensity.current
     val scaled = remember(density) { Density(density.density * RIDE_UI_SCALE, density.fontScale) }
+    // Street image: shown or not, and its size (width beside the map / height under it), adjustable by dragging.
+    // Remembered per profile: loaded once, saved when a drag ends or the image is toggled.
+    val settings = (LocalContext.current.applicationContext as app.pouifte.PouifteApp).settings
+    val saveScope = rememberCoroutineScope()
+    val defaults = remember { RideLayoutPrefs() }
+    var imageShown by remember { mutableStateOf(defaults.imageShown) }
+    var imageWidthDp by remember { mutableStateOf(defaults.imageWidthDp) }
+    var panelWidthDp by remember { mutableStateOf(defaults.panelWidthDp) }
+    var imageHeightDp by remember { mutableStateOf(defaults.imageHeightDp) }
+    var panelVertical by remember { mutableStateOf(defaults.panelVertical) }
+    LaunchedEffect(state.profileId) {
+        if (state.profileId <= 0L) return@LaunchedEffect
+        val saved = settings.rideLayout(state.profileId)
+        imageShown = saved.imageShown
+        imageWidthDp = saved.imageWidthDp
+        panelWidthDp = saved.panelWidthDp
+        imageHeightDp = saved.imageHeightDp
+        panelVertical = saved.panelVertical
+    }
+    fun saveLayout(shown: Boolean = imageShown, vertical: Boolean = panelVertical) {
+        if (state.profileId <= 0L) return
+        val layout = RideLayoutPrefs(panelWidthDp, imageWidthDp, imageHeightDp, shown, vertical)
+        saveScope.launch { settings.setRideLayout(state.profileId, layout) }
+    }
     CompositionLocalProvider(LocalDensity provides scaled) {
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
         if (maxWidth > maxHeight) {
@@ -186,23 +227,82 @@ private fun RideLayout(
             Column(Modifier.fillMaxSize()) {
                 NumbersBand(state, Modifier.fillMaxWidth().height(148.dp))
                 Row(Modifier.weight(1f).fillMaxWidth()) {
-                    MapArea(state, Modifier.weight(1f).fillMaxHeight())
-                    // 4:3 like the Mapillary thumbnails, so the street view is not cropped to a sliver.
-                    StreetImageStrip(state, Modifier.fillMaxHeight().aspectRatio(4f / 3f))
+                    // Training: the workout panel is a column left of the map, resizable like the image.
+                    state.workout?.takeIf { panelVertical }?.let { w ->
+                        WorkoutPanel(
+                            w, state.ftpW, state.workoutElapsedS, state.powerW, state.cadenceRpm, state.workoutDone,
+                            Modifier.width(panelWidthDp.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
+                            vertical = true,
+                        )
+                        ResizeHandle(vertical = true, onDrag = { panelWidthDp = (panelWidthDp + it).coerceIn(PANEL_MIN_DP, PANEL_MAX_DP) }, onDone = { saveLayout() })
+                    }
+                    MapArea(state, Modifier.weight(1f).fillMaxHeight(), workoutOverlay = !panelVertical)
+                    if (imageShown) {
+                        ResizeHandle(vertical = true, onDrag = { imageWidthDp = (imageWidthDp - it).coerceIn(IMAGE_MIN_DP, IMAGE_MAX_DP) }, onDone = { saveLayout() })
+                        StreetImageStrip(
+                            state, Modifier.width(imageWidthDp.dp).fillMaxHeight(),
+                            onHide = { imageShown = false; saveLayout(false) },
+                        )
+                    }
                 }
                 ElevationStrip(state)
-                Controls(state, onEnterPip, onPause, onResume, onEnd, showLinks = true)
+                Controls(
+                    state, onEnterPip, onPause, onResume, onEnd, showLinks = true,
+                    imageShown = imageShown, onToggleImage = { imageShown = !imageShown; saveLayout(imageShown) },
+                    panelVertical = panelVertical,
+                    onTogglePanel = if (state.workout != null) {
+                        { panelVertical = !panelVertical; saveLayout(vertical = panelVertical) }
+                    } else null,
+                )
             }
         } else {
             Column(Modifier.fillMaxSize()) {
                 NumbersStrip(state)
                 MapArea(state, Modifier.weight(1f).fillMaxWidth())
-                StreetImageStrip(state, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+                if (imageShown) {
+                    ResizeHandle(vertical = false, onDrag = { imageHeightDp = (imageHeightDp - it).coerceIn(IMAGE_MIN_DP, IMAGE_MAX_DP) }, onDone = { saveLayout() })
+                    StreetImageStrip(
+                        state, Modifier.fillMaxWidth().height(imageHeightDp.dp),
+                        onHide = { imageShown = false; saveLayout(false) },
+                    )
+                }
                 ElevationStrip(state)
-                Controls(state, onEnterPip, onPause, onResume, onEnd)
+                Controls(
+                    state, onEnterPip, onPause, onResume, onEnd,
+                    imageShown = imageShown, onToggleImage = { imageShown = !imageShown; saveLayout(imageShown) },
+                )
             }
         }
     }
+    }
+}
+
+/** Street image sizes (dp at the ride scale): small by default, the rider drags the handle to resize. */
+private const val PANEL_MIN_DP = 180f
+private const val PANEL_MAX_DP = 700f
+private const val IMAGE_MIN_DP = 80f
+private const val IMAGE_MAX_DP = 600f
+
+/**
+ * Grip between the map and the street image. Dragging it towards the map grows the image;
+ * [onDrag] gets the movement in dp (positive = towards the right / the bottom).
+ */
+@Composable
+private fun ResizeHandle(vertical: Boolean, onDrag: (Float) -> Unit, onDone: () -> Unit) {
+    val density = LocalDensity.current.density
+    val state = androidx.compose.foundation.gestures.rememberDraggableState { onDrag(it / density) }
+    val orientation = if (vertical) androidx.compose.foundation.gestures.Orientation.Horizontal
+    else androidx.compose.foundation.gestures.Orientation.Vertical
+    Box(
+        (if (vertical) Modifier.width(36.dp).fillMaxHeight() else Modifier.height(36.dp).fillMaxWidth())
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .draggable(state, orientation, onDragStopped = { onDone() }),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            (if (vertical) Modifier.width(6.dp).height(56.dp) else Modifier.height(6.dp).width(56.dp))
+                .background(MaterialTheme.colorScheme.onSurfaceVariant, CircleShape),
+        )
     }
 }
 
@@ -211,7 +311,7 @@ private const val RIDE_UI_SCALE = 0.68f
 
 /** Map with the cyclist, the workout panel on top and the pause banner in the middle. */
 @Composable
-private fun MapArea(state: SessionUiState, modifier: Modifier) {
+private fun MapArea(state: SessionUiState, modifier: Modifier, workoutOverlay: Boolean = true) {
     Box(modifier) {
         RouteMap(state)
         // The overlays fade in/out; the workout ones keep their last content while they fade out,
@@ -219,10 +319,10 @@ private fun MapArea(state: SessionUiState, modifier: Modifier) {
         var lastWorkout by remember { mutableStateOf<Workout?>(null) }
         state.workout?.let { lastWorkout = it }
         AnimatedVisibility(
-            visible = state.workout != null,
+            visible = state.workout != null && workoutOverlay,
             enter = fadeIn(tween(PANEL_MS)) + slideInVertically(tween(PANEL_MS)) { -it / 3 },
             exit = fadeOut(tween(PANEL_MS)) + slideOutVertically(tween(PANEL_MS)) { -it / 3 },
-            modifier = Modifier.align(Alignment.TopStart).fillMaxWidth(0.55f),
+            modifier = Modifier.align(Alignment.TopStart).fillMaxWidth(0.72f),
         ) {
             lastWorkout?.let { w ->
                 WorkoutPanel(
@@ -573,6 +673,10 @@ private fun Controls(
     onResume: () -> Unit,
     onEnd: () -> Unit,
     showLinks: Boolean = false,
+    imageShown: Boolean = true,
+    onToggleImage: (() -> Unit)? = null,
+    panelVertical: Boolean = true,
+    onTogglePanel: (() -> Unit)? = null,
 ) {
     Row(
         Modifier.fillMaxWidth().padding(Spacing.s),
@@ -593,6 +697,18 @@ private fun Controls(
         OutlinedButton(onClick = onEnterPip, Modifier.height(52.dp)) {
             Icon(Icons.Default.PictureInPictureAlt, null)
             Text("Petite fenêtre", Modifier.padding(start = Spacing.s))
+        }
+        if (onToggleImage != null) {
+            OutlinedButton(onClick = onToggleImage, Modifier.height(52.dp)) {
+                Icon(Icons.Default.ImageIcon, null)
+                Text(if (imageShown) "Masquer l'image" else "Afficher l'image", Modifier.padding(start = Spacing.s))
+            }
+        }
+        if (onTogglePanel != null && showLinks) {
+            OutlinedButton(onClick = onTogglePanel, Modifier.height(52.dp)) {
+                Icon(if (panelVertical) Icons.Default.ViewAgenda else Icons.Default.ViewSidebar, null)
+                Text(if (panelVertical) "Cartouche" else "Volet", Modifier.padding(start = Spacing.s))
+            }
         }
         if (showLinks) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -626,20 +742,60 @@ private fun RouteMap(state: SessionUiState, cyclistHeightFraction: Float = 0.15f
     var styleLoaded by remember { mutableStateOf(false) }
     var viewHeightPx by remember { mutableStateOf(0) }
     val cyclistLayer = remember { mutableStateOf<SymbolLayer?>(null) }
+    // Explore mode: the rider moved the map by hand, the camera stops following until the
+    // "Recentrer" button is tapped or EXPLORE_TIMEOUT_MS pass without any touch on the map.
+    var exploring by remember { mutableStateOf(false) }
+    var lastTouchMs by remember { mutableStateOf(0L) }
 
     DisposableEffect(Unit) {
         mapView.onCreate(null)
         onDispose { mapView.onDestroy() }
     }
 
-    AndroidView(
-        factory = { mapView },
-        modifier = Modifier.fillMaxSize().onSizeChanged { viewHeightPx = it.height },
-    )
+    Box(Modifier.fillMaxSize()) {
+        AndroidView(
+            factory = { mapView },
+            modifier = Modifier.fillMaxSize().onSizeChanged { viewHeightPx = it.height }
+                .pointerInput(Unit) {
+                    // Watches every touch without consuming it, to time the automatic return.
+                    awaitPointerEventScope {
+                        while (true) {
+                            awaitPointerEvent(PointerEventPass.Initial)
+                            lastTouchMs = android.os.SystemClock.elapsedRealtime()
+                        }
+                    }
+                },
+        )
+        AnimatedVisibility(
+            visible = exploring,
+            enter = fadeIn(tween(PANEL_MS)),
+            exit = fadeOut(tween(PANEL_MS)),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.m),
+        ) {
+            FilledTonalButton(onClick = { exploring = false }, Modifier.height(52.dp)) {
+                Icon(Icons.Default.MyLocation, null)
+                Text("Recentrer", Modifier.padding(start = Spacing.s))
+            }
+        }
+    }
+
+    // Back to the rider after a while without touching the map.
+    LaunchedEffect(exploring) {
+        while (exploring) {
+            kotlinx.coroutines.delay(1_000)
+            if (android.os.SystemClock.elapsedRealtime() - lastTouchMs >= EXPLORE_TIMEOUT_MS) exploring = false
+        }
+    }
 
     LaunchedEffect(mapPath) {
         mapView.getMapAsync { m ->
             map = m
+            m.addOnCameraMoveStartedListener { reason ->
+                if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) {
+                    lastTouchMs = android.os.SystemClock.elapsedRealtime()
+                    exploring = true
+                }
+            }
             val styleJson = context.assets.open("style.json").bufferedReader().readText()
                 .replace("__TILES_URL__", "mbtiles://$mapPath")
             m.setStyle(Style.Builder().fromJson(styleJson)) { style ->
@@ -715,11 +871,13 @@ private fun RouteMap(state: SessionUiState, cyclistHeightFraction: Float = 0.15f
     // Camera follows the rider: re-runs when the style is ready (initial framing) and on every
     // position update. Keyed on the style flag too, otherwise a session that starts standing still
     // would stay at the world view.
-    LaunchedEffect(styleLoaded, state.riderLat, state.riderLon, state.headingDeg) {
+    LaunchedEffect(styleLoaded, state.riderLat, state.riderLon, state.headingDeg, exploring) {
         if (!styleLoaded) return@LaunchedEffect
         val m = map ?: return@LaunchedEffect
         val p = riderPosition(state) ?: return@LaunchedEffect
+        // The dot and the cyclist keep following the rider even while the camera is free.
         riderSource.value?.setGeoJson(Point.fromLngLat(p.longitude, p.latitude))
+        if (exploring) return@LaunchedEffect
         m.moveCamera(
             CameraUpdateFactory.newCameraPosition(
                 CameraPosition.Builder()
@@ -738,7 +896,11 @@ private fun riderPosition(state: SessionUiState): LatLng? =
 // ---- Street image and elevation --------------------------------------------------------------
 
 @Composable
-private fun StreetImageStrip(state: SessionUiState, modifier: Modifier = Modifier.fillMaxWidth().height(150.dp)) {
+private fun StreetImageStrip(
+    state: SessionUiState,
+    modifier: Modifier = Modifier.fillMaxWidth().height(150.dp),
+    onHide: () -> Unit = {},
+) {
     val bytes = state.imageBytes
     Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) {
         val bitmap = remember(bytes) {
@@ -762,6 +924,11 @@ private fun StreetImageStrip(state: SessionUiState, modifier: Modifier = Modifie
                 )
             }
         }
+        IconButton(
+            onClick = onHide,
+            Modifier.align(Alignment.TopEnd).padding(Spacing.xs).size(32.dp)
+                .background(Scrim.medium, CircleShape),
+        ) { Icon(Icons.Default.Close, "Masquer l'image", Modifier.size(18.dp), tint = Color.White) }
         state.imageKmIndex?.let { km ->
             // Caption on a gradient instead of a black band. The attribution is a licence requirement.
             Text(

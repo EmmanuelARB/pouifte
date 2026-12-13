@@ -208,6 +208,7 @@ class SessionService : Service() {
             it.copy(
                 mapPath = app.tripRepository.files.mapFile(tripId).absolutePath,
                 routeGeoJson = routeGeoJson,
+                profileId = profileId,
                 riderFemale = profile.riderFemale,
                 profileElevations = elevations,
                 lobby = true,

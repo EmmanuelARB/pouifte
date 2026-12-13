@@ -29,6 +29,8 @@ const val MIN_SESSION_M = 1000.0
 
 /** What the session screen shows; written by the service, read by the UI (no binder needed). */
 data class SessionUiState(
+    /** Profile riding (0 = unknown): the ride screen layout is remembered per profile. */
+    val profileId: Long = 0,
     /** Wake-up screen phase: devices connect, the ride has not started. */
     val lobby: Boolean = true,
     val running: Boolean = false,

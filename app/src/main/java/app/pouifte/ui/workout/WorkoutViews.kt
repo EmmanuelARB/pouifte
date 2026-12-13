@@ -80,33 +80,46 @@ fun WorkoutPanel(
     cadenceRpm: Int?,
     done: Boolean,
     modifier: Modifier = Modifier,
+    /** Tall narrow variant (side column): everything stacked, no outer padding. */
+    vertical: Boolean = false,
 ) {
     val runner = remember(workout, ftpW) { WorkoutRunner(workout, ftpW) }
     val position = runner.at(elapsedS)
     Card(
-        modifier.padding(Spacing.s),
+        modifier.padding(if (vertical) 0.dp else Spacing.s),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f)),
     ) {
-        Column(Modifier.padding(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
             if (position == null) {
                 Text(
                     if (done) "Entraînement terminé : roule librement" else workout.name,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.headlineSmall,
                 )
             } else {
                 val color = intensityColor(if (ftpW > 0 && position.targetW > 0) position.targetW.toDouble() / ftpW else position.step.startFraction)
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                val stepInfo: @Composable () -> Unit = {
                     Column {
-                        Text(position.step.label, style = MaterialTheme.typography.titleMedium)
+                        Text(position.step.label, style = MaterialTheme.typography.headlineSmall)
                         Text(
                             "reste ${mmss(position.stepRemainingS)} · total ${mmss(position.totalRemainingS)}",
-                            style = Numerals.xs, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = Numerals.m, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(if (position.targetW > 0) "cible ${position.targetW} W" else "effort libre", style = Numerals.m, color = color)
-                        Text("réel $powerW W", style = Numerals.xs, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                val power: @Composable (Alignment.Horizontal) -> Unit = { align ->
+                    Column(horizontalAlignment = align) {
+                        Text(if (position.targetW > 0) "cible ${position.targetW} W" else "effort libre", style = Numerals.l, color = color)
+                        Text("réel $powerW W", style = Numerals.m, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                if (vertical) {
+                    stepInfo()
+                    power(Alignment.Start)
+                } else {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        stepInfo()
+                        power(Alignment.End)
                     }
                 }
                 position.step.cadence?.let { range -> CadenceLine(range, cadenceRpm) }
@@ -114,10 +127,10 @@ fun WorkoutPanel(
                     val label = if (next.kind == StepKind.COOLDOWN) next.label
                     else if ((position.nextTargetW ?: 0) <= 0) "${next.label} · libre"
                     else "${next.label} · ${position.nextTargetW} W"
-                    Text("ensuite : $label", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("ensuite : $label", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            WorkoutChart(workout, height = 36.dp, elapsedS = elapsedS)
+            WorkoutChart(workout, height = if (vertical) 90.dp else 56.dp, elapsedS = elapsedS)
         }
     }
 }
@@ -134,7 +147,7 @@ private fun CadenceLine(range: IntRange, cadenceRpm: Int?) {
     }
     Text(
         "cadence ${range.first}–${range.last} rpm · réelle ${cadenceRpm ?: "—"}$hint",
-        style = MaterialTheme.typography.titleSmall, color = color,
+        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold), color = color,
     )
 }
 
