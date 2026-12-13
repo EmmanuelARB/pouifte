@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TripPrepareService: preparation progress, notifications, error messages. -->
+<resources>
+    <string name="prep_notification_initial">Tour wird vorbereitet…</string>
+    <string name="prep_progress_starting">Start</string>
+    <string name="prep_error_no_keys">API-Schlüssel fehlen: Gib sie in den Einstellungen ein.</string>
+    <string name="prep_error_no_waypoints">Tour ohne Wegpunkte.</string>
+    <string name="prep_error_interrupted">Vorbereitung unterbrochen (%1$s). %2$d Kacheln behalten: Starte sie erneut, um fortzufahren.</string>
+    <string name="prep_phase_routing">Route wird berechnet…</string>
+    <string name="prep_phase_corridor">Kartenkorridor…</string>
+    <string name="prep_phase_plan">Downloadplan…</string>
+    <string name="prep_phase_tiles">Offline-Karte: %1$d / %2$d Kacheln</string>
+    <string name="prep_phase_places">Orte entlang der Route…</string>
+    <string name="prep_phase_images">Straßenbilder: %1$d / %2$d km</string>
+    <string name="prep_phase_done">Fertig.</string>
+    <string name="prep_done_notification">„%1$s“ bereit: %2$.0f km, %3$d Kacheln.</string>
+    <string name="prep_channel_name">Tourvorbereitung</string>
+</resources>

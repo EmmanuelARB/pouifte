@@ -32,6 +32,33 @@ enum class WorkoutStyle(val key: String) {
             PYRAMID -> "Pyramid"
             FTP_TEST -> "FTP test"
         }
+        Lang.ES -> when (this) {
+            ENDURANCE -> "Resistencia"
+            TEMPO -> "Tempo"
+            INTERVALS -> "Intervalos"
+            INTENSE -> "Intenso"
+            RAMP -> "Rampa progresiva"
+            PYRAMID -> "Pirámide"
+            FTP_TEST -> "Test de FTP"
+        }
+        Lang.DE -> when (this) {
+            ENDURANCE -> "Grundlagenausdauer"
+            TEMPO -> "Tempo"
+            INTERVALS -> "Intervalle"
+            INTENSE -> "Intensiv"
+            RAMP -> "Progressive Rampe"
+            PYRAMID -> "Pyramide"
+            FTP_TEST -> "FTP-Test"
+        }
+        Lang.IT -> when (this) {
+            ENDURANCE -> "Resistenza"
+            TEMPO -> "Tempo"
+            INTERVALS -> "Intervalli"
+            INTENSE -> "Intenso"
+            RAMP -> "Rampa progressiva"
+            PYRAMID -> "Piramide"
+            FTP_TEST -> "Test FTP"
+        }
     }
 
     /** One-sentence description of the style, in [lang]. */
@@ -57,6 +84,39 @@ enum class WorkoutStyle(val key: String) {
             FTP_TEST ->
                 "Warm-up, then 20 min all-out on the flat (the trainer holds no target, you pace your own effort): " +
                     "FTP = 95 % of your average power."
+        }
+        Lang.ES -> when (this) {
+            ENDURANCE -> "Un único esfuerzo fácil y constante, al 65 % de tu FTP y a 85–95 rpm."
+            TEMPO -> "Bloques largos y sostenidos al 90 % de tu FTP y a 85–95 rpm, separados por recuperaciones cortas."
+            INTERVALS -> "30 s a tope (130 %) a 105–115 rpm y luego 30 s suave, en series de 8 minutos."
+            INTENSE -> "Bloques de 3 min al 115 % de tu FTP y a 90–100 rpm, con 3 min de recuperación."
+            RAMP -> "La potencia sube de forma continua del 55 % al 105 % de tu FTP, a 85–95 rpm."
+            PYRAMID -> "Esfuerzos cada vez más largos y luego cada vez más cortos, al 105 % y a 90–100 rpm."
+            FTP_TEST ->
+                "Calentamiento y luego 20 min a tope en llano (el rodillo no mantiene ningún objetivo, tú dosificas tu esfuerzo): " +
+                    "FTP = 95 % de tu potencia media."
+        }
+        Lang.DE -> when (this) {
+            ENDURANCE -> "Eine einzige lockere, gleichmäßige Belastung bei 65 % deiner FTP und 85–95 rpm."
+            TEMPO -> "Lange, anhaltende Blöcke bei 90 % deiner FTP und 85–95 rpm, unterbrochen von kurzen Erholungsphasen."
+            INTERVALS -> "30 s Vollgas (130 %) bei 105–115 rpm, dann 30 s locker, in Sätzen von 8 Minuten."
+            INTENSE -> "3-Minuten-Blöcke bei 115 % deiner FTP und 90–100 rpm, mit 3 Minuten Erholung."
+            RAMP -> "Die Leistung steigt kontinuierlich von 55 % auf 105 % deiner FTP, bei 85–95 rpm."
+            PYRAMID -> "Belastungen, die immer länger und dann immer kürzer werden, bei 105 % und 90–100 rpm."
+            FTP_TEST ->
+                "Aufwärmen, dann 20 min Vollgas auf flacher Strecke (der Trainer hält kein Ziel, du teilst deine Kraft selbst ein): " +
+                    "FTP = 95 % deiner Durchschnittsleistung."
+        }
+        Lang.IT -> when (this) {
+            ENDURANCE -> "Un unico sforzo facile e costante, al 65 % della tua FTP e a 85–95 rpm."
+            TEMPO -> "Lunghi blocchi sostenuti al 90 % della tua FTP e a 85–95 rpm, interrotti da brevi recuperi."
+            INTERVALS -> "30 s al massimo (130 %) a 105–115 rpm, poi 30 s leggeri, in serie da 8 minuti."
+            INTENSE -> "Blocchi da 3 min al 115 % della tua FTP e a 90–100 rpm, con 3 min di recupero."
+            RAMP -> "La potenza sale in modo continuo dal 55 % al 105 % della tua FTP, a 85–95 rpm."
+            PYRAMID -> "Sforzi sempre più lunghi, poi sempre più brevi, al 105 % e a 90–100 rpm."
+            FTP_TEST ->
+                "Riscaldamento, poi 20 min al massimo in piano (il rullo non mantiene alcun obiettivo, gestisci tu lo sforzo): " +
+                    "FTP = 95 % della tua potenza media."
         }
     }
 }
@@ -88,13 +148,13 @@ object WorkoutCatalog {
      */
     fun ftpTest(lang: Lang): Workout {
         val steps = listOf(
-            WorkoutStep(tr(lang, "Échauffement", "Warm-up"), StepKind.WARMUP, 600, 0.45, 0.75, cadence = 80..90),
-            on(tr(lang, "Ouverture 1", "Opener 1"), 60, 1.05, SPIN_CADENCE),
-            off(tr(lang, "Souple", "Easy spin"), 60),
-            on(tr(lang, "Ouverture 2", "Opener 2"), 60, 1.05, SPIN_CADENCE),
-            off(tr(lang, "Souple avant le test", "Easy spin before the test"), 300, 0.50),
-            WorkoutStep(tr(lang, "Test 20 min : à fond, régulier", "20 min test: all-out, steady"), StepKind.WORK, FTP_TEST_EFFORT_S, 1.0, free = true),
-            WorkoutStep(tr(lang, "Retour au calme", "Cool-down"), StepKind.COOLDOWN, COOLDOWN_S, 0.60, 0.40),
+            WorkoutStep(tr(lang, "Échauffement", "Warm-up", "Calentamiento", "Aufwärmen", "Riscaldamento"), StepKind.WARMUP, 600, 0.45, 0.75, cadence = 80..90),
+            on(tr(lang, "Ouverture 1", "Opener 1", "Activación 1", "Aktivierung 1", "Attivazione 1"), 60, 1.05, SPIN_CADENCE),
+            off(tr(lang, "Souple", "Easy spin", "Rodaje suave", "Locker kurbeln", "Pedalata leggera"), 60),
+            on(tr(lang, "Ouverture 2", "Opener 2", "Activación 2", "Aktivierung 2", "Attivazione 2"), 60, 1.05, SPIN_CADENCE),
+            off(tr(lang, "Souple avant le test", "Easy spin before the test", "Rodaje suave antes del test", "Locker kurbeln vor dem Test", "Pedalata leggera prima del test"), 300, 0.50),
+            WorkoutStep(tr(lang, "Test 20 min : à fond, régulier", "20 min test: all-out, steady", "Test de 20 min: a tope, constante", "20-Min-Test: Vollgas, gleichmäßig", "Test di 20 min: al massimo, costante"), StepKind.WORK, FTP_TEST_EFFORT_S, 1.0, free = true),
+            WorkoutStep(tr(lang, "Retour au calme", "Cool-down", "Vuelta a la calma", "Ausfahren", "Defaticamento"), StepKind.COOLDOWN, COOLDOWN_S, 0.60, 0.40),
         )
         return Workout(FTP_TEST_ID, WorkoutStyle.FTP_TEST, steps.sumOf { it.durationS } / 60, steps, lang)
     }
@@ -107,15 +167,21 @@ object WorkoutCatalog {
         val framed = totalMin > 15
         val workS = if (framed) totalMin * 60 - WARMUP_S - COOLDOWN_S else totalMin * 60
         val steps = ArrayList<WorkoutStep>()
-        if (framed) steps.add(WorkoutStep(tr(lang, "Échauffement", "Warm-up"), StepKind.WARMUP, WARMUP_S, 0.45, 0.70, cadence = 80..90))
+        if (framed) steps.add(WorkoutStep(tr(lang, "Échauffement", "Warm-up", "Calentamiento", "Aufwärmen", "Riscaldamento"), StepKind.WARMUP, WARMUP_S, 0.45, 0.70, cadence = 80..90))
         steps.addAll(work(style, workS, lang))
-        if (framed) steps.add(WorkoutStep(tr(lang, "Retour au calme", "Cool-down"), StepKind.COOLDOWN, COOLDOWN_S, 0.60, 0.40))
+        if (framed) steps.add(WorkoutStep(tr(lang, "Retour au calme", "Cool-down", "Vuelta a la calma", "Ausfahren", "Defaticamento"), StepKind.COOLDOWN, COOLDOWN_S, 0.60, 0.40))
         check(steps.sumOf { it.durationS } == totalMin * 60) { "$style $totalMin: ${steps.sumOf { it.durationS }} s" }
         return Workout(id(style, totalMin), style, totalMin, steps, lang)
     }
 
     /** Picks the text in [lang]; each call site holds the whole phrase for each language. */
-    private fun tr(lang: Lang, fr: String, en: String) = if (lang == Lang.FR) fr else en
+    private fun tr(lang: Lang, fr: String, en: String, es: String, de: String, it: String) = when (lang) {
+        Lang.FR -> fr
+        Lang.EN -> en
+        Lang.ES -> es
+        Lang.DE -> de
+        Lang.IT -> it
+    }
 
     private fun on(label: String, s: Int, f: Double, cadence: IntRange? = null) =
         WorkoutStep(label, StepKind.WORK, s, f, cadence = cadence)
@@ -127,11 +193,11 @@ object WorkoutCatalog {
     private val HARD_CADENCE = 90..100
 
     private fun work(style: WorkoutStyle, workS: Int, lang: Lang): List<WorkoutStep> = when (style) {
-        WorkoutStyle.ENDURANCE -> listOf(on(tr(lang, "Endurance", "Endurance"), workS, 0.65, STEADY_CADENCE))
+        WorkoutStyle.ENDURANCE -> listOf(on(tr(lang, "Endurance", "Endurance", "Resistencia", "Grundlagenausdauer", "Resistenza"), workS, 0.65, STEADY_CADENCE))
         WorkoutStyle.TEMPO -> tempo(workS, lang)
         WorkoutStyle.INTERVALS -> intervals(workS, lang)
         WorkoutStyle.INTENSE -> intense(workS, lang)
-        WorkoutStyle.RAMP -> listOf(WorkoutStep(tr(lang, "Montée progressive", "Progressive ramp"), StepKind.WORK, workS, 0.55, 1.05, cadence = STEADY_CADENCE))
+        WorkoutStyle.RAMP -> listOf(WorkoutStep(tr(lang, "Montée progressive", "Progressive ramp", "Rampa progresiva", "Progressive Rampe", "Rampa progressiva"), StepKind.WORK, workS, 0.55, 1.05, cadence = STEADY_CADENCE))
         WorkoutStyle.PYRAMID -> pyramid(workS, lang)
         WorkoutStyle.FTP_TEST -> error("use ftpTest()")
     }
@@ -145,8 +211,8 @@ object WorkoutCatalog {
         val steps = ArrayList<WorkoutStep>()
         for (b in 0 until blocks) {
             val s = if (b == blocks - 1) workTotal - each * (blocks - 1) else each
-            steps.add(on(tr(lang, "Tempo ${b + 1}/$blocks", "Tempo ${b + 1}/$blocks"), s, 0.90, STEADY_CADENCE))
-            if (b < blocks - 1) steps.add(off(tr(lang, "Récupération", "Recovery"), recovery))
+            steps.add(on(tr(lang, "Tempo ${b + 1}/$blocks", "Tempo ${b + 1}/$blocks", "Tempo ${b + 1}/$blocks", "Tempo ${b + 1}/$blocks", "Tempo ${b + 1}/$blocks"), s, 0.90, STEADY_CADENCE))
+            if (b < blocks - 1) steps.add(off(tr(lang, "Récupération", "Recovery", "Recuperación", "Erholung", "Recupero"), recovery))
         }
         return steps
     }
@@ -159,19 +225,19 @@ object WorkoutCatalog {
         while (remaining >= 60) {
             val cycles = minOf(8, remaining / 60)
             for (c in 1..cycles) {
-                steps.add(on(tr(lang, "Série $set · $c/$cycles à fond", "Set $set · $c/$cycles all-out"), 30, 1.30, SPIN_CADENCE))
-                steps.add(off(tr(lang, "Série $set · $c/$cycles souple", "Set $set · $c/$cycles easy"), 30, 0.50))
+                steps.add(on(tr(lang, "Série $set · $c/$cycles à fond", "Set $set · $c/$cycles all-out", "Serie $set · $c/$cycles a tope", "Satz $set · $c/$cycles Vollgas", "Serie $set · $c/$cycles al massimo"), 30, 1.30, SPIN_CADENCE))
+                steps.add(off(tr(lang, "Série $set · $c/$cycles souple", "Set $set · $c/$cycles easy", "Serie $set · $c/$cycles suave", "Satz $set · $c/$cycles locker", "Serie $set · $c/$cycles leggera"), 30, 0.50))
             }
             remaining -= cycles * 60
             if (remaining >= 180 + 60) {
-                steps.add(off(tr(lang, "Récupération entre séries", "Recovery between sets"), 180))
+                steps.add(off(tr(lang, "Récupération entre séries", "Recovery between sets", "Recuperación entre series", "Erholung zwischen den Sätzen", "Recupero tra le serie"), 180))
                 remaining -= 180
                 set++
             } else {
                 break
             }
         }
-        if (remaining > 0) steps.add(off(tr(lang, "Souple", "Easy spin"), remaining))
+        if (remaining > 0) steps.add(off(tr(lang, "Souple", "Easy spin", "Rodaje suave", "Locker kurbeln", "Pedalata leggera"), remaining))
         return steps
     }
 
@@ -181,17 +247,17 @@ object WorkoutCatalog {
         var remaining = workS
         var n = 1
         while (remaining >= 180) {
-            steps.add(on(tr(lang, "Effort $n", "Effort $n"), 180, 1.15, HARD_CADENCE))
+            steps.add(on(tr(lang, "Effort $n", "Effort $n", "Esfuerzo $n", "Belastung $n", "Sforzo $n"), 180, 1.15, HARD_CADENCE))
             remaining -= 180
             if (remaining >= 180 + 180) {
-                steps.add(off(tr(lang, "Récupération $n", "Recovery $n"), 180, 0.50))
+                steps.add(off(tr(lang, "Récupération $n", "Recovery $n", "Recuperación $n", "Erholung $n", "Recupero $n"), 180, 0.50))
                 remaining -= 180
                 n++
             } else {
                 break
             }
         }
-        if (remaining > 0) steps.add(off(tr(lang, "Souple", "Easy spin"), remaining, 0.50))
+        if (remaining > 0) steps.add(off(tr(lang, "Souple", "Easy spin", "Rodaje suave", "Locker kurbeln", "Pedalata leggera"), remaining, 0.50))
         return steps
     }
 
@@ -203,10 +269,10 @@ object WorkoutCatalog {
         var used = 0
         for ((i, u) in units.withIndex()) {
             val s = (u * unit / 5).roundToInt() * 5
-            steps.add(on(tr(lang, "Effort ${i + 1}/${units.size}", "Effort ${i + 1}/${units.size}"), s, 1.05, HARD_CADENCE))
+            steps.add(on(tr(lang, "Effort ${i + 1}/${units.size}", "Effort ${i + 1}/${units.size}", "Esfuerzo ${i + 1}/${units.size}", "Belastung ${i + 1}/${units.size}", "Sforzo ${i + 1}/${units.size}"), s, 1.05, HARD_CADENCE))
             used += s
             if (i < units.size - 1) {
-                steps.add(off(tr(lang, "Récupération ${i + 1}", "Recovery ${i + 1}"), s))
+                steps.add(off(tr(lang, "Récupération ${i + 1}", "Recovery ${i + 1}", "Recuperación ${i + 1}", "Erholung ${i + 1}", "Recupero ${i + 1}"), s))
                 used += s
             }
         }

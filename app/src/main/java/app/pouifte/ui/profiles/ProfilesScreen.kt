@@ -296,6 +296,9 @@ private fun ProfileDialog(
                                     when (choice) {
                                         AppLanguage.FRENCH -> stringResource(R.string.profiles_language_fr)
                                         AppLanguage.ENGLISH -> stringResource(R.string.profiles_language_en)
+                                        AppLanguage.SPANISH -> stringResource(R.string.profiles_language_es)
+                                        AppLanguage.GERMAN -> stringResource(R.string.profiles_language_de)
+                                        AppLanguage.ITALIAN -> stringResource(R.string.profiles_language_it)
                                         else -> stringResource(R.string.profiles_language_system)
                                     },
                                 )

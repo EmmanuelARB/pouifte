@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SessionService: session notifications, status and error messages. -->
+<resources>
+    <string name="svc_connecting_to_trainer">Connessione al rullo…</string>
+    <string name="svc_trip_or_profile_missing">Viaggio o profilo non trovato, oppure mappa non preparata.</string>
+    <string name="svc_workout_needs_ftp">Allenamento non disponibile: inserisci la tua FTP nel profilo.</string>
+    <string name="svc_link_searching_trainer">Ricerca del rullo…</string>
+    <string name="svc_notify_trip_finished">Traguardo raggiunto! Termina la sessione quando vuoi.</string>
+    <string name="svc_notify_workout_done">Allenamento completato, puoi continuare a pedalare liberamente.</string>
+    <string name="svc_paused">In pausa</string>
+    <string name="svc_session_done_km">Sessione terminata: %1$.1f km</string>
+    <string name="svc_channel_sessions">Sessioni</string>
+    <string name="svc_notification_title">Pouifte — sessione in corso</string>
+    <string name="svc_action_pause">Pausa</string>
+    <string name="svc_action_resume">Riprendi</string>
+    <string name="svc_action_end">Termina</string>
+</resources>

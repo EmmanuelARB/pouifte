@@ -24,8 +24,8 @@ https://www.youtube.com/watch?v=MO9frb3jFVw
 
 - **Profils** : un par cycliste (poids, taille, poids du vélo, FC max, FTP, facteur de
   difficulté, cycliste 3D homme/femme, langue de l'interface). Chaque profil a ses propres voyages et son historique.
-- **Interface en français et en anglais** : un réglage *Langue* dans chaque profil (par défaut
-  **Système**, qui suit la langue d'Android ; toute autre langue système retombe sur l'anglais).
+- **Interface en français, anglais, espagnol, allemand et italien** : un réglage *Langue* dans chaque profil (par défaut
+  **Système**, qui suit la langue d'Android ; toute autre langue système retombe sur l'anglais). Les traductions espagnole, allemande et italienne sont générées automatiquement à partir de l'anglais et n'ont pas été relues par des locuteurs natifs.
 - **Voyages préparés sur l'appareil** : géocodage du départ et de l'arrivée, itinéraire vélo
   avec altitude, carte hors-ligne du corridor autour du tracé, villes traversées et photos de
   rue tous les 0,5 / 1 / 2 / 5 km. La préparation est **reprenable** : un téléchargement

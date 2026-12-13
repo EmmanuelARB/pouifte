@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_date_full_pattern">EEEE, d. MMMM yyyy · HH:mm</string>
+    <string name="history_delete_dialog_title">Diese Einheit löschen?</string>
+    <string name="history_delete_dialog_message">Die Messwerte und die FIT-Datei werden gelöscht. Der Fortschritt der Tour bleibt unverändert.</string>
+    <string name="history_delete">Löschen</string>
+    <string name="history_cancel">Abbrechen</string>
+    <string name="history_session">Einheit</string>
+    <string name="history_title">Verlauf — %1$s</string>
+    <string name="history_delete_session_cd">Einheit löschen</string>
+    <string name="history_share_fit_cd">FIT teilen</string>
+    <string name="history_empty_title">Keine Einheiten</string>
+    <string name="history_empty_message">Deine Einheiten erscheinen hier nach deiner ersten Fahrt.</string>
+    <string name="history_avg_watts">Ø W</string>
+    <string name="history_stat_distance">Strecke</string>
+    <string name="history_stat_duration">Dauer</string>
+    <string name="history_stat_power_avg">Ø Leistung</string>
+    <string name="history_stat_power_max">Max. Leistung</string>
+    <string name="history_stat_energy">Energie</string>
+    <string name="history_stat_elevation">Höhenmeter</string>
+    <string name="history_stat_hr_avg">Ø HF</string>
+    <string name="history_stat_hr_max">Max. HF</string>
+    <string name="history_stat_hr">Herzfrequenz</string>
+    <string name="history_no_sensor">kein Sensor</string>
+    <string name="history_chart_power">Leistung (W)</string>
+    <string name="history_chart_hr">Herzfrequenz (bpm)</string>
+    <string name="history_chart_cadence">Kadenz (rpm)</string>
+    <string name="history_share_fit_button">FIT-Datei teilen (%1$d KB)</string>
+    <string name="history_zones_title">Zeit pro Herzfrequenzzone</string>
+    <string name="history_share_chooser">Einheit teilen</string>
+    <plurals name="history_month_sessions">
+        <item quantity="one">%1$d Einheit · %2$.1f km · %3$s</item>
+        <item quantity="other">%1$d Einheiten · %2$.1f km · %3$s</item>
+    </plurals>
+</resources>

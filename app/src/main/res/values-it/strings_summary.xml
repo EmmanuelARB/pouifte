@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- End-of-ride summary: totals, FTP test, threshold warnings. -->
+<resources>
+    <string name="summary_title_done">Sessione terminata</string>
+    <string name="summary_title_discarded">Sessione scartata</string>
+    <string name="summary_discarded_note">Meno di 5 min e 1 km: non è stato registrato nulla.</string>
+    <string name="summary_well_done">Ottima uscita!</string>
+    <string name="summary_stat_distance">Distanza</string>
+    <string name="summary_stat_duration">Durata</string>
+    <string name="summary_stat_avg_power">Potenza media</string>
+    <string name="summary_power_chart">Potenza (W)</string>
+    <string name="summary_power_vs_target_chart">Potenza reale e obiettivo (W)</string>
+    <string name="summary_chart_target_legend">obiettivo dell\'allenamento</string>
+    <string name="summary_hr_chart">Frequenza cardiaca (bpm)</string>
+    <string name="summary_cadence_chart">Cadenza (rpm)</string>
+    <string name="summary_ftp_test_title">Risultato del test FTP</string>
+    <string name="summary_ftp_20min">Potenza media su 20 min: %1$d W</string>
+    <string name="summary_ftp_95">FTP = 95 %%: %1$d W</string>
+    <string name="summary_save_ftp">Salva %1$d W nel profilo</string>
+    <string name="summary_ftp_saved">FTP salvata</string>
+    <string name="summary_ftp_incomplete">Test FTP non conclusivo: lo sforzo di 20 min non è stato completato.</string>
+    <string name="summary_warning_title">Avviso</string>
+    <string name="summary_max_hr_label">FC max %1$d bpm</string>
+    <string name="summary_ftp_label">FTP %1$d W</string>
+    <string name="summary_saved">Salvato</string>
+    <string name="summary_update">Aggiorna: %1$s</string>
+    <string name="summary_close">Chiudi</string>
+</resources>

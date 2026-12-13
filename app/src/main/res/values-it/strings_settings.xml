@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Impostazioni</string>
+    <string name="settings_street_images_step">Distanza tra le immagini stradali</string>
+    <string name="settings_street_images_step_help">Un\'immagine ogni %1$s. Si applica alla preparazione di un viaggio: i viaggi già preparati mantengono la loro distanza.</string>
+    <string name="settings_api_keys">Chiavi API</string>
+    <string name="settings_api_keys_help">Necessarie per preparare un viaggio (percorso e immagini stradali). Salvate solo su questo tablet.</string>
+    <string name="settings_ors_label">OpenRouteService (chiave API)</string>
+    <string name="settings_ors_help_title">Ottenere una chiave OpenRouteService</string>
+    <string name="settings_ors_help">1. Crea un account gratuito su openrouteservice.org.\n2. Apri il Dashboard, poi «Request a token».\n3. Scegli il tipo «Free» e dagli un nome (es. Pouifte).\n4. Copia la chiave mostrata e incollala qui.\nQuota gratuita: circa 2000 richieste al giorno.</string>
+    <string name="settings_mapillary_label">Mapillary (token client)</string>
+    <string name="settings_mapillary_help_title">Ottenere un token Mapillary</string>
+    <string name="settings_mapillary_help">1. Crea un account gratuito su mapillary.com.\n2. Vai su Settings → Developers, poi «Register application».\n3. Dai un nome all\'applicazione e spunta l\'accesso in lettura (read).\n4. Copia il «Client Token» (inizia con MLY|) e incollalo qui.</string>
+    <string name="settings_save">Salva</string>
+    <string name="settings_keys_saved">Chiavi salvate</string>
+    <string name="settings_hide">Nascondi</string>
+    <string name="settings_show">Mostra</string>
+    <string name="settings_help_cd">Come si ottiene?</string>
+    <string name="settings_open_site">Apri il sito web</string>
+</resources>

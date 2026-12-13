@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wake-up screen: devices connect before the ride starts. -->
+<resources>
+    <string name="wake_title">Despierta tus dispositivos</string>
+    <string name="wake_body">Da unas pedaladas para despertar el rodillo y el sensor de cadencia, y ponte la banda de frecuencia cardíaca.</string>
+    <string name="wake_device_trainer">Rodillo</string>
+    <string name="wake_device_hr">Sensor de frecuencia cardíaca</string>
+    <string name="wake_device_cadence">Sensor de cadencia</string>
+    <string name="wake_optional">opcional</string>
+    <string name="wake_trainer_needed">El rodillo es necesario para empezar.</string>
+    <string name="wake_cancel">Cancelar</string>
+    <string name="wake_rescan">Buscar de nuevo</string>
+    <string name="wake_begin">Empezar</string>
+    <string name="wake_begin_anyway">Empezar de todos modos</string>
+</resources>

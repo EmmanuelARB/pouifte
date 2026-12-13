@@ -13,9 +13,12 @@ object AppLanguage {
     const val SYSTEM = "system"
     const val FRENCH = "fr"
     const val ENGLISH = "en"
+    const val SPANISH = "es"
+    const val GERMAN = "de"
+    const val ITALIAN = "it"
 
     /** Order shown in the profile editor. Must match `res/xml/locales_config.xml`. */
-    val CHOICES = listOf(SYSTEM, FRENCH, ENGLISH)
+    val CHOICES = listOf(SYSTEM, FRENCH, ENGLISH, SPANISH, GERMAN, ITALIAN)
 
     /** Unknown or legacy values mean "follow the system". */
     fun normalize(value: String?): String = if (value in CHOICES) value!! else SYSTEM

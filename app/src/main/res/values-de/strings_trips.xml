@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trips_mobile_data_title">Mobile Daten</string>
+    <string name="trips_mobile_data_message">Du bist nicht mit einem WLAN verbunden. Die Vorbereitung von „%1$s“ lädt die Karte und die Straßenbilder herunter: etwa %2$d MB, bei langen Touren mehr. Trotzdem fortfahren?</string>
+    <string name="trips_download">Herunterladen</string>
+    <string name="trips_cancel">Abbrechen</string>
+    <string name="trips_history_cd">Verlauf</string>
+    <string name="trips_new_trip_cd">Neue Tour</string>
+    <string name="trips_empty_title">Keine Touren</string>
+    <string name="trips_empty_message">Erstelle die erste mit der +-Taste.</string>
+    <string name="trips_keys_missing">API-Schlüssel fehlen: Gib sie in den Einstellungen ein</string>
+    <string name="trips_preparing_progress">Vorbereitung: %1$s</string>
+    <string name="trips_status_draft">Vorzubereiten: Karte und Straßenbilder müssen heruntergeladen werden.</string>
+    <string name="trips_status_interrupted">Vorbereitung unterbrochen: Starte sie neu, um fortzufahren.</string>
+    <string name="trips_distance">Strecke</string>
+    <string name="trips_ascent">Anstieg</string>
+    <string name="trips_resume_preparation">Vorbereitung fortsetzen</string>
+    <string name="trips_prepare">Vorbereiten</string>
+    <string name="trips_ride">Fahren</string>
+    <string name="trips_workout">Training</string>
+    <string name="trips_badge_preparing">in Vorbereitung</string>
+    <string name="trips_badge_draft">Entwurf</string>
+    <string name="trips_badge_ready">bereit</string>
+    <string name="trips_badge_ongoing">läuft</string>
+    <string name="trips_badge_finished">beendet</string>
+    <string name="trips_more_actions_cd">Weitere Aktionen</string>
+    <string name="trips_delete">Löschen</string>
+</resources>

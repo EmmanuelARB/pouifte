@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wake-up screen: devices connect before the ride starts. -->
+<resources>
+    <string name="wake_title">Geräte aufwecken</string>
+    <string name="wake_body">Trete ein paar Mal in die Pedale, um den Trainer und den Kadenzsensor aufzuwecken, und lege deinen Herzfrequenzgurt an.</string>
+    <string name="wake_device_trainer">Trainer</string>
+    <string name="wake_device_hr">Herzfrequenzsensor</string>
+    <string name="wake_device_cadence">Kadenzsensor</string>
+    <string name="wake_optional">optional</string>
+    <string name="wake_trainer_needed">Zum Starten wird der Trainer benötigt.</string>
+    <string name="wake_cancel">Abbrechen</string>
+    <string name="wake_rescan">Erneut suchen</string>
+    <string name="wake_begin">Starten</string>
+    <string name="wake_begin_anyway">Trotzdem starten</string>
+</resources>

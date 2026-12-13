@@ -4,4 +4,7 @@
     <string name="profiles_language_system">System</string>
     <string name="profiles_language_fr">Français</string>
     <string name="profiles_language_en">English</string>
+    <string name="profiles_language_es">Español</string>
+    <string name="profiles_language_de">Deutsch</string>
+    <string name="profiles_language_it">Italiano</string>
 </resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TripPrepareService: preparation progress, notifications, error messages. -->
+<resources>
+    <string name="prep_notification_initial">Preparando el viaje…</string>
+    <string name="prep_progress_starting">iniciando</string>
+    <string name="prep_error_no_keys">Faltan las claves de API: introdúcelas en Ajustes.</string>
+    <string name="prep_error_no_waypoints">Viaje sin puntos de paso.</string>
+    <string name="prep_error_interrupted">Preparación interrumpida (%1$s). %2$d teselas conservadas: vuelve a lanzarla para reanudar.</string>
+    <string name="prep_phase_routing">Calculando la ruta…</string>
+    <string name="prep_phase_corridor">Corredor del mapa…</string>
+    <string name="prep_phase_plan">Plan de descarga…</string>
+    <string name="prep_phase_tiles">Mapa sin conexión: %1$d / %2$d teselas</string>
+    <string name="prep_phase_places">Localidades a lo largo de la ruta…</string>
+    <string name="prep_phase_images">Imágenes de calle: %1$d / %2$d km</string>
+    <string name="prep_phase_done">Listo.</string>
+    <string name="prep_done_notification">«%1$s» listo: %2$.0f km, %3$d teselas.</string>
+    <string name="prep_channel_name">Preparación del viaje</string>
+</resources>

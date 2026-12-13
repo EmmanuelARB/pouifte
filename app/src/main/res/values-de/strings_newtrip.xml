@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="newtrip_title">Neue Tour</string>
+    <string name="newtrip_departure">Start</string>
+    <string name="newtrip_arrival">Ziel</string>
+    <string name="newtrip_search_departure">Start suchen</string>
+    <string name="newtrip_search_arrival">Ziel suchen</string>
+    <string name="newtrip_hint_choose_departure">Wähle zuerst den Start.</string>
+    <string name="newtrip_choose_arrival">Wähle das Ziel und suche es dann.</string>
+    <string name="newtrip_cancel">Abbrechen</string>
+    <string name="newtrip_create">Tour erstellen</string>
+    <string name="newtrip_change">Ändern</string>
+    <string name="newtrip_field_search_label">%1$s (Suche)</string>
+    <string name="newtrip_searching">Suche läuft…</string>
+    <string name="newtrip_search_error">Suche fehlgeschlagen: %1$s</string>
+</resources>

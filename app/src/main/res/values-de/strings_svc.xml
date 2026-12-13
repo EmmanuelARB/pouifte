@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SessionService: session notifications, status and error messages. -->
+<resources>
+    <string name="svc_connecting_to_trainer">Verbindung zum Trainer wird hergestellt…</string>
+    <string name="svc_trip_or_profile_missing">Tour oder Profil nicht gefunden, oder Karte nicht vorbereitet.</string>
+    <string name="svc_workout_needs_ftp">Training nicht verfügbar: Gib deine FTP im Profil ein.</string>
+    <string name="svc_link_searching_trainer">Suche nach dem Trainer…</string>
+    <string name="svc_notify_trip_finished">Ziel erreicht! Beende die Einheit, wann du möchtest.</string>
+    <string name="svc_notify_workout_done">Training abgeschlossen, du kannst frei weiterfahren.</string>
+    <string name="svc_paused">Pausiert</string>
+    <string name="svc_session_done_km">Einheit beendet: %1$.1f km</string>
+    <string name="svc_channel_sessions">Einheiten</string>
+    <string name="svc_notification_title">Pouifte — Einheit läuft</string>
+    <string name="svc_action_pause">Pause</string>
+    <string name="svc_action_resume">Fortsetzen</string>
+    <string name="svc_action_end">Beenden</string>
+</resources>

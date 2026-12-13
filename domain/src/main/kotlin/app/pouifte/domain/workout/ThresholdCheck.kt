@@ -185,6 +185,15 @@ object ThresholdCheck {
         Lang.EN ->
             "Based on this workout${if (history) " and previous ones" else ""}, your max heart rate is probably " +
                 "higher: you held $heldBpm bpm while it is set to $setBpm bpm."
+        Lang.ES ->
+            "Según este entrenamiento${if (history) " y los anteriores" else ""}, es probable que tu FC máx. sea " +
+                "más alta: mantuviste $heldBpm lpm mientras que está configurada en $setBpm lpm."
+        Lang.DE ->
+            "Nach diesem Training${if (history) " und den vorherigen" else ""} ist deine maximale Herzfrequenz " +
+                "wahrscheinlich höher: Du hast $heldBpm bpm gehalten, eingestellt sind $setBpm bpm."
+        Lang.IT ->
+            "In base a questo allenamento${if (history) " e ai precedenti" else ""}, è probabile che la tua FC max sia " +
+                "più alta: hai mantenuto $heldBpm bpm mentre è impostata a $setBpm bpm."
     }
 
     private fun ftpLowEstimateMessage(lang: Lang, history: Boolean, suggestedW: Int, setW: Int): String = when (lang) {
@@ -194,6 +203,15 @@ object ThresholdCheck {
         Lang.EN ->
             "Based on this workout${if (history) " and previous ones" else ""}, your FTP is probably higher: " +
                 "about $suggestedW W versus $setW W set."
+        Lang.ES ->
+            "Según este entrenamiento${if (history) " y los anteriores" else ""}, es probable que tu FTP sea más alta: " +
+                "unos $suggestedW W frente a los $setW W configurados."
+        Lang.DE ->
+            "Nach diesem Training${if (history) " und den vorherigen" else ""} ist deine FTP wahrscheinlich höher: " +
+                "etwa $suggestedW W gegenüber eingestellten $setW W."
+        Lang.IT ->
+            "In base a questo allenamento${if (history) " e ai precedenti" else ""}, è probabile che la tua FTP sia più alta: " +
+                "circa $suggestedW W contro i $setW W impostati."
     }
 
     private fun ftpLowHeartRateMessage(lang: Lang): String = when (lang) {
@@ -204,6 +222,15 @@ object ThresholdCheck {
         Lang.EN ->
             "Based on this workout, your FTP is probably higher: your sustained blocks above 85 % of your FTP " +
                 "were ridden at a very low heart rate (or your max heart rate is set too high)."
+        Lang.ES ->
+            "Según este entrenamiento, es probable que tu FTP sea más alta: tus bloques sostenidos por encima del 85 % de la FTP " +
+                "se hicieron con una frecuencia cardíaca muy baja (o tu FC máx. está configurada demasiado alta)."
+        Lang.DE ->
+            "Nach diesem Training ist deine FTP wahrscheinlich höher: Deine anhaltenden Blöcke über 85 % der FTP " +
+                "wurden mit sehr niedriger Herzfrequenz gefahren (oder deine maximale Herzfrequenz ist zu hoch eingestellt)."
+        Lang.IT ->
+            "In base a questo allenamento, è probabile che la tua FTP sia più alta: i tuoi blocchi sostenuti oltre l'85 % della FTP " +
+                "sono stati pedalati a una frequenza cardiaca molto bassa (oppure la tua FC max è impostata troppo alta)."
     }
 
     private fun ftpHighMessage(lang: Lang): String = when (lang) {
@@ -213,6 +240,15 @@ object ThresholdCheck {
         Lang.EN ->
             "Based on this workout, your FTP is probably lower: blocks of more than 5 min below your FTP " +
                 "brought you close to your max heart rate."
+        Lang.ES ->
+            "Según este entrenamiento, es probable que tu FTP sea más baja: bloques de más de 5 min por debajo de la FTP " +
+                "te llevaron cerca de tu FC máx."
+        Lang.DE ->
+            "Nach diesem Training ist deine FTP wahrscheinlich niedriger: Blöcke von mehr als 5 min unterhalb der FTP " +
+                "haben dich nahe an deine maximale Herzfrequenz gebracht."
+        Lang.IT ->
+            "In base a questo allenamento, è probabile che la tua FTP sia più bassa: blocchi di oltre 5 min sotto la FTP " +
+                "ti hanno portato vicino alla tua FC max."
     }
 
     private data class Block(val fraction: Double, val hrRatio: Double, val powerRatio: Double)

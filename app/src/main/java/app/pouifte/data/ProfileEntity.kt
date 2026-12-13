@@ -20,7 +20,7 @@ data class ProfileEntity(
     val riderFemale: Boolean = false,
     /** Functional threshold power in watts, the base of the training targets. 0 = unknown. */
     val ftpW: Int = 0,
-    /** Interface language: [AppLanguage.SYSTEM] (follow Android), "fr" or "en". */
+    /** Interface language: [AppLanguage.SYSTEM] (follow Android), "fr", "en", "es", "de" or "it". */
     val language: String = AppLanguage.SYSTEM,
     val createdAtMs: Long,
 )

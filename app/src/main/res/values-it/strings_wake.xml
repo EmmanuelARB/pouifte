@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wake-up screen: devices connect before the ride starts. -->
+<resources>
+    <string name="wake_title">Risveglia i tuoi dispositivi</string>
+    <string name="wake_body">Pedala qualche giro per svegliare il rullo e il sensore di cadenza, e indossa la fascia cardio.</string>
+    <string name="wake_device_trainer">Rullo</string>
+    <string name="wake_device_hr">Sensore di frequenza cardiaca</string>
+    <string name="wake_device_cadence">Sensore di cadenza</string>
+    <string name="wake_optional">facoltativo</string>
+    <string name="wake_trainer_needed">Il rullo è necessario per iniziare.</string>
+    <string name="wake_cancel">Annulla</string>
+    <string name="wake_rescan">Cerca di nuovo</string>
+    <string name="wake_begin">Inizia</string>
+    <string name="wake_begin_anyway">Inizia comunque</string>
+</resources>

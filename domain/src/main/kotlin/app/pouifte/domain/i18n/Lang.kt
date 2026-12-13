@@ -7,10 +7,16 @@ package app.pouifte.domain.i18n
  */
 enum class Lang(val tag: String) {
     EN("en"),
-    FR("fr");
+    FR("fr"),
+    ES("es"),
+    DE("de"),
+    IT("it");
 
     companion object {
-        /** `"fr"`, `"fr-CA"`, `"FR"` -> FR; anything else -> EN. */
-        fun of(tag: String?): Lang = if (tag != null && tag.trim().lowercase().startsWith("fr")) FR else EN
+        /** `"fr"`, `"fr-CA"`, `"FR"` -> FR (same for es, de, it); anything else -> EN. */
+        fun of(tag: String?): Lang {
+            val t = tag?.trim()?.lowercase() ?: return EN
+            return entries.firstOrNull { it != EN && t.startsWith(it.tag) } ?: EN
+        }
     }
 }

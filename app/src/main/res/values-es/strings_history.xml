@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_date_full_pattern">EEEE, d \'de\' MMMM \'de\' yyyy · HH:mm</string>
+    <string name="history_delete_dialog_title">¿Eliminar esta sesión?</string>
+    <string name="history_delete_dialog_message">Se borrarán las mediciones y el archivo FIT. El progreso del viaje no cambia.</string>
+    <string name="history_delete">Eliminar</string>
+    <string name="history_cancel">Cancelar</string>
+    <string name="history_session">Sesión</string>
+    <string name="history_title">Historial — %1$s</string>
+    <string name="history_delete_session_cd">Eliminar la sesión</string>
+    <string name="history_share_fit_cd">Compartir el FIT</string>
+    <string name="history_empty_title">Sin sesiones</string>
+    <string name="history_empty_message">Tus sesiones aparecerán aquí después de tu primera salida.</string>
+    <string name="history_avg_watts">W medios</string>
+    <string name="history_stat_distance">Distancia</string>
+    <string name="history_stat_duration">Duración</string>
+    <string name="history_stat_power_avg">Potencia media</string>
+    <string name="history_stat_power_max">Potencia máx.</string>
+    <string name="history_stat_energy">Energía</string>
+    <string name="history_stat_elevation">Desnivel</string>
+    <string name="history_stat_hr_avg">FC media</string>
+    <string name="history_stat_hr_max">FC máx.</string>
+    <string name="history_stat_hr">Frecuencia cardíaca</string>
+    <string name="history_no_sensor">sin sensor</string>
+    <string name="history_chart_power">Potencia (W)</string>
+    <string name="history_chart_hr">Frecuencia cardíaca (lpm)</string>
+    <string name="history_chart_cadence">Cadencia (rpm)</string>
+    <string name="history_share_fit_button">Compartir archivo FIT (%1$d KB)</string>
+    <string name="history_zones_title">Tiempo por zona de frecuencia cardíaca</string>
+    <string name="history_share_chooser">Compartir sesión</string>
+    <plurals name="history_month_sessions">
+        <item quantity="one">%1$d sesión · %2$.1f km · %3$s</item>
+        <item quantity="many">%1$d sesiones · %2$.1f km · %3$s</item>
+        <item quantity="other">%1$d sesiones · %2$.1f km · %3$s</item>
+    </plurals>
+</resources>

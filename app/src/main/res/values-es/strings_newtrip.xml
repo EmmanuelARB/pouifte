@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="newtrip_title">Nuevo viaje</string>
+    <string name="newtrip_departure">Salida</string>
+    <string name="newtrip_arrival">Llegada</string>
+    <string name="newtrip_search_departure">Buscar la salida</string>
+    <string name="newtrip_search_arrival">Buscar la llegada</string>
+    <string name="newtrip_hint_choose_departure">Elige primero la salida.</string>
+    <string name="newtrip_choose_arrival">Elige la llegada y luego búscala.</string>
+    <string name="newtrip_cancel">Cancelar</string>
+    <string name="newtrip_create">Crear viaje</string>
+    <string name="newtrip_change">Cambiar</string>
+    <string name="newtrip_field_search_label">%1$s (buscar)</string>
+    <string name="newtrip_searching">Buscando…</string>
+    <string name="newtrip_search_error">La búsqueda ha fallado: %1$s</string>
+</resources>

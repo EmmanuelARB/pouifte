@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trips_mobile_data_title">Dati mobili</string>
+    <string name="trips_mobile_data_message">Non sei connesso a una rete Wi-Fi. La preparazione di «%1$s» scarica la mappa e le immagini stradali: circa %2$d MB, di più se il viaggio è lungo. Continuare comunque?</string>
+    <string name="trips_download">Scarica</string>
+    <string name="trips_cancel">Annulla</string>
+    <string name="trips_history_cd">Cronologia</string>
+    <string name="trips_new_trip_cd">Nuovo viaggio</string>
+    <string name="trips_empty_title">Nessun viaggio</string>
+    <string name="trips_empty_message">Crea il primo con il pulsante +.</string>
+    <string name="trips_keys_missing">Chiavi API mancanti: inseriscile nelle Impostazioni</string>
+    <string name="trips_preparing_progress">Preparazione: %1$s</string>
+    <string name="trips_status_draft">Da preparare: mappa e immagini stradali da scaricare.</string>
+    <string name="trips_status_interrupted">Preparazione interrotta: riavviala per riprendere.</string>
+    <string name="trips_distance">Distanza</string>
+    <string name="trips_ascent">Salita</string>
+    <string name="trips_resume_preparation">Riprendi la preparazione</string>
+    <string name="trips_prepare">Prepara</string>
+    <string name="trips_ride">Pedala</string>
+    <string name="trips_workout">Allenamento</string>
+    <string name="trips_badge_preparing">in preparazione</string>
+    <string name="trips_badge_draft">bozza</string>
+    <string name="trips_badge_ready">pronto</string>
+    <string name="trips_badge_ongoing">in corso</string>
+    <string name="trips_badge_finished">terminato</string>
+    <string name="trips_more_actions_cd">Altre azioni</string>
+    <string name="trips_delete">Elimina</string>
+</resources>

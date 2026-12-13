@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- BLE links: trainer (FE-C/FTMS), heart rate strap, cadence sensor. -->
+<resources>
+    <string name="trainer_scan_failed">La búsqueda ha fallado (%1$d)</string>
+    <string name="trainer_bluetooth_off">Bluetooth desactivado</string>
+    <string name="trainer_searching">Buscando el rodillo…</string>
+    <string name="trainer_not_found">Rodillo no encontrado</string>
+    <string name="trainer_connecting">Conectando…</string>
+    <string name="trainer_connected_discovering">Conectado, descubriendo servicios…</string>
+    <string name="trainer_disconnected">Desconectado (estado %1$d)</string>
+    <string name="trainer_ready_fec">Listo (FE-C)</string>
+    <string name="trainer_ready_ftms">Listo (FTMS)</string>
+    <string name="trainer_no_fec_ftms">Rodillo sin FE-C ni FTMS</string>
+
+    <string name="trainer_hr_scan_failed">la búsqueda ha fallado (%1$d)</string>
+    <string name="trainer_hr_searching">buscando…</string>
+    <string name="trainer_hr_absent">sin sensor</string>
+    <string name="trainer_hr_connecting">conectando…</string>
+    <string name="trainer_hr_disconnected">desconectado (%1$d)</string>
+    <string name="trainer_hr_no_service">falta el servicio</string>
+    <string name="trainer_hr_ready">listo</string>
+
+    <string name="trainer_cadence_scan_failed">la búsqueda ha fallado (%1$d)</string>
+    <string name="trainer_cadence_searching">buscando…</string>
+    <string name="trainer_cadence_absent">sin sensor</string>
+    <string name="trainer_cadence_connecting">conectando…</string>
+    <string name="trainer_cadence_disconnected">desconectado (%1$d)</string>
+    <string name="trainer_cadence_no_service">falta el servicio</string>
+    <string name="trainer_cadence_ready">listo</string>
+    <string name="trainer_cadence_rpm">%1$d rpm</string>
+</resources>

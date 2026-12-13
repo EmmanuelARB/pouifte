@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profiles_error_mass">Das Gewicht muss zwischen 20 und 250 kg liegen</string>
+    <string name="profiles_error_height">Die Größe muss zwischen 1,0 und 2,3 m liegen</string>
+    <string name="profiles_error_bike">Das Radgewicht muss zwischen 3 und 40 kg liegen</string>
+    <string name="profiles_error_difficulty">Die Schwierigkeit muss zwischen 0 und 200 % liegen</string>
+    <string name="profiles_error_power_correction">Die Leistungskorrektur muss zwischen 0,5 und 1,5 liegen</string>
+    <string name="profiles_error_max_hr">Max. HF: leer lassen oder zwischen 100 und 230 bpm</string>
+    <string name="profiles_error_ftp">FTP: leer lassen oder zwischen 50 und 600 W</string>
+</resources>

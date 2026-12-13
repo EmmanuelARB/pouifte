@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="preview_title">Tour</string>
+    <string name="preview_loading">Wird geladen…</string>
+    <string name="preview_resume">Fortsetzen</string>
+    <string name="preview_ride">Fahren</string>
+    <string name="preview_workout">Training</string>
+    <string name="preview_finished">Tour beendet.</string>
+    <string name="preview_remaining">Verbleibend</string>
+    <string name="preview_ascent_up">Anstieg</string>
+    <string name="preview_ascent_up_value">%1$.0f m (%2$.0f absolviert, %3$.0f verbleibend)</string>
+    <string name="preview_ascent_down">Abstieg</string>
+    <string name="preview_altitude">Höhe</string>
+    <string name="preview_altitude_value">min. %1$.0f · max. %2$.0f · hier %3$.0f m</string>
+    <string name="preview_max_grade">Max. Steigung</string>
+    <string name="preview_max_grade_value">%1$.1f %% bei km %2$.0f</string>
+    <string name="preview_sessions">Einheiten</string>
+    <string name="preview_no_sessions">noch keine</string>
+    <string name="preview_avg_speed">Durchschnittsgeschwindigkeit</string>
+    <string name="preview_eta_remaining">Noch zu fahren</string>
+    <string name="preview_eta_value">etwa %1$s in diesem Tempo</string>
+    <string name="preview_next_places">Orte voraus</string>
+    <string name="preview_in_km">in %1$.0f km</string>
+</resources>

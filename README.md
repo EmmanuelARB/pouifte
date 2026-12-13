@@ -24,8 +24,8 @@ https://www.youtube.com/watch?v=MO9frb3jFVw
 
 - **Profiles**: one per rider (weight, height, bike weight, max heart rate, FTP, difficulty
   factor, 3D cyclist man/woman, interface language). Each profile has its own trips and history.
-- **French and English interface**: a *Language* setting in each profile (default **System**,
-  which follows Android's language; any other system language falls back to English).
+- **Interface in English, French, Spanish, German and Italian**: a *Language* setting in each profile (default **System**,
+  which follows Android's language; any other system language falls back to English). The Spanish, German and Italian translations were machine-generated from the English strings and have not been reviewed by native speakers.
 - **Trips prepared on the device**: geocoding of the start and end, cycling route with elevation,
   offline map of the corridor around the route, towns along the way and street photos every
   0.5 / 1 / 2 / 5 km. Preparation is **resumable**: an interrupted download only fetches what is missing.

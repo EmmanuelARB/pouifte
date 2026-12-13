@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Workout picker and ride panel (training mode). -->
+    <string name="workout_title">Allenamento</string>
+    <string name="workout_need_ftp">Imposta la tua FTP nel profilo (matita nell\'elenco dei profili): gli obiettivi di potenza sono percentuali di essa. Puoi anche misurarla con il test FTP qui sotto.</string>
+    <string name="workout_ftp_info">FTP %1$d W · il rullo mantiene i watt richiesti, la tua velocità sullo schermo segue i tuoi watt reali e la pendenza del profilo.</string>
+    <string name="workout_duration_chip">%1$d min</string>
+    <string name="workout_ftp_test_chip">Test FTP</string>
+    <string name="workout_duration_15">15 min: senza riscaldamento né defaticamento.</string>
+    <string name="workout_duration_full">%1$d min in totale: 5 min di riscaldamento, %2$d min di lavoro, 5 min di defaticamento.</string>
+    <string name="workout_ftp_test_note">Funziona anche senza FTP impostata. Al termine, la FTP misurata può essere salvata nel tuo profilo.</string>
+    <string name="workout_efforts_summary">media %1$d W · circa %2$d kJ · %3$s</string>
+
+    <!-- Ride panel. -->
+    <string name="workout_done">Allenamento completato — pedala liberamente</string>
+    <string name="workout_step_remaining">%1$s rimanenti · %2$s in totale</string>
+    <string name="workout_target_w">Obiettivo %1$d W</string>
+    <string name="workout_free_effort">Sforzo libero</string>
+    <string name="workout_actual_w">Reale %1$d W</string>
+    <string name="workout_next_free">%1$s · libero</string>
+    <string name="workout_next_target">%1$s · %2$d W</string>
+    <string name="workout_next">A seguire: %1$s</string>
+    <string name="workout_cadence_none">Cadenza %1$d–%2$d rpm · reale %3$s</string>
+    <string name="workout_cadence_low">Cadenza %1$d–%2$d rpm · reale %3$s  ↑ pedala più veloce</string>
+    <string name="workout_cadence_high">Cadenza %1$d–%2$d rpm · reale %3$s  ↓ rallenta</string>
+    <string name="workout_cadence_ok">Cadenza %1$d–%2$d rpm · reale %3$s  ✓</string>
+
+    <!-- Step countdown over the map. -->
+    <string name="workout_countdown_watts">Passaggio a %1$d W tra</string>
+    <string name="workout_countdown_free">Sforzo libero tra</string>
+
+    <plurals name="workout_effort_blocks">
+        <item quantity="one">%1$d blocco di lavoro</item>
+        <item quantity="many">%1$d blocchi di lavoro</item>
+        <item quantity="other">%1$d blocchi di lavoro</item>
+    </plurals>
+</resources>
