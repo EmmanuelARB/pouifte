@@ -1,17 +1,19 @@
 # Pouifte
 
-Application de sorties vélo : planification d'itinéraire (routing offline via PMTiles),
-sessions en direct avec home trainer connecté en Bluetooth (FE-C/FTMS/CPS), enregistrement
-au format FIT et images de rue le long du parcours.
+[🇫🇷 Français](README.fr.md) | 🇬🇧 English
 
-- `:domain` — module Kotlin/JVM pur (physique, protocoles, géométrie, moteur de session)
-- `:app` — application Android (Compose, MapLibre, service BLE en foreground)
+Cycling ride app: route planning (offline routing via PMTiles), live sessions with a
+Bluetooth smart trainer (FE-C/FTMS/CPS), FIT file recording and street-level images along
+the route.
+
+- `:domain` — pure Kotlin/JVM module (physics, protocols, geometry, session engine)
+- `:app` — Android app (Compose, MapLibre, foreground BLE service)
 
 ## Inspiration
 
-L'idée de cette application s'inspire de cette vidéo :
+The idea for this app was inspired by this video:
 https://www.youtube.com/watch?v=MO9frb3jFVw
 
 ## Documentation
 
-Voir le dossier [`docs/`](docs/) (décisions, modèle de données, bilan des spikes).
+See the [`docs/`](docs/) folder (decisions, data model, spikes summary).
