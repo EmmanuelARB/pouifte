@@ -41,6 +41,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.pouifte.R
+import app.pouifte.session.LinkState
+import app.pouifte.session.LinkStatus
 import app.pouifte.session.SessionUiState
 import app.pouifte.ui.components.CenteredContent
 import app.pouifte.ui.theme.DarkSurface
@@ -76,16 +78,16 @@ fun WakeUpScreen(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.l),
                 ) {
                     DeviceCard(
-                        Icons.Default.PedalBike, stringResource(R.string.wake_device_trainer), state.trainerConnected, state.linkState,
+                        Icons.Default.PedalBike, stringResource(R.string.wake_device_trainer), state.trainerLink,
                         required = true, Modifier.weight(1f).fillMaxHeight(),
                     )
                     DeviceCard(
-                        Icons.Default.Favorite, stringResource(R.string.wake_device_hr), state.hrConnected,
-                        state.hrLinkState.substringAfter(": ", state.hrLinkState), required = false, Modifier.weight(1f).fillMaxHeight(),
+                        Icons.Default.Favorite, stringResource(R.string.wake_device_hr), state.hrLink,
+                        required = false, Modifier.weight(1f).fillMaxHeight(),
                     )
                     DeviceCard(
-                        Icons.Default.Sync, stringResource(R.string.wake_device_cadence), state.cadenceConnected,
-                        state.cadenceLinkState.substringAfter(": ", state.cadenceLinkState), required = false, Modifier.weight(1f).fillMaxHeight(),
+                        Icons.Default.Sync, stringResource(R.string.wake_device_cadence), state.cadenceLink,
+                        required = false, Modifier.weight(1f).fillMaxHeight(),
                     )
                 }
                 Spacer(Modifier.weight(1f))
@@ -129,13 +131,12 @@ fun WakeUpScreen(
 private fun DeviceCard(
     icon: ImageVector,
     name: String,
-    connected: Boolean,
-    detail: String,
+    link: LinkState,
     required: Boolean,
     modifier: Modifier,
 ) {
     val colors = PouifteTheme.colors
-    val status = linkStatus(connected, detail)
+    val status = link.status
     val tint by animateColorAsState(
         when (status) {
             LinkStatus.OK -> colors.success
@@ -177,7 +178,7 @@ private fun DeviceCard(
                 LinkStatus.SEARCHING -> Unit
             }
             Text(
-                detail,
+                link.text,
                 Modifier.widthIn(max = 260.dp),
                 style = MaterialTheme.typography.bodyLarge,
                 color = tint,

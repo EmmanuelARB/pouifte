@@ -91,6 +91,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.viewinterop.AndroidView
 import app.pouifte.domain.workout.Workout
 import app.pouifte.domain.workout.WorkoutRunner
+import app.pouifte.session.LinkState
+import app.pouifte.session.LinkStatus
 import app.pouifte.session.SessionUiState
 import app.pouifte.ui.components.ElevationProfile
 import app.pouifte.ui.theme.DarkSurface
@@ -625,16 +627,16 @@ private fun FigureRow(label: String, value: String) {
 private fun LinkPills(state: SessionUiState) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         LinkPill(
-            Icons.Default.PedalBike, stringResource(R.string.ride_link_trainer), linkStatus(state.trainerConnected, state.linkState),
-            state.linkState, required = true, Modifier.weight(1f),
+            Icons.Default.PedalBike, stringResource(R.string.ride_link_trainer), state.trainerLink.status,
+            state.trainerLink.text, required = true, Modifier.weight(1f),
         )
         LinkPill(
-            Icons.Default.Favorite, stringResource(R.string.ride_hr_label), linkStatus(state.hrConnected, state.hrLinkState),
-            state.hrLinkState, required = false, Modifier.weight(1f),
+            Icons.Default.Favorite, stringResource(R.string.ride_hr_label), state.hrLink.status,
+            state.hrLink.text, required = false, Modifier.weight(1f),
         )
         LinkPill(
-            Icons.Default.Sync, stringResource(R.string.ride_link_cadence), linkStatus(state.cadenceConnected, state.cadenceLinkState),
-            state.cadenceLinkState, required = false, Modifier.weight(1f),
+            Icons.Default.Sync, stringResource(R.string.ride_link_cadence), state.cadenceLink.status,
+            state.cadenceLink.text, required = false, Modifier.weight(1f),
         )
     }
 }
@@ -974,9 +976,9 @@ private fun ElevationStrip(state: SessionUiState) {
 private fun sampleRideState(running: Boolean = true) = SessionUiState(
     lobby = false,
     running = running,
-    linkState = "Prêt",
-    hrLinkState = "Cardio : prêt",
-    cadenceLinkState = "Cadence : 88 rpm",
+    trainerLink = LinkState(LinkStatus.OK, "Ready"),
+    hrLink = LinkState(LinkStatus.OK, "Ready"),
+    cadenceLink = LinkState(LinkStatus.OK, "88 rpm"),
     powerW = 210,
     cadenceRpm = 88,
     speedKmh = 25.3,

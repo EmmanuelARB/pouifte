@@ -17,6 +17,8 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import app.pouifte.R
+import app.pouifte.session.LinkState
+import app.pouifte.session.LinkStatus
 import app.pouifte.domain.cadence.CadenceCalculator
 import app.pouifte.domain.cadence.parseCscMeasurement
 import java.util.UUID
@@ -36,7 +38,7 @@ private fun sig(short: Int): UUID =
 class CadenceConnection(
     private val context: Context,
     private val onCadence: (rpm: Int, tMs: Long) -> Unit,
-    private val onLinkState: (String) -> Unit,
+    private val onLinkState: (LinkState) -> Unit,
 ) {
     private val main = Handler(Looper.getMainLooper())
     private val adapter = context.getSystemService(BluetoothManager::class.java).adapter
@@ -75,17 +77,17 @@ class CadenceConnection(
             }
         }
 
-        override fun onScanFailed(errorCode: Int) = onLinkState(context.getString(R.string.trainer_cadence_scan_failed, errorCode))
+        override fun onScanFailed(errorCode: Int) = onLinkState(LinkState(LinkStatus.OFF, context.getString(R.string.trainer_cadence_scan_failed, errorCode)))
     }
 
     fun startScan() {
         val scanner = adapter?.bluetoothLeScanner ?: return
         scanner.startScan(null, ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), scanCallback)
-        onLinkState(context.getString(R.string.trainer_cadence_searching))
+        onLinkState(LinkState(LinkStatus.SEARCHING, context.getString(R.string.trainer_cadence_searching)))
         main.postDelayed({
             if (gatt == null) {
                 stopScan()
-                onLinkState(context.getString(R.string.trainer_cadence_absent))
+                onLinkState(LinkState(LinkStatus.OFF, context.getString(R.string.trainer_cadence_absent)))
             }
         }, 30_000)
     }
@@ -95,7 +97,7 @@ class CadenceConnection(
     }
 
     private fun connect(device: BluetoothDevice) {
-        onLinkState(context.getString(R.string.trainer_cadence_connecting))
+        onLinkState(LinkState(LinkStatus.SEARCHING, context.getString(R.string.trainer_cadence_connecting)))
         gatt = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
     }
 
@@ -116,7 +118,7 @@ class CadenceConnection(
                 if (newState == BluetoothProfile.STATE_CONNECTED) {
                     g.discoverServices()
                 } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-                    onLinkState(context.getString(R.string.trainer_cadence_disconnected, status))
+                    onLinkState(LinkState(LinkStatus.OFF, context.getString(R.string.trainer_cadence_disconnected, status)))
                     runCatching { g.close() }
                     gatt = null
                     main.removeCallbacks(stillCheck)
@@ -132,12 +134,12 @@ class CadenceConnection(
                 val c = g.getService(CSC_SERVICE)?.getCharacteristic(CSC_MEASUREMENT)
                 val cccd = c?.getDescriptor(CCCD)
                 if (c == null || cccd == null) {
-                    onLinkState(context.getString(R.string.trainer_cadence_no_service))
+                    onLinkState(LinkState(LinkStatus.OFF, context.getString(R.string.trainer_cadence_no_service)))
                     return@post
                 }
                 g.setCharacteristicNotification(c, true)
                 g.writeDescriptor(cccd, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
-                onLinkState(context.getString(R.string.trainer_cadence_ready))
+                onLinkState(LinkState(LinkStatus.OK, context.getString(R.string.trainer_cadence_ready)))
                 calculator.reset()
                 lastEventMs = SystemClock.elapsedRealtime()
                 main.removeCallbacks(stillCheck)
@@ -154,7 +156,7 @@ class CadenceConnection(
             val rpm = calculator.update(crank) ?: return
             lastEventMs = now
             main.post {
-                onLinkState(context.getString(R.string.trainer_cadence_rpm, rpm))
+                onLinkState(LinkState(LinkStatus.OK, context.getString(R.string.trainer_cadence_rpm, rpm)))
                 onCadence(rpm, now)
             }
         }

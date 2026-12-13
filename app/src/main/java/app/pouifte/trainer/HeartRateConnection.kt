@@ -18,6 +18,8 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import app.pouifte.R
+import app.pouifte.session.LinkState
+import app.pouifte.session.LinkStatus
 import app.pouifte.domain.hr.parseHeartRateMeasurement
 import java.util.UUID
 
@@ -35,7 +37,7 @@ private fun hrvSig(short: Int): UUID =
 class HeartRateConnection(
     private val context: Context,
     private val onHeartRate: (bpm: Int, tMs: Long) -> Unit,
-    private val onLinkState: (String) -> Unit,
+    private val onLinkState: (LinkState) -> Unit,
 ) {
     private val main = Handler(Looper.getMainLooper())
     private val adapter = context.getSystemService(BluetoothManager::class.java).adapter
@@ -53,7 +55,7 @@ class HeartRateConnection(
             }
         }
 
-        override fun onScanFailed(errorCode: Int) = onLinkState(context.getString(R.string.trainer_hr_scan_failed, errorCode))
+        override fun onScanFailed(errorCode: Int) = onLinkState(LinkState(LinkStatus.OFF, context.getString(R.string.trainer_hr_scan_failed, errorCode)))
     }
 
     fun startScan() {
@@ -61,11 +63,11 @@ class HeartRateConnection(
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
         // The Heart Rate service is advertised by straps even when bonded, unlike some trainers.
         scanner.startScan(null, settings, scanCallback)
-        onLinkState(context.getString(R.string.trainer_hr_searching))
+        onLinkState(LinkState(LinkStatus.SEARCHING, context.getString(R.string.trainer_hr_searching)))
         main.postDelayed({
             if (gatt == null) {
                 stopScan()
-                onLinkState(context.getString(R.string.trainer_hr_absent))
+                onLinkState(LinkState(LinkStatus.OFF, context.getString(R.string.trainer_hr_absent)))
             }
         }, 20_000)
     }
@@ -75,7 +77,7 @@ class HeartRateConnection(
     }
 
     private fun connect(device: BluetoothDevice) {
-        onLinkState(context.getString(R.string.trainer_hr_connecting))
+        onLinkState(LinkState(LinkStatus.SEARCHING, context.getString(R.string.trainer_hr_connecting)))
         gatt = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
     }
 
@@ -106,7 +108,7 @@ class HeartRateConnection(
             if (newState == BluetoothProfile.STATE_CONNECTED) {
                 g.discoverServices()
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-                onLinkState(context.getString(R.string.trainer_hr_disconnected, status))
+                onLinkState(LinkState(LinkStatus.OFF, context.getString(R.string.trainer_hr_disconnected, status)))
                 runCatching { g.close() }
                 gatt = null
             }
@@ -117,10 +119,10 @@ class HeartRateConnection(
             main.post {
                 val c = g.getService(HR_SERVICE)?.getCharacteristic(HR_MEASUREMENT)
                 if (c == null) {
-                    onLinkState(context.getString(R.string.trainer_hr_no_service))
+                    onLinkState(LinkState(LinkStatus.OFF, context.getString(R.string.trainer_hr_no_service)))
                 } else {
                     subscribe(c)
-                    onLinkState(context.getString(R.string.trainer_hr_ready))
+                    onLinkState(LinkState(LinkStatus.OK, context.getString(R.string.trainer_hr_ready)))
                 }
             }
         }

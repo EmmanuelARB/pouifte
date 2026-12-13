@@ -15,9 +15,7 @@ Decisions taken after the initial specification, with their reason. Newest first
   they are translated in the domain through `domain/i18n/Lang` (`EN`/`FR`), passed as a required
   `lang` parameter (`WorkoutCatalog.*`, `ThresholdCheck.evaluate`). Workout ids do not depend on
   the language (they are stored in the database).
-- **Known coupling**: `SessionUiState.trainerConnected` / `LinkStatus` still recognise link states
-  by their text ("Prêt"/"Ready", failure words in both languages). A structured status enum would
-  be cleaner.
+- **Link states are structured**: `LinkState(status: OK|SEARCHING|OFF, text)` per Bluetooth link; the logic and colours use `status`, `text` is display only (nothing parses it).
 - Translation work was done by delegated workers, reviewed and compiled by the supervisor.
 
 ## 2026-12-06 (resumable preparation)

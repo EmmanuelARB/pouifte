@@ -12,20 +12,20 @@
     <string name="trainer_ready_ftms">Ready (FTMS)</string>
     <string name="trainer_no_fec_ftms">Trainer without FE-C or FTMS</string>
 
-    <string name="trainer_hr_scan_failed">HR: scan failed (%1$d)</string>
-    <string name="trainer_hr_searching">HR: searching…</string>
-    <string name="trainer_hr_absent">HR: no sensor</string>
-    <string name="trainer_hr_connecting">HR: connecting…</string>
-    <string name="trainer_hr_disconnected">HR: disconnected (%1$d)</string>
-    <string name="trainer_hr_no_service">HR: service missing</string>
-    <string name="trainer_hr_ready">HR: ready</string>
+    <string name="trainer_hr_scan_failed">scan failed (%1$d)</string>
+    <string name="trainer_hr_searching">searching…</string>
+    <string name="trainer_hr_absent">no sensor</string>
+    <string name="trainer_hr_connecting">connecting…</string>
+    <string name="trainer_hr_disconnected">disconnected (%1$d)</string>
+    <string name="trainer_hr_no_service">service missing</string>
+    <string name="trainer_hr_ready">ready</string>
 
-    <string name="trainer_cadence_scan_failed">Cadence: scan failed (%1$d)</string>
-    <string name="trainer_cadence_searching">Cadence: searching…</string>
-    <string name="trainer_cadence_absent">Cadence: no sensor</string>
-    <string name="trainer_cadence_connecting">Cadence: connecting…</string>
-    <string name="trainer_cadence_disconnected">Cadence: disconnected (%1$d)</string>
-    <string name="trainer_cadence_no_service">Cadence: service missing</string>
-    <string name="trainer_cadence_ready">Cadence: ready</string>
-    <string name="trainer_cadence_rpm">Cadence: %1$d rpm</string>
+    <string name="trainer_cadence_scan_failed">scan failed (%1$d)</string>
+    <string name="trainer_cadence_searching">searching…</string>
+    <string name="trainer_cadence_absent">no sensor</string>
+    <string name="trainer_cadence_connecting">connecting…</string>
+    <string name="trainer_cadence_disconnected">disconnected (%1$d)</string>
+    <string name="trainer_cadence_no_service">service missing</string>
+    <string name="trainer_cadence_ready">ready</string>
+    <string name="trainer_cadence_rpm">%1$d rpm</string>
 </resources>

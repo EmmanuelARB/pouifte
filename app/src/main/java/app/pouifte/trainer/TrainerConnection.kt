@@ -18,6 +18,8 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import app.pouifte.R
+import app.pouifte.session.LinkState
+import app.pouifte.session.LinkStatus
 import app.pouifte.domain.trainer.Fec
 import app.pouifte.domain.trainer.FecPage
 import java.util.UUID
@@ -37,7 +39,7 @@ private fun sig(short: Int): UUID =
 class TrainerConnection(
     private val context: Context,
     private val onPower: (watts: Int, cadenceRpm: Int?, tMs: Long) -> Unit,
-    private val onLinkState: (String) -> Unit,
+    private val onLinkState: (LinkState) -> Unit,
 ) {
     private val main = Handler(Looper.getMainLooper())
     private val adapter = context.getSystemService(BluetoothManager::class.java).adapter
@@ -65,7 +67,7 @@ class TrainerConnection(
             }
         }
 
-        override fun onScanFailed(errorCode: Int) = onLinkState(context.getString(R.string.trainer_scan_failed, errorCode))
+        override fun onScanFailed(errorCode: Int) = onLinkState(LinkState(LinkStatus.OFF, context.getString(R.string.trainer_scan_failed, errorCode)))
     }
 
     private fun advertisesFec(result: ScanResult): Boolean =
@@ -74,15 +76,15 @@ class TrainerConnection(
     /** Filtered scan: the Noza S advertises its FE-C service, and matching names cover the rest. */
     fun startScan() {
         val scanner = adapter?.bluetoothLeScanner ?: run {
-            onLinkState(context.getString(R.string.trainer_bluetooth_off))
+            onLinkState(LinkState(LinkStatus.OFF, context.getString(R.string.trainer_bluetooth_off)))
             return
         }
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
         // Unfiltered on purpose: spike 01 showed the Noza S advertising 1818+fec1, but a bonded
         // trainer can stop advertising service UUIDs, which would make a service filter blind.
         scanner.startScan(null, settings, scanCallback)
-        onLinkState(context.getString(R.string.trainer_searching))
-        main.postDelayed({ if (gatt == null) { stopScan(); onLinkState(context.getString(R.string.trainer_not_found)) } }, 20_000)
+        onLinkState(LinkState(LinkStatus.SEARCHING, context.getString(R.string.trainer_searching)))
+        main.postDelayed({ if (gatt == null) { stopScan(); onLinkState(LinkState(LinkStatus.OFF, context.getString(R.string.trainer_not_found))) } }, 20_000)
     }
 
     private fun stopScan() {
@@ -92,7 +94,7 @@ class TrainerConnection(
     // ---- connect ----
 
     private fun connect(device: BluetoothDevice) {
-        onLinkState(context.getString(R.string.trainer_connecting))
+        onLinkState(LinkState(LinkStatus.SEARCHING, context.getString(R.string.trainer_connecting)))
         Log.i(TAG, "connecting to ${device.address}")
         gatt = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
     }
@@ -182,10 +184,10 @@ class TrainerConnection(
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) = main.post {
             Log.i(TAG, "connection state: status=$status newState=$newState")
             if (newState == BluetoothProfile.STATE_CONNECTED) {
-                onLinkState(context.getString(R.string.trainer_connected_discovering))
+                onLinkState(LinkState(LinkStatus.SEARCHING, context.getString(R.string.trainer_connected_discovering)))
                 g.discoverServices()
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-                onLinkState(context.getString(R.string.trainer_disconnected, status))
+                onLinkState(LinkState(LinkStatus.OFF, context.getString(R.string.trainer_disconnected, status)))
                 runCatching { g.close() }
                 gatt = null
                 busy = false
@@ -206,13 +208,13 @@ class TrainerConnection(
             when {
                 fec -> {
                     g.getService(FEC_SERVICE)?.getCharacteristic(FEC_OVER_BLE_RX)?.let(::subscribe)
-                    onLinkState(context.getString(R.string.trainer_ready_fec))
+                    onLinkState(LinkState(LinkStatus.OK, context.getString(R.string.trainer_ready_fec)))
                 }
                 ftms -> {
                     g.getService(FTMS_SERVICE)?.getCharacteristic(sig(0x2AD2))?.let(::subscribe)
-                    onLinkState(context.getString(R.string.trainer_ready_ftms))
+                    onLinkState(LinkState(LinkStatus.OK, context.getString(R.string.trainer_ready_ftms)))
                 }
-                else -> onLinkState(context.getString(R.string.trainer_no_fec_ftms))
+                else -> onLinkState(LinkState(LinkStatus.OFF, context.getString(R.string.trainer_no_fec_ftms)))
             }
             // Cycling Power as a fallback power source; FE-C page 25 wins when both speak.
             g.getService(sig(0x1818))?.getCharacteristic(sig(0x2A63))?.let(::subscribe)

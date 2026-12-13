@@ -12,6 +12,8 @@ import app.pouifte.data.TripStatus
 import app.pouifte.domain.workout.ThresholdIssue
 import app.pouifte.domain.workout.ThresholdWarning
 import app.pouifte.session.SessionResult
+import app.pouifte.session.LinkState
+import app.pouifte.session.LinkStatus
 import app.pouifte.session.SessionUiState
 import app.pouifte.ui.history.HistoryScreen
 import app.pouifte.ui.history.HistoryViewModel
@@ -142,9 +144,9 @@ private fun WakeUpScreenPreview() {
     PouifteTheme {
         WakeUpScreen(
             state = SessionUiState(
-                linkState = "Prêt",
-                hrLinkState = "Cardio : prêt",
-                cadenceLinkState = "Cadence : 90 rpm",
+                trainerLink = LinkState(LinkStatus.OK, "Ready"),
+                hrLink = LinkState(LinkStatus.OK, "Ready"),
+                cadenceLink = LinkState(LinkStatus.OK, "90 rpm"),
             ),
             onBegin = {},
             onRescan = {},
@@ -160,9 +162,9 @@ private fun WakeUpScreenSearchingPreview() {
     PouifteTheme {
         WakeUpScreen(
             state = SessionUiState(
-                linkState = "Recherche…",
-                hrLinkState = "Cardio : prêt",
-                cadenceLinkState = "Cadence : 90 rpm",
+                trainerLink = LinkState(LinkStatus.SEARCHING, "Searching…"),
+                hrLink = LinkState(LinkStatus.OK, "Ready"),
+                cadenceLink = LinkState(LinkStatus.OK, "90 rpm"),
             ),
             onBegin = {},
             onRescan = {},

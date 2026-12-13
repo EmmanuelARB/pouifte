@@ -37,7 +37,8 @@ data class SessionUiState(
     val finished: Boolean = false,
     /** The ride ended before [MIN_SESSION_S] and [MIN_SESSION_M]: nothing was recorded. */
     val discarded: Boolean = false,
-    val linkState: String = "—",
+    /** Trainer link (required to ride). */
+    val trainerLink: LinkState = LinkState(LinkStatus.SEARCHING, "—"),
     val powerW: Int = 0,
     val cadenceRpm: Int? = null,
     val speedKmh: Double = 0.0,
@@ -59,8 +60,8 @@ data class SessionUiState(
     val profileElevations: DoubleArray? = null,
     val heartRateBpm: Int? = null,
     val hrZoneLabel: String? = null,
-    val hrLinkState: String = "Cardio : —",
-    val cadenceLinkState: String = "Cadence : —",
+    val hrLink: LinkState = LinkState(LinkStatus.SEARCHING, "—"),
+    val cadenceLink: LinkState = LinkState(LinkStatus.SEARCHING, "—"),
     val caloriesKcal: Double = 0.0,
     val riderLat: Double? = null,
     val riderLon: Double? = null,
@@ -76,9 +77,9 @@ data class SessionUiState(
     /** Filled when the ride ends, just before [finished]. */
     val result: SessionResult? = null,
 ) {
-    val trainerConnected get() = linkState.startsWith("Prêt") || linkState.startsWith("Ready")
-    val hrConnected get() = hrLinkState.endsWith("prêt") || hrLinkState.endsWith("ready")
-    val cadenceConnected get() = (cadenceLinkState.endsWith("prêt") || cadenceLinkState.endsWith("ready")) || cadenceLinkState.endsWith(" rpm")
+    val trainerConnected get() = trainerLink.isOk
+    val hrConnected get() = hrLink.isOk
+    val cadenceConnected get() = cadenceLink.isOk
 }
 
 /** Process-wide session state: one session at a time, by design. */

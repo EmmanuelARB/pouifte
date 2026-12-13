@@ -46,6 +46,8 @@ import app.pouifte.domain.workout.WorkoutRunner
 import app.pouifte.domain.session.SessionEngine
 import app.pouifte.domain.session.SessionEvent
 import app.pouifte.domain.trip.MapillaryImages
+import app.pouifte.session.LinkState
+import app.pouifte.session.LinkStatus
 import app.pouifte.session.SessionState
 import app.pouifte.trainer.CadenceConnection
 import app.pouifte.trainer.HeartRateConnection
@@ -220,7 +222,7 @@ class SessionService : Service() {
                 tripTotalKm = route.lengthM / 1000,
                 tripDoneKm = engine.state.progressM / 1000,
                 tripRemainingKm = (route.lengthM - engine.state.progressM) / 1000,
-                linkState = getString(R.string.svc_link_searching_trainer),
+                trainerLink = LinkState(LinkStatus.SEARCHING, getString(R.string.svc_link_searching_trainer)),
             )
         }
 
@@ -234,7 +236,7 @@ class SessionService : Service() {
                 val sensorActive = tMs - lastSensorCadenceMs < SENSOR_PRIORITY_MS
                 if (cadence != null && !sensorActive) engine.onCadence(cadence, tMs)
             },
-            onLinkState = { state -> SessionState.update { it.copy(linkState = state) } },
+            onLinkState = { state -> SessionState.update { it.copy(trainerLink = state) } },
         ).also { it.startScan() }
 
         // Cardio strap: independent link, a missing strap must never disturb the ride.
@@ -249,7 +251,7 @@ class SessionService : Service() {
                     )
                 }
             },
-            onLinkState = { state -> SessionState.update { it.copy(hrLinkState = state) } },
+            onLinkState = { state -> SessionState.update { it.copy(hrLink = state) } },
         ).also { it.startScan() }
 
         // Cadence sensor (BLE CSC): optional, like the strap.
@@ -259,7 +261,7 @@ class SessionService : Service() {
                 lastSensorCadenceMs = tMs
                 engine.onCadence(rpm, tMs)
             },
-            onLinkState = { state -> SessionState.update { it.copy(cadenceLinkState = state) } },
+            onLinkState = { state -> SessionState.update { it.copy(cadenceLink = state) } },
         ).also { it.startScan() }
 
         updateNotification()
