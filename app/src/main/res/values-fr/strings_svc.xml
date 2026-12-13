@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SessionService : notifications de séance, statuts et messages d'erreur (wording d'origine). -->
+<resources>
+    <string name="svc_connecting_to_trainer">Connexion au trainer…</string>
+    <string name="svc_trip_or_profile_missing">Voyage ou profil introuvable, ou carte non préparée.</string>
+    <string name="svc_workout_needs_ftp">Entraînement impossible : renseigne la FTP dans le profil.</string>
+    <string name="svc_link_searching_trainer">Recherche du trainer…</string>
+    <string name="svc_notify_trip_finished">Arrivée atteinte ! Termine la séance quand tu veux.</string>
+    <string name="svc_notify_workout_done">Entraînement terminé, tu peux continuer en roulant librement.</string>
+    <string name="svc_paused">En pause</string>
+    <string name="svc_session_done_km">Séance terminée : %1$.1f km</string>
+    <string name="svc_channel_sessions">Séances</string>
+    <string name="svc_notification_title">Pouifte — séance en cours</string>
+    <string name="svc_action_pause">Pause</string>
+    <string name="svc_action_resume">Reprendre</string>
+    <string name="svc_action_end">Terminer</string>
+</resources>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Workout picker and ride panel (training mode). -->
+    <string name="workout_title">Training</string>
+    <string name="workout_need_ftp">Set your FTP in your profile (pencil on the profile list): the power targets are percentages of it. You can also measure it with the FTP test below.</string>
+    <string name="workout_ftp_info">FTP %1$d W · the trainer holds the requested watts, your on-screen speed follows your actual watts and the profile slope.</string>
+    <string name="workout_duration_chip">%1$d min</string>
+    <string name="workout_ftp_test_chip">FTP test</string>
+    <string name="workout_duration_15">15 min: no warm-up or cool-down.</string>
+    <string name="workout_duration_full">%1$d min in total: 5 min warm-up, %2$d min of work, 5 min cool-down.</string>
+    <string name="workout_ftp_test_note">Works even with no FTP set. At the end, the measured FTP can be saved to your profile.</string>
+    <string name="workout_efforts_summary">avg %1$d W · about %2$d kJ · %3$s</string>
+
+    <!-- Ride panel. -->
+    <string name="workout_done">Workout complete — ride freely</string>
+    <string name="workout_step_remaining">%1$s left · %2$s total</string>
+    <string name="workout_target_w">Target %1$d W</string>
+    <string name="workout_free_effort">Free effort</string>
+    <string name="workout_actual_w">Actual %1$d W</string>
+    <string name="workout_next_free">%1$s · free</string>
+    <string name="workout_next_target">%1$s · %2$d W</string>
+    <string name="workout_next">Up next: %1$s</string>
+    <string name="workout_cadence_none">Cadence %1$d–%2$d rpm · actual %3$s</string>
+    <string name="workout_cadence_low">Cadence %1$d–%2$d rpm · actual %3$s  ↑ pedal faster</string>
+    <string name="workout_cadence_high">Cadence %1$d–%2$d rpm · actual %3$s  ↓ slow down</string>
+    <string name="workout_cadence_ok">Cadence %1$d–%2$d rpm · actual %3$s  ✓</string>
+
+    <!-- Step countdown over the map. -->
+    <string name="workout_countdown_watts">Switching to %1$d W in</string>
+    <string name="workout_countdown_free">Free effort in</string>
+
+    <plurals name="workout_effort_blocks">
+        <item quantity="one">%1$d work block</item>
+        <item quantity="other">%1$d work blocks</item>
+    </plurals>
+</resources>

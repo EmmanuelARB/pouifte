@@ -1,5 +1,6 @@
 package app.pouifte.domain.workout
 
+import app.pouifte.domain.i18n.Lang
 import kotlin.math.roundToInt
 
 enum class StepKind { WARMUP, WORK, RECOVERY, COOLDOWN }
@@ -36,10 +37,12 @@ data class Workout(
     val style: WorkoutStyle,
     val totalMin: Int,
     val steps: List<WorkoutStep>,
+    /** Language the texts of this workout (name, step labels) are written in. */
+    val lang: Lang,
 ) {
     val isFtpTest: Boolean get() = style == WorkoutStyle.FTP_TEST
     val durationS: Int = steps.sumOf { it.durationS }
-    val name: String get() = "${style.label} · $totalMin min"
+    val name: String get() = "${style.label(lang)} · $totalMin min"
 
     /** Average intensity as a fraction of the FTP, weighted by time (ramps use their mean). */
     val averageFraction: Double

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Liens BLE : trainer (FE-C/FTMS), ceinture cardio, capteur de cadence (wording d'origine). -->
+<resources>
+    <string name="trainer_scan_failed">Recherche impossible (%1$d)</string>
+    <string name="trainer_bluetooth_off">Bluetooth désactivé</string>
+    <string name="trainer_searching">Recherche du trainer…</string>
+    <string name="trainer_not_found">Trainer introuvable</string>
+    <string name="trainer_connecting">Connexion…</string>
+    <string name="trainer_connected_discovering">Connecté, découverte des services…</string>
+    <string name="trainer_disconnected">Déconnecté (status %1$d)</string>
+    <string name="trainer_ready_fec">Prêt (FE-C)</string>
+    <string name="trainer_ready_ftms">Prêt (FTMS)</string>
+    <string name="trainer_no_fec_ftms">Trainer sans FE-C ni FTMS</string>
+
+    <string name="trainer_hr_scan_failed">Cardio : recherche impossible (%1$d)</string>
+    <string name="trainer_hr_searching">Cardio : recherche…</string>
+    <string name="trainer_hr_absent">Cardio : capteur absent</string>
+    <string name="trainer_hr_connecting">Cardio : connexion…</string>
+    <string name="trainer_hr_disconnected">Cardio : déconnecté (%1$d)</string>
+    <string name="trainer_hr_no_service">Cardio : service absent</string>
+    <string name="trainer_hr_ready">Cardio : prêt</string>
+
+    <string name="trainer_cadence_scan_failed">Cadence : recherche impossible (%1$d)</string>
+    <string name="trainer_cadence_searching">Cadence : recherche…</string>
+    <string name="trainer_cadence_absent">Cadence : capteur absent</string>
+    <string name="trainer_cadence_connecting">Cadence : connexion…</string>
+    <string name="trainer_cadence_disconnected">Cadence : déconnecté (%1$d)</string>
+    <string name="trainer_cadence_no_service">Cadence : service absent</string>
+    <string name="trainer_cadence_ready">Cadence : prêt</string>
+    <string name="trainer_cadence_rpm">Cadence : %1$d rpm</string>
+</resources>

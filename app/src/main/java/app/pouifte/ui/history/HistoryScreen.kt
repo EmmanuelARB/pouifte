@@ -44,16 +44,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.pouifte.R
 import app.pouifte.data.SessionEntity
+import app.pouifte.domain.i18n.Lang
 import app.pouifte.ui.components.EmptyState
 import app.pouifte.ui.components.PouifteTopBar
 import app.pouifte.ui.components.ChartCard
 import app.pouifte.ui.components.StatTile
+import app.pouifte.ui.rememberLang
 import app.pouifte.ui.theme.Numerals
 import app.pouifte.ui.theme.PouifteTheme
 import app.pouifte.ui.theme.Spacing
@@ -66,11 +71,25 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 private val ZONE = ZoneId.systemDefault()
-private val FULL_DATE = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy · HH:mm", Locale.FRENCH).withZone(ZONE)
-private val MONTH = DateTimeFormatter.ofPattern("LLLL yyyy", Locale.FRENCH)
-private val DAY = DateTimeFormatter.ofPattern("d", Locale.FRENCH).withZone(ZONE)
-private val DAY_SHORT_MONTH = DateTimeFormatter.ofPattern("MMM", Locale.FRENCH).withZone(ZONE)
-private val TIME = DateTimeFormatter.ofPattern("HH:mm", Locale.FRENCH).withZone(ZONE)
+
+/**
+ * Date formatters following the current locale, created inside a Composable via
+ * [rememberHistoryFormatters] (a top-level val would go stale after a language change).
+ * The full-date pattern differs per language and lives in the string resources.
+ */
+private class HistoryFormatters(locale: Locale, fullDatePattern: String) {
+    val fullDate = DateTimeFormatter.ofPattern(fullDatePattern, locale).withZone(ZONE)
+    val month = DateTimeFormatter.ofPattern("LLLL yyyy", locale)
+    val day = DateTimeFormatter.ofPattern("d", locale).withZone(ZONE)
+    val dayShortMonth = DateTimeFormatter.ofPattern("MMM", locale).withZone(ZONE)
+    val time = DateTimeFormatter.ofPattern("HH:mm", locale).withZone(ZONE)
+}
+
+@Composable
+private fun rememberHistoryFormatters(): HistoryFormatters {
+    val fullDatePattern = stringResource(R.string.history_date_full_pattern)
+    return remember(fullDatePattern) { HistoryFormatters(Locale.getDefault(), fullDatePattern) }
+}
 
 /** Widest layout that still shows the list and the detail side by side. */
 private val MASTER_DETAIL_MIN_WIDTH = 840.dp
@@ -96,12 +115,12 @@ fun HistoryScreen(
     if (confirmingDelete && current != null) {
         AlertDialog(
             onDismissRequest = { confirmingDelete = false },
-            title = { Text("Supprimer cette séance ?") },
-            text = { Text("Les mesures et le fichier FIT seront effacés. La progression du voyage ne change pas.") },
+            title = { Text(stringResource(R.string.history_delete_dialog_title)) },
+            text = { Text(stringResource(R.string.history_delete_dialog_message)) },
             confirmButton = {
-                TextButton(onClick = { confirmingDelete = false; viewModel.delete(current.session) }) { Text("Supprimer") }
+                TextButton(onClick = { confirmingDelete = false; viewModel.delete(current.session) }) { Text(stringResource(R.string.history_delete)) }
             },
-            dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text("Annuler") } },
+            dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text(stringResource(R.string.history_cancel)) } },
         )
     }
 
@@ -115,16 +134,17 @@ fun HistoryScreen(
         Scaffold(
             topBar = {
                 PouifteTopBar(
-                    title = if (detailOnly) current?.tripName ?: "Séance" else "Historique — $profileName",
+                    title = if (detailOnly) current?.tripName ?: stringResource(R.string.history_session)
+                    else stringResource(R.string.history_title, profileName),
                     onBack = if (detailOnly) ({ viewModel.close() }) else onBack,
                     actions = {
                         if (current != null) {
                             IconButton(onClick = { confirmingDelete = true }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Supprimer la séance")
+                                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.history_delete_session_cd))
                             }
                             current.fitFile?.let { file ->
                                 IconButton(onClick = { shareFit(context, file) }) {
-                                    Icon(Icons.Default.Share, contentDescription = "Partager le FIT")
+                                    Icon(Icons.Default.Share, contentDescription = stringResource(R.string.history_share_fit_cd))
                                 }
                             }
                         }
@@ -136,8 +156,8 @@ fun HistoryScreen(
                 when {
                     sessions.isEmpty() && !loading -> EmptyState(
                         icon = Icons.Default.DirectionsBike,
-                        title = "Aucune séance",
-                        message = "Tes séances apparaîtront ici après ta première sortie.",
+                        title = stringResource(R.string.history_empty_title),
+                        message = stringResource(R.string.history_empty_message),
                     )
                     wide -> Row(Modifier.fillMaxSize()) {
                         SessionList(
@@ -165,6 +185,7 @@ private fun SessionList(
     onOpen: (SessionEntity) -> Unit,
     modifier: Modifier,
 ) {
+    val formatters = rememberHistoryFormatters()
     val groups = remember(sessions) {
         sessions.groupBy { YearMonth.from(Instant.ofEpochMilli(it.startedAtMs).atZone(ZONE)) }.toList()
     }
@@ -174,9 +195,9 @@ private fun SessionList(
         verticalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {
         for ((month, monthSessions) in groups) {
-            item(key = "month-$month") { MonthHeader(month, monthSessions) }
+            item(key = "month-$month") { MonthHeader(month, monthSessions, formatters) }
             items(monthSessions, key = { it.id }) { session ->
-                SessionRow(session, selected = session.id == selectedId, onClick = { onOpen(session) })
+                SessionRow(session, selected = session.id == selectedId, onClick = { onOpen(session) }, formatters = formatters)
             }
         }
     }
@@ -184,16 +205,20 @@ private fun SessionList(
 
 /** Month name with the month's totals, so the volume is visible at a glance. */
 @Composable
-private fun MonthHeader(month: YearMonth, sessions: List<SessionEntity>) {
+private fun MonthHeader(month: YearMonth, sessions: List<SessionEntity>, formatters: HistoryFormatters) {
     val km = sessions.sumOf { it.distanceM } / 1000
     val seconds = sessions.sumOf { it.movingTimeS }
     Column(Modifier.padding(top = Spacing.s)) {
         Text(
-            MONTH.format(month).replaceFirstChar { it.uppercase() },
+            formatters.month.format(month).replaceFirstChar { it.uppercase() },
             style = MaterialTheme.typography.titleLarge,
         )
         Text(
-            "%d séance%s · %.1f km · %s".format(sessions.size, if (sessions.size > 1) "s" else "", km, hoursMinutes(seconds)),
+            pluralStringResource(
+                R.plurals.history_month_sessions,
+                sessions.size,
+                sessions.size, km, hoursMinutes(seconds),
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -201,7 +226,8 @@ private fun MonthHeader(month: YearMonth, sessions: List<SessionEntity>) {
 }
 
 @Composable
-private fun SessionRow(session: SessionEntity, selected: Boolean, onClick: () -> Unit) {
+private fun SessionRow(session: SessionEntity, selected: Boolean, onClick: () -> Unit, formatters: HistoryFormatters) {
+    val lang = rememberLang()
     val started = Instant.ofEpochMilli(session.startedAtMs)
     Card(
         onClick = onClick,
@@ -213,12 +239,12 @@ private fun SessionRow(session: SessionEntity, selected: Boolean, onClick: () ->
     ) {
         Row(Modifier.padding(Spacing.m), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.width(52.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(DAY.format(started), style = Numerals.m)
-                Text(DAY_SHORT_MONTH.format(started), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(formatters.day.format(started), style = Numerals.m)
+                Text(formatters.dayShortMonth.format(started), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Column(Modifier.weight(1f).padding(horizontal = Spacing.m)) {
                 Text(
-                    TIME.format(started) + (workoutName(session.workoutId)?.let { " · $it" } ?: ""),
+                    formatters.time.format(started) + (workoutName(session.workoutId, lang)?.let { " · $it" } ?: ""),
                     style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Text(
@@ -239,7 +265,7 @@ private fun SessionRow(session: SessionEntity, selected: Boolean, onClick: () ->
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text("${session.avgPowerW}", style = Numerals.m, color = PouifteTheme.colors.power)
-                Text("W moy", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.history_avg_watts), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -254,8 +280,8 @@ private fun SessionRow(session: SessionEntity, selected: Boolean, onClick: () ->
 private fun kcalOf(s: SessionEntity): Double =
     if (s.caloriesKcal > 0.0) s.caloriesKcal else app.pouifte.domain.physics.Energy.kcalFromWorkKj(s.energyKj)
 
-private fun workoutName(id: String?): String? =
-    id?.let { app.pouifte.domain.workout.WorkoutCatalog.byId(it)?.name }
+private fun workoutName(id: String?, lang: Lang): String? =
+    id?.let { app.pouifte.domain.workout.WorkoutCatalog.byId(it, lang)?.name }
 
 private fun hoursMinutes(totalS: Int): String {
     val h = totalS / 3600
@@ -265,6 +291,8 @@ private fun hoursMinutes(totalS: Int): String {
 
 @Composable
 private fun SessionDetailPane(detail: SessionDetail, context: Context) {
+    val formatters = rememberHistoryFormatters()
+    val lang = rememberLang()
     val session = detail.session
     val maxHr = detail.samples.mapNotNull { it.heartRateBpm }.maxOrNull()
     Column(
@@ -272,50 +300,50 @@ private fun SessionDetailPane(detail: SessionDetail, context: Context) {
         verticalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
         Column {
-            Text(detail.tripName ?: "Séance", style = MaterialTheme.typography.headlineSmall)
+            Text(detail.tripName ?: stringResource(R.string.history_session), style = MaterialTheme.typography.headlineSmall)
             Text(
-                FULL_DATE.format(Instant.ofEpochMilli(session.startedAtMs)).replaceFirstChar { it.uppercase() } +
-                    (workoutName(session.workoutId)?.let { " · $it" } ?: ""),
+                formatters.fullDate.format(Instant.ofEpochMilli(session.startedAtMs)).replaceFirstChar { it.uppercase() } +
+                    (workoutName(session.workoutId, lang)?.let { " · $it" } ?: ""),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
-            StatTile("Distance", "%.2f".format(session.distanceM / 1000), Modifier.weight(1f), unit = "km")
-            StatTile("Durée", "%d:%02d".format(session.movingTimeS / 60, session.movingTimeS % 60), Modifier.weight(1f), unit = "min")
-            StatTile("Puissance moy", "${session.avgPowerW}", Modifier.weight(1f), unit = "W", valueColor = PouifteTheme.colors.power)
-            StatTile("Puissance max", "${session.maxPowerW}", Modifier.weight(1f), unit = "W")
+            StatTile(stringResource(R.string.history_stat_distance), "%.2f".format(session.distanceM / 1000), Modifier.weight(1f), unit = "km")
+            StatTile(stringResource(R.string.history_stat_duration), "%d:%02d".format(session.movingTimeS / 60, session.movingTimeS % 60), Modifier.weight(1f), unit = "min")
+            StatTile(stringResource(R.string.history_stat_power_avg), "${session.avgPowerW}", Modifier.weight(1f), unit = "W", valueColor = PouifteTheme.colors.power)
+            StatTile(stringResource(R.string.history_stat_power_max), "${session.maxPowerW}", Modifier.weight(1f), unit = "W")
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
-            StatTile("Énergie", "%.0f".format(kcalOf(session)), Modifier.weight(1f), unit = "kcal · %.0f kJ".format(session.energyKj))
-            StatTile("Dénivelé", "%.0f".format(session.ascentM), Modifier.weight(1f), unit = "m")
+            StatTile(stringResource(R.string.history_stat_energy), "%.0f".format(kcalOf(session)), Modifier.weight(1f), unit = "kcal · %.0f kJ".format(session.energyKj))
+            StatTile(stringResource(R.string.history_stat_elevation), "%.0f".format(session.ascentM), Modifier.weight(1f), unit = "m")
             if (session.avgHeartRateBpm != null) {
-                StatTile("Cardio moy", "${session.avgHeartRateBpm}", Modifier.weight(1f), unit = "bpm", valueColor = PouifteTheme.colors.heartRate)
-                StatTile("Cardio max", "${session.maxHeartRateBpm ?: "—"}", Modifier.weight(1f), unit = "bpm")
+                StatTile(stringResource(R.string.history_stat_hr_avg), "${session.avgHeartRateBpm}", Modifier.weight(1f), unit = "bpm", valueColor = PouifteTheme.colors.heartRate)
+                StatTile(stringResource(R.string.history_stat_hr_max), "${session.maxHeartRateBpm ?: "—"}", Modifier.weight(1f), unit = "bpm")
             } else {
-                StatTile("Cardio", "—", Modifier.weight(2f), unit = "pas de capteur")
+                StatTile(stringResource(R.string.history_stat_hr), "—", Modifier.weight(2f), unit = stringResource(R.string.history_no_sensor))
             }
         }
 
         if (detail.samples.isNotEmpty()) {
-            ChartCard("Puissance (W)", detail.samples.map { it.powerW.toFloat() }, PouifteTheme.colors.power)
+            ChartCard(stringResource(R.string.history_chart_power), detail.samples.map { it.powerW.toFloat() }, PouifteTheme.colors.power)
             if (maxHr != null) {
                 // Skipping the absent values: a strap that syncs late must not drag the scale to 0.
                 val heartRates = detail.samples.mapNotNull { it.heartRateBpm?.toFloat() }
-                if (heartRates.size >= 2) ChartCard("Cardio (bpm)", heartRates, PouifteTheme.colors.heartRate)
+                if (heartRates.size >= 2) ChartCard(stringResource(R.string.history_chart_hr), heartRates, PouifteTheme.colors.heartRate)
             }
         }
 
         val cadences = detail.samples.mapNotNull { it.cadenceRpm?.toFloat() }
-        if (cadences.size >= 2) ChartCard("Cadence (rpm)", cadences, PouifteTheme.colors.cadenceOk)
+        if (cadences.size >= 2) ChartCard(stringResource(R.string.history_chart_cadence), cadences, PouifteTheme.colors.cadenceOk)
 
         if (detail.zoneSeconds.isNotEmpty()) ZonesCard(detail.zoneSeconds)
 
         detail.fitFile?.let { file ->
             OutlinedButton(onClick = { shareFit(context, file) }) {
                 Icon(Icons.Default.Share, null)
-                Text("Partager le fichier FIT (${file.length() / 1024} Ko)", Modifier.padding(start = Spacing.s))
+                Text(stringResource(R.string.history_share_fit_button, file.length() / 1024), Modifier.padding(start = Spacing.s))
             }
         }
     }
@@ -330,7 +358,7 @@ private fun ZonesCard(zoneSeconds: Map<Int, Int>) {
             .padding(Spacing.m),
         verticalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {
-        Text("Temps par zone cardio", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.history_zones_title), style = MaterialTheme.typography.titleSmall)
         for (zone in 1..5) {
             val seconds = zoneSeconds[zone] ?: 0
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -360,5 +388,5 @@ private fun shareFit(context: Context, file: java.io.File) {
         putExtra(Intent.EXTRA_STREAM, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    context.startActivity(Intent.createChooser(intent, "Partager la séance"))
+    context.startActivity(Intent.createChooser(intent, context.getString(R.string.history_share_chooser)))
 }

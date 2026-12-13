@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wake-up screen: devices connect before the ride starts. -->
+<resources>
+    <string name="wake_title">Wake up your devices</string>
+    <string name="wake_body">Pedal a few turns to wake up the trainer and the cadence sensor, and put on your heart rate strap.</string>
+    <string name="wake_device_trainer">Trainer</string>
+    <string name="wake_device_hr">Heart rate sensor</string>
+    <string name="wake_device_cadence">Cadence sensor</string>
+    <string name="wake_optional">optional</string>
+    <string name="wake_trainer_needed">The trainer is required to start.</string>
+    <string name="wake_cancel">Cancel</string>
+    <string name="wake_rescan">Search again</string>
+    <string name="wake_begin">Start</string>
+    <string name="wake_begin_anyway">Start anyway</string>
+</resources>

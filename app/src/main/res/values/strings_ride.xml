@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ride screen: metric tiles (labels are small caps). -->
+    <string name="ride_power_label">POWER</string>
+    <string name="ride_speed_label">SPEED</string>
+    <string name="ride_cadence_label">CADENCE</string>
+    <string name="ride_hr_label">HR</string>
+    <string name="ride_grade_label">GRADE</string>
+
+    <!-- Ride screen: trip figures. -->
+    <string name="ride_trip_session">Session</string>
+    <string name="ride_trip_route">Trip</string>
+    <string name="ride_trip_energy">Energy</string>
+
+    <!-- Ride screen: sensor link pills. -->
+    <string name="ride_link_trainer">Trainer</string>
+    <string name="ride_link_cadence">Cadence</string>
+
+    <!-- Ride screen: pause banners and controls. -->
+    <string name="ride_paused">Paused</string>
+    <string name="ride_paused_pedal">Paused — pedal to resume</string>
+    <string name="ride_pip_paused">Paused</string>
+    <string name="ride_pause_button">Pause</string>
+    <string name="ride_resume_button">Resume</string>
+    <string name="ride_pip_button">Mini window</string>
+    <string name="ride_hide_image">Hide image</string>
+    <string name="ride_show_image">Show image</string>
+    <string name="ride_panel_side">Side panel</string>
+    <string name="ride_panel_bottom">Bottom panel</string>
+    <string name="ride_finish_button">Finish</string>
+    <string name="ride_recenter_button">Recenter</string>
+
+    <!-- Ride screen: street image. -->
+    <string name="ride_street_image_cd">Street image</string>
+    <string name="ride_street_waiting">Street image: waiting</string>
+</resources>

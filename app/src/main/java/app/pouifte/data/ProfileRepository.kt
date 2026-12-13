@@ -1,5 +1,7 @@
 package app.pouifte.data
 
+import android.content.Context
+import app.pouifte.R
 import app.pouifte.domain.physics.Bike
 import app.pouifte.domain.physics.Rider
 import kotlinx.coroutines.flow.Flow
@@ -8,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 class ProfileRepository(
     private val dao: ProfileDao,
     private val settings: SettingsStore,
+    private val context: Context,
 ) {
     val observeProfiles: Flow<List<ProfileEntity>> = dao.observeAll()
     val observeLastProfileId: Flow<Long?> = settings.observeLastProfileId
@@ -15,16 +18,19 @@ class ProfileRepository(
     suspend fun select(id: Long) = settings.setLastProfileId(id)
 
     suspend fun upsert(profile: ProfileEntity) {
-        // Validation comes from the domain: Rider/Bike require() sane bodies.
+        // Messages are shown in the profile dialog, so they follow the app language.
+        require(profile.riderMassKg in 20.0..250.0) { context.getString(R.string.profiles_error_mass) }
+        require(profile.riderHeightM in 1.0..2.3) { context.getString(R.string.profiles_error_height) }
+        require(profile.bikeMassKg in 3.0..40.0) { context.getString(R.string.profiles_error_bike) }
+        // The domain's own require() stay as a safety net behind the checks above.
         Rider(profile.riderMassKg, profile.riderHeightM)
         Bike(profile.bikeMassKg)
-        require(profile.difficultyPercent in 0..200) { "Difficulté entre 0 et 200 %" }
-        require(profile.powerCorrection in 0.5..1.5) { "Correction de puissance entre 0,5 et 1,5" }
+        require(profile.difficultyPercent in 0..200) { context.getString(R.string.profiles_error_difficulty) }
+        require(profile.powerCorrection in 0.5..1.5) { context.getString(R.string.profiles_error_power_correction) }
         require(profile.maxHeartRateBpm == 0 || profile.maxHeartRateBpm in 100..230) {
-            "FC max : laisse vide, ou entre 100 et 230 bpm"
+            context.getString(R.string.profiles_error_max_hr)
         }
-
-        require(profile.ftpW == 0 || profile.ftpW in 50..600) { "FTP : laisse vide, ou entre 50 et 600 W" }
+        require(profile.ftpW == 0 || profile.ftpW in 50..600) { context.getString(R.string.profiles_error_ftp) }
 
         if (profile.id == 0L) dao.insert(profile.copy(name = profile.name.trim()))
         else dao.update(profile.copy(name = profile.name.trim()))

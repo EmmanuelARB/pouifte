@@ -9,6 +9,7 @@ import android.content.Intent
 import android.os.Build
 import android.util.Log
 import app.pouifte.PouifteApp
+import app.pouifte.R
 import app.pouifte.data.KeysStore
 import app.pouifte.data.MbtilesWriter
 import app.pouifte.data.StoredImage
@@ -48,7 +49,7 @@ class TripPrepareService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        startForeground(NOTIFICATION_ID, notification("Préparation du voyage…"))
+        startForeground(NOTIFICATION_ID, notification(getString(R.string.prep_notification_initial)))
         // A second tap while this trip is being prepared must change nothing: two runs would fight
         // over the MBTiles file ("database is locked") and the loser used to stop the service,
         // cancelling the run that was working.
@@ -73,16 +74,16 @@ class TripPrepareService : Service() {
             return
         }
         repository.updateStatus(tripId, TripStatus.PREPARING)
-        PreparationProgress.set(tripId, "démarrage")
+        PreparationProgress.set(tripId, getString(R.string.prep_progress_starting))
 
         val keys = keysStore.load()
         if (keys == null) {
-            fail(repository, tripId, "Clés API absentes : saisis-les dans Réglages.")
+            fail(repository, tripId, getString(R.string.prep_error_no_keys))
             return
         }
         val waypoints = repository.waypoints(tripId).sortedBy { it.indexInTrip }
         if (waypoints.size < 2) {
-            fail(repository, tripId, "Voyage sans points de passage.")
+            fail(repository, tripId, getString(R.string.prep_error_no_waypoints))
             return
         }
 
@@ -184,8 +185,11 @@ class TripPrepareService : Service() {
             fail(
                 repository,
                 tripId,
-                "Préparation interrompue (${t.message ?: t.javaClass.simpleName}). $kept tuiles " +
-                    "conservées : relance-la pour reprendre.",
+                getString(
+                    R.string.prep_error_interrupted,
+                    t.message ?: t.javaClass.simpleName,
+                    kept,
+                ),
             )
         } finally {
             stopForeground(STOP_FOREGROUND_REMOVE)
@@ -204,13 +208,13 @@ class TripPrepareService : Service() {
 
     private fun updateNotification(tripId: Long, phase: PrepPhase, done: Int, total: Int) {
         val text = when (phase) {
-            PrepPhase.ROUTING -> "Calcul de l'itinéraire…"
-            PrepPhase.CORRIDOR -> "Corridor de la carte…"
-            PrepPhase.PLAN -> "Plan de téléchargement…"
-            PrepPhase.TILES -> "Carte hors ligne : $done / $total tuiles"
-            PrepPhase.PLACES -> "Villes le long du tracé…"
-            PrepPhase.IMAGES -> "Images de rue : $done / $total km"
-            PrepPhase.DONE -> "Terminé."
+            PrepPhase.ROUTING -> getString(R.string.prep_phase_routing)
+            PrepPhase.CORRIDOR -> getString(R.string.prep_phase_corridor)
+            PrepPhase.PLAN -> getString(R.string.prep_phase_plan)
+            PrepPhase.TILES -> getString(R.string.prep_phase_tiles, done, total)
+            PrepPhase.PLACES -> getString(R.string.prep_phase_places)
+            PrepPhase.IMAGES -> getString(R.string.prep_phase_images, done, total)
+            PrepPhase.DONE -> getString(R.string.prep_phase_done)
         }
         PreparationProgress.set(
             tripId,
@@ -223,7 +227,14 @@ class TripPrepareService : Service() {
     private fun notifyDone(name: String, prepared: PreparedTrip) {
         getSystemService(NotificationManager::class.java).notify(
             DONE_ID,
-            notification("« $name » prêt : %.0f km, %d tuiles.".format(prepared.route.lengthM / 1000, prepared.corridorTiles)),
+            notification(
+                getString(
+                    R.string.prep_done_notification,
+                    name,
+                    prepared.route.lengthM / 1000,
+                    prepared.corridorTiles,
+                ),
+            ),
         )
     }
 
@@ -231,7 +242,7 @@ class TripPrepareService : Service() {
         val manager = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) {
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Préparation des voyages", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(CHANNEL_ID, getString(R.string.prep_channel_name), NotificationManager.IMPORTANCE_LOW),
             )
         }
         val builder = if (Build.VERSION.SDK_INT >= 26) {

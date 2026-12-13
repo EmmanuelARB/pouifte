@@ -2,6 +2,24 @@
 
 Decisions taken after the initial specification, with their reason. Newest first.
 
+## 2026-12-13 (French / English interface)
+
+- **Language is a profile setting** (`profile.language`, Room v5): `system` (default, follows
+  Android), `fr` or `en`. Applied with the platform per-app locale (`LocaleManager`, API 33+,
+  declared in `res/xml/locales_config.xml`); the app follows the last used profile, so choosing a
+  profile (or editing the current one) recreates the activity in that language. Any other system
+  language falls back to English.
+- **Resources**: `res/values/strings_<area>.xml` is English (fallback), `res/values-fr/` the
+  original French wording, one pair of files per screen area, string names prefixed by area.
+- **`:domain` texts** (workout names/descriptions, threshold hints) cannot use Android resources:
+  they are translated in the domain through `domain/i18n/Lang` (`EN`/`FR`), passed as a required
+  `lang` parameter (`WorkoutCatalog.*`, `ThresholdCheck.evaluate`). Workout ids do not depend on
+  the language (they are stored in the database).
+- **Known coupling**: `SessionUiState.trainerConnected` / `LinkStatus` still recognise link states
+  by their text ("Prêt"/"Ready", failure words in both languages). A structured status enum would
+  be cleaner.
+- Translation work was done by delegated workers, reviewed and compiled by the supervisor.
+
 ## 2026-12-06 (resumable preparation)
 
 - **The files on disk are the preparation state**: `route.bin` (routing done), rows in

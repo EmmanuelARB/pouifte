@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="preview_title">Trip</string>
+    <string name="preview_loading">Loading…</string>
+    <string name="preview_resume">Resume</string>
+    <string name="preview_ride">Ride</string>
+    <string name="preview_workout">Workout</string>
+    <string name="preview_finished">Trip finished.</string>
+    <string name="preview_remaining">Remaining</string>
+    <string name="preview_ascent_up">Elevation gain</string>
+    <string name="preview_ascent_up_value">%1$.0f m (%2$.0f done, %3$.0f to go)</string>
+    <string name="preview_ascent_down">Elevation loss</string>
+    <string name="preview_altitude">Altitude</string>
+    <string name="preview_altitude_value">min %1$.0f · max %2$.0f · here %3$.0f m</string>
+    <string name="preview_max_grade">Max grade</string>
+    <string name="preview_max_grade_value">%1$.1f %% at km %2$.0f</string>
+    <string name="preview_sessions">Sessions</string>
+    <string name="preview_no_sessions">none yet</string>
+    <string name="preview_avg_speed">Average speed</string>
+    <string name="preview_eta_remaining">Still to pedal</string>
+    <string name="preview_eta_value">about %1$s at this pace</string>
+    <string name="preview_next_places">Towns ahead</string>
+    <string name="preview_in_km">in %1$.0f km</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="preview_title">Voyage</string>
+    <string name="preview_loading">Chargement…</string>
+    <string name="preview_resume">Reprendre</string>
+    <string name="preview_ride">Rouler</string>
+    <string name="preview_workout">Entraînement</string>
+    <string name="preview_finished">Voyage terminé.</string>
+    <string name="preview_remaining">Reste</string>
+    <string name="preview_ascent_up">Dénivelé positif</string>
+    <string name="preview_ascent_up_value">%1$.0f m (%2$.0f faits, %3$.0f à faire)</string>
+    <string name="preview_ascent_down">Dénivelé négatif</string>
+    <string name="preview_altitude">Altitude</string>
+    <string name="preview_altitude_value">min %1$.0f · max %2$.0f · ici %3$.0f m</string>
+    <string name="preview_max_grade">Pente max</string>
+    <string name="preview_max_grade_value">%1$.1f %% au km %2$.0f</string>
+    <string name="preview_sessions">Séances</string>
+    <string name="preview_no_sessions">aucune pour l\'instant</string>
+    <string name="preview_avg_speed">Vitesse moyenne</string>
+    <string name="preview_eta_remaining">Reste à pédaler</string>
+    <string name="preview_eta_value">environ %1$s à ce rythme</string>
+    <string name="preview_next_places">Prochaines villes</string>
+    <string name="preview_in_km">dans %1$.0f km</string>
+</resources>

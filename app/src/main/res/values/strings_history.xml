@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_date_full_pattern">EEEE, MMMM d, yyyy · HH:mm</string>
+    <string name="history_delete_dialog_title">Delete this session?</string>
+    <string name="history_delete_dialog_message">The measurements and the FIT file will be erased. Trip progress is unchanged.</string>
+    <string name="history_delete">Delete</string>
+    <string name="history_cancel">Cancel</string>
+    <string name="history_session">Session</string>
+    <string name="history_title">History — %1$s</string>
+    <string name="history_delete_session_cd">Delete the session</string>
+    <string name="history_share_fit_cd">Share the FIT</string>
+    <string name="history_empty_title">No sessions</string>
+    <string name="history_empty_message">Your sessions will appear here after your first ride.</string>
+    <string name="history_avg_watts">avg W</string>
+    <string name="history_stat_distance">Distance</string>
+    <string name="history_stat_duration">Duration</string>
+    <string name="history_stat_power_avg">Avg power</string>
+    <string name="history_stat_power_max">Max power</string>
+    <string name="history_stat_energy">Energy</string>
+    <string name="history_stat_elevation">Elevation</string>
+    <string name="history_stat_hr_avg">Avg HR</string>
+    <string name="history_stat_hr_max">Max HR</string>
+    <string name="history_stat_hr">Heart rate</string>
+    <string name="history_no_sensor">no sensor</string>
+    <string name="history_chart_power">Power (W)</string>
+    <string name="history_chart_hr">Heart rate (bpm)</string>
+    <string name="history_chart_cadence">Cadence (rpm)</string>
+    <string name="history_share_fit_button">Share FIT file (%1$d KB)</string>
+    <string name="history_zones_title">Time per heart-rate zone</string>
+    <string name="history_share_chooser">Share session</string>
+    <plurals name="history_month_sessions">
+        <item quantity="one">%1$d session · %2$.1f km · %3$s</item>
+        <item quantity="other">%1$d sessions · %2$.1f km · %3$s</item>
+    </plurals>
+</resources>

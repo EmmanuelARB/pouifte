@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fin de séance : totaux, test FTP, avertissements de seuil (wording d'origine). -->
+<resources>
+    <string name="summary_title_done">Séance terminée</string>
+    <string name="summary_title_discarded">Séance ignorée</string>
+    <string name="summary_discarded_note">Moins de 5 min et de 1 km : rien n\'est enregistré.</string>
+    <string name="summary_well_done">Bravo, belle sortie !</string>
+    <string name="summary_stat_distance">Distance</string>
+    <string name="summary_stat_duration">Durée</string>
+    <string name="summary_stat_avg_power">Puissance moyenne</string>
+    <string name="summary_power_chart">Puissance (W)</string>
+    <string name="summary_power_vs_target_chart">Puissance réelle vs cible (W)</string>
+    <string name="summary_chart_target_legend">cible de l\'entraînement</string>
+    <string name="summary_hr_chart">Cardio (bpm)</string>
+    <string name="summary_max_hr_label">FC max %1$d bpm</string>
+    <string name="summary_ftp_label">FTP %1$d W</string>
+    <string name="summary_cadence_chart">Cadence (rpm)</string>
+    <string name="summary_ftp_test_title">Résultat du test FTP</string>
+    <string name="summary_ftp_20min">Puissance moyenne sur 20 min : %1$d W</string>
+    <string name="summary_ftp_95">FTP = 95 %% : %1$d W</string>
+    <string name="summary_save_ftp">Enregistrer %1$d W dans le profil</string>
+    <string name="summary_ftp_saved">FTP enregistrée</string>
+    <string name="summary_ftp_incomplete">Test FTP non concluant : les 20 minutes d\'effort n\'ont pas été menées jusqu\'au bout.</string>
+    <string name="summary_warning_title">Attention</string>
+    <string name="summary_saved">Enregistré</string>
+    <string name="summary_update">Mettre à jour : %1$s</string>
+    <string name="summary_close">Fermer</string>
+</resources>

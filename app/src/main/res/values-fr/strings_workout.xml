@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sélection d'entraînement et panneau de course. -->
+    <string name="workout_title">Entraînement</string>
+    <string name="workout_need_ftp">Renseigne ta FTP dans ton profil (crayon sur la liste des profils) : les puissances cibles en sont des pourcentages. Tu peux aussi la mesurer avec le test FTP ci-dessous.</string>
+    <string name="workout_ftp_info">FTP %1$d W · le home trainer tient les watts demandés, ta vitesse à l\'écran suit tes watts réels et la pente du tracé.</string>
+    <string name="workout_duration_chip">%1$d min</string>
+    <string name="workout_ftp_test_chip">Test FTP</string>
+    <string name="workout_duration_15">15 min : pas d\'échauffement ni de retour au calme.</string>
+    <string name="workout_duration_full">%1$d min en tout : 5 min d\'échauffement, %2$d min de travail, 5 min de retour au calme.</string>
+    <string name="workout_ftp_test_note">Fonctionne même sans FTP renseignée. À la fin, la FTP mesurée peut être enregistrée dans ton profil.</string>
+    <string name="workout_efforts_summary">moyenne %1$d W · environ %2$d kJ · %3$s</string>
+
+    <!-- Panneau de course. -->
+    <string name="workout_done">Entraînement terminé : roule librement</string>
+    <string name="workout_step_remaining">reste %1$s · total %2$s</string>
+    <string name="workout_target_w">cible %1$d W</string>
+    <string name="workout_free_effort">effort libre</string>
+    <string name="workout_actual_w">réel %1$d W</string>
+    <string name="workout_next_free">%1$s · libre</string>
+    <string name="workout_next_target">%1$s · %2$d W</string>
+    <string name="workout_next">ensuite : %1$s</string>
+    <string name="workout_cadence_none">cadence %1$d–%2$d rpm · réelle %3$s</string>
+    <string name="workout_cadence_low">cadence %1$d–%2$d rpm · réelle %3$s  ↑ accélère</string>
+    <string name="workout_cadence_high">cadence %1$d–%2$d rpm · réelle %3$s  ↓ ralentis</string>
+    <string name="workout_cadence_ok">cadence %1$d–%2$d rpm · réelle %3$s  ✓</string>
+
+    <!-- Décompte de fin de bloc, sur la carte. -->
+    <string name="workout_countdown_watts">Passage à %1$d W dans</string>
+    <string name="workout_countdown_free">Effort libre dans</string>
+
+    <plurals name="workout_effort_blocks">
+        <item quantity="one">%1$d bloc de travail</item>
+        <item quantity="other">%1$d blocs de travail</item>
+    </plurals>
+</resources>

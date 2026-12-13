@@ -35,9 +35,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import app.pouifte.R
 import app.pouifte.domain.trip.Geocoded
 import app.pouifte.ui.components.PouifteTopBar
 import app.pouifte.ui.theme.PouifteTheme
@@ -76,7 +78,8 @@ fun NewTripScreen(
                 resultsFor = target
             } catch (e: Exception) {
                 results = emptyList()
-                error = "Recherche impossible : ${e.message ?: e.javaClass.simpleName}"
+                // Keep the raw cause only; the user-visible sentence is built in the Composable.
+                error = e.message ?: e.javaClass.simpleName
             }
             searchingFor = null
         }
@@ -88,14 +91,14 @@ fun NewTripScreen(
         resultsFor = null
     }
 
-    Scaffold(topBar = { PouifteTopBar(title = "Nouveau voyage", onBack = onCancel) }) { padding ->
+    Scaffold(topBar = { PouifteTopBar(title = stringResource(R.string.newtrip_title), onBack = onCancel) }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(Spacing.l),
             verticalArrangement = Arrangement.spacedBy(Spacing.l),
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.l)) {
                 AddressCard(
-                    title = "Départ",
+                    title = stringResource(R.string.newtrip_departure),
                     icon = Icons.Default.TripOrigin,
                     query = departureQuery,
                     onQueryChange = { departureQuery = it },
@@ -103,14 +106,14 @@ fun NewTripScreen(
                     onChange = { departure = null },
                     searching = searchingFor == "departure",
                     searchEnabled = true,
-                    searchLabel = "Rechercher le départ",
+                    searchLabel = stringResource(R.string.newtrip_search_departure),
                     results = if (resultsFor == "departure") results else emptyList(),
                     onSearch = { runSearch("departure") },
                     onPick = { pick("departure", it) },
                     modifier = Modifier.weight(1f),
                 )
                 AddressCard(
-                    title = "Arrivée",
+                    title = stringResource(R.string.newtrip_arrival),
                     icon = Icons.Default.Flag,
                     query = arrivalQuery,
                     onQueryChange = { arrivalQuery = it },
@@ -118,25 +121,25 @@ fun NewTripScreen(
                     onChange = { arrival = null },
                     searching = searchingFor == "arrival",
                     searchEnabled = departure != null,
-                    searchLabel = "Rechercher l'arrivée",
+                    searchLabel = stringResource(R.string.newtrip_search_arrival),
                     results = if (resultsFor == "arrival") results else emptyList(),
                     onSearch = { runSearch("arrival") },
                     onPick = { pick("arrival", it) },
                     modifier = Modifier.weight(1f),
-                    hint = if (departure == null) "Choisis d'abord le départ." else null,
+                    hint = if (departure == null) stringResource(R.string.newtrip_hint_choose_departure) else null,
                 )
             }
             if (results.isEmpty() && searchingFor == null && departure != null && arrival == null) {
-                Text("Choisis l'arrivée, puis recherche-la.", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.newtrip_choose_arrival), style = MaterialTheme.typography.bodyMedium)
             }
-            if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error)
+            if (error != null) Text(stringResource(R.string.newtrip_search_error, error!!), color = MaterialTheme.colorScheme.error)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onCancel) { Text("Annuler") }
+                TextButton(onClick = onCancel) { Text(stringResource(R.string.newtrip_cancel)) }
                 Button(
                     onClick = { departure?.let { d -> arrival?.let { a -> onCreate(d, a) } } },
                     enabled = departure != null && arrival != null,
                     modifier = Modifier.padding(start = Spacing.s),
-                ) { Text("Créer le voyage") }
+                ) { Text(stringResource(R.string.newtrip_create)) }
             }
         }
     }
@@ -175,12 +178,12 @@ private fun AddressCard(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                     Icon(Icons.Default.CheckCircle, null, tint = PouifteTheme.colors.success)
                     Text(chosen.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    TextButton(onClick = onChange) { Text("Changer") }
+                    TextButton(onClick = onChange) { Text(stringResource(R.string.newtrip_change)) }
                 }
             } else {
                 OutlinedTextField(
                     query, onQueryChange,
-                    label = { Text("$title (rechercher)") },
+                    label = { Text(stringResource(R.string.newtrip_field_search_label, title)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -191,7 +194,7 @@ private fun AddressCard(
                         } else {
                             Icon(Icons.Default.Search, null, Modifier.size(20.dp))
                         }
-                        Text(if (searching) "Recherche…" else searchLabel, Modifier.padding(start = Spacing.s))
+                        Text(if (searching) stringResource(R.string.newtrip_searching) else searchLabel, Modifier.padding(start = Spacing.s))
                     }
                     if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

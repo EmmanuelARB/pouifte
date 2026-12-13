@@ -5,6 +5,7 @@ enum class LinkStatus { OK, SEARCHING, OFF }
 
 private val FAILURE_WORDS = listOf(
     "absent", "introuvable", "déconnecté", "impossible", "désactivé", "sans", "service absent",
+    "not found", "disconnected", "missing", "failed", "off", "no sensor", "without",
 )
 
 /**

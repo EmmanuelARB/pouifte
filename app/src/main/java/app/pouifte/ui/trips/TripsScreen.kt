@@ -17,7 +17,9 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import app.pouifte.R
 import app.pouifte.service.PrepStatus
 import app.pouifte.ui.components.EmptyState
 import app.pouifte.ui.components.InfoChip
@@ -93,21 +95,17 @@ fun TripsScreen(
     confirmingMobileData?.let { trip ->
         AlertDialog(
             onDismissRequest = { confirmingMobileData = null },
-            title = { Text("Données mobiles") },
+            title = { Text(stringResource(R.string.trips_mobile_data_title)) },
             text = {
-                Text(
-                    "Tu n'es pas sur un Wi-Fi. La préparation de « ${trip.name} » télécharge la carte " +
-                        "et les images de rue : environ $PREPARATION_MB_HINT Mo, et davantage si le " +
-                        "trajet est long. Continuer quand même ?",
-                )
+                Text(stringResource(R.string.trips_mobile_data_message, trip.name, PREPARATION_MB_HINT))
             },
             confirmButton = {
                 TextButton(onClick = {
                     confirmingMobileData = null
                     onStartPreparation(trip)
-                }) { Text("Télécharger") }
+                }) { Text(stringResource(R.string.trips_download)) }
             },
-            dismissButton = { TextButton(onClick = { confirmingMobileData = null }) { Text("Annuler") } },
+            dismissButton = { TextButton(onClick = { confirmingMobileData = null }) { Text(stringResource(R.string.trips_cancel)) } },
         )
     }
     if (creating) {
@@ -129,14 +127,14 @@ fun TripsScreen(
                 onBack = onBack,
                 actions = {
                     IconButton(onClick = onOpenHistory) {
-                        Icon(Icons.Default.History, contentDescription = "Historique")
+                        Icon(Icons.Default.History, contentDescription = stringResource(R.string.trips_history_cd))
                     }
                 },
             )
         },
         floatingActionButton = {
             FloatingActionButton(onClick = { creating = true }) {
-                Icon(Icons.Default.Add, contentDescription = "Nouveau voyage")
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.trips_new_trip_cd))
             }
         },
     ) { padding ->
@@ -147,8 +145,8 @@ fun TripsScreen(
             if (state.trips.isEmpty()) {
                 EmptyState(
                     icon = Icons.Default.Route,
-                    title = "Aucun voyage",
-                    message = "Crée le premier avec le bouton +.",
+                    title = stringResource(R.string.trips_empty_title),
+                    message = stringResource(R.string.trips_empty_message),
                 )
             } else {
                 LazyVerticalGrid(
@@ -190,7 +188,7 @@ private fun KeysBanner(modifier: Modifier = Modifier) {
     ) {
         Icon(Icons.Default.Key, null, tint = colors.onWarningContainer)
         Text(
-            "Clés API absentes : à saisir dans Réglages",
+            stringResource(R.string.trips_keys_missing),
             style = MaterialTheme.typography.bodyLarge,
             color = colors.onWarningContainer,
         )
@@ -227,7 +225,7 @@ private fun TripCard(
             }
             val distanceKm = trip.totalDistanceM / 1000
             if (progress != null) {
-                Text("Préparation : ${progress.text}", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.trips_preparing_progress, progress.text), style = MaterialTheme.typography.bodyMedium)
                 // Determinate while a phase counts tiles or images, otherwise a moving bar.
                 if (progress.fraction != null) {
                     LinearProgressIndicator(progress = { progress.fraction }, modifier = Modifier.fillMaxWidth())
@@ -235,13 +233,13 @@ private fun TripCard(
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
             } else when (status) {
-                TripStatus.DRAFT -> Text("À préparer : carte et images de rue à télécharger.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                TripStatus.PREPARING -> Text("Préparation interrompue : relance-la pour reprendre.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TripStatus.DRAFT -> Text(stringResource(R.string.trips_status_draft), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TripStatus.PREPARING -> Text(stringResource(R.string.trips_status_interrupted), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 else -> {
                     val doneKm = if (status == TripStatus.FINISHED) distanceKm else trip.progressM / 1000
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                        InfoChip("Distance", "%.0f km".format(distanceKm))
-                        InfoChip("D+", "%.0f m".format(trip.totalAscentM))
+                        InfoChip(stringResource(R.string.trips_distance), "%.0f km".format(distanceKm))
+                        InfoChip(stringResource(R.string.trips_ascent), "%.0f m".format(trip.totalAscentM))
                     }
                     if (status != TripStatus.READY) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -266,7 +264,7 @@ private fun TripCard(
                     Button(onClick = onPrepare) {
                         Icon(Icons.Default.Refresh, null, Modifier.size(20.dp))
                         Text(
-                            if (status == TripStatus.PREPARING) "Reprendre la préparation" else "Préparer",
+                            if (status == TripStatus.PREPARING) stringResource(R.string.trips_resume_preparation) else stringResource(R.string.trips_prepare),
                             Modifier.padding(start = Spacing.s),
                         )
                     }
@@ -274,11 +272,11 @@ private fun TripCard(
                 TripStatus.READY, TripStatus.FROZEN -> Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                     Button(onClick = onRide) {
                         Icon(Icons.Default.PlayArrow, null, Modifier.size(20.dp))
-                        Text("Rouler", Modifier.padding(start = Spacing.s))
+                        Text(stringResource(R.string.trips_ride), Modifier.padding(start = Spacing.s))
                     }
                     FilledTonalButton(onClick = onWorkout) {
                         Icon(Icons.Default.FitnessCenter, null, Modifier.size(20.dp))
-                        Text("Entraînement", Modifier.padding(start = Spacing.s))
+                        Text(stringResource(R.string.trips_workout), Modifier.padding(start = Spacing.s))
                     }
                 }
                 TripStatus.FINISHED -> Unit
@@ -297,12 +295,12 @@ private fun TripStatusBadge(status: TripStatus, preparing: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val colors = PouifteTheme.colors
     val (text, container, content) = when {
-        preparing -> Triple("préparation", colors.warningContainer, colors.onWarningContainer)
-        status == TripStatus.DRAFT -> Triple("brouillon", scheme.surfaceContainerHighest, scheme.onSurfaceVariant)
-        status == TripStatus.PREPARING -> Triple("préparation", colors.warningContainer, colors.onWarningContainer)
-        status == TripStatus.READY -> Triple("prêt", colors.accentContainer, colors.onAccentContainer)
-        status == TripStatus.FROZEN -> Triple("en cours", scheme.primaryContainer, scheme.onPrimaryContainer)
-        else -> Triple("terminé", scheme.surfaceContainerHighest, scheme.onSurface)
+        preparing -> Triple(stringResource(R.string.trips_badge_preparing), colors.warningContainer, colors.onWarningContainer)
+        status == TripStatus.DRAFT -> Triple(stringResource(R.string.trips_badge_draft), scheme.surfaceContainerHighest, scheme.onSurfaceVariant)
+        status == TripStatus.PREPARING -> Triple(stringResource(R.string.trips_badge_preparing), colors.warningContainer, colors.onWarningContainer)
+        status == TripStatus.READY -> Triple(stringResource(R.string.trips_badge_ready), colors.accentContainer, colors.onAccentContainer)
+        status == TripStatus.FROZEN -> Triple(stringResource(R.string.trips_badge_ongoing), scheme.primaryContainer, scheme.onPrimaryContainer)
+        else -> Triple(stringResource(R.string.trips_badge_finished), scheme.surfaceContainerHighest, scheme.onSurface)
     }
     StatusBadge(text, container, content)
 }
@@ -313,11 +311,11 @@ private fun TripMenu(onDelete: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
-            Icon(Icons.Default.MoreVert, contentDescription = "Plus d'actions")
+            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.trips_more_actions_cd))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
-                text = { Text("Supprimer", color = MaterialTheme.colorScheme.error) },
+                text = { Text(stringResource(R.string.trips_delete), color = MaterialTheme.colorScheme.error) },
                 leadingIcon = { Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error) },
                 onClick = { open = false; onDelete() },
             )

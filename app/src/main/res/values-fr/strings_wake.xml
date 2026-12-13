@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Écran de réveil : les appareils se connectent avant la séance (wording d'origine). -->
+<resources>
+    <string name="wake_title">Réveille tes appareils</string>
+    <string name="wake_body">Pédale quelques tours pour réveiller le home trainer et le capteur de rotation, et mets ta ceinture cardiaque.</string>
+    <string name="wake_device_trainer">Home trainer</string>
+    <string name="wake_device_hr">Capteur cardiaque</string>
+    <string name="wake_device_cadence">Capteur de rotation</string>
+    <string name="wake_optional">facultatif</string>
+    <string name="wake_trainer_needed">Le home trainer est nécessaire pour commencer.</string>
+    <string name="wake_cancel">Annuler</string>
+    <string name="wake_rescan">Relancer la recherche</string>
+    <string name="wake_begin">Commencer</string>
+    <string name="wake_begin_anyway">Commencer quand même</string>
+</resources>

@@ -14,6 +14,7 @@ import android.os.SystemClock
 import android.util.Log
 import app.pouifte.MainActivity
 import app.pouifte.PouifteApp
+import app.pouifte.R
 import app.pouifte.data.SessionEntity
 import app.pouifte.data.SessionSampleEntity
 import app.pouifte.data.TripStatus
@@ -40,6 +41,7 @@ import app.pouifte.domain.workout.ThresholdCheck
 import app.pouifte.domain.workout.WorkoutCatalog
 import app.pouifte.session.RideCharts
 import app.pouifte.session.SessionResult
+import app.pouifte.ui.currentLang
 import app.pouifte.domain.workout.WorkoutRunner
 import app.pouifte.domain.session.SessionEngine
 import app.pouifte.domain.session.SessionEvent
@@ -130,7 +132,7 @@ class SessionService : Service() {
     }
 
     private fun startForegroundSafely() {
-        val notification = notificationBuilder("Connexion au trainer…").build()
+        val notification = notificationBuilder(getString(R.string.svc_connecting_to_trainer)).build()
         if (Build.VERSION.SDK_INT >= 34) {
             startForeground(
                 NOTIFICATION_ID,
@@ -147,7 +149,7 @@ class SessionService : Service() {
         val profile = app.database.profileDao().getById(profileId)
         val route = app.tripRepository.files.loadRoute(tripId)
         if (trip == null || profile == null || route == null) {
-            notifyFailure("Voyage ou profil introuvable, ou carte non préparée.")
+            notifyFailure(getString(R.string.svc_trip_or_profile_missing))
             stopSelf()
             return
         }
@@ -155,9 +157,9 @@ class SessionService : Service() {
         workoutOver = false
         lastTargetW = -1
         workoutId?.let { id ->
-            val workout = WorkoutCatalog.byId(id)
+            val workout = WorkoutCatalog.byId(id, applicationContext.currentLang())
             if (workout == null || (profile.ftpW <= 0 && !workout.isFtpTest)) {
-                notifyFailure("Entraînement impossible : renseigne la FTP dans le profil.")
+                notifyFailure(getString(R.string.svc_workout_needs_ftp))
                 stopSelf()
                 return
             }
@@ -218,7 +220,7 @@ class SessionService : Service() {
                 tripTotalKm = route.lengthM / 1000,
                 tripDoneKm = engine.state.progressM / 1000,
                 tripRemainingKm = (route.lengthM - engine.state.progressM) / 1000,
-                linkState = "Recherche du trainer…",
+                linkState = getString(R.string.svc_link_searching_trainer),
             )
         }
 
@@ -367,7 +369,7 @@ class SessionService : Service() {
                 }
                 is SessionEvent.ImageDue -> scope.launch { loadImageForKm(event.kmIndex) }
                 SessionEvent.TripFinished -> scope.launch {
-                    notifyText("Arrivée atteinte ! Termine la séance quand tu veux.")
+                    notifyText(getString(R.string.svc_notify_trip_finished))
                 }
             }
         }
@@ -416,7 +418,7 @@ class SessionService : Service() {
             workoutOver = true
             trainer?.setGrade(lastGradeCommand)
             SessionState.update { it.copy(workoutDone = true) }
-            notifyText("Entraînement terminé, tu peux continuer en roulant librement.")
+            notifyText(getString(R.string.svc_notify_workout_done))
             return
         }
         if (position.targetW != lastTargetW || nowMs - lastTargetSentMs >= TARGET_RESEND_MS) {
@@ -458,7 +460,7 @@ class SessionService : Service() {
         if (workoutRunner != null && !workoutOver) trainer?.setGrade(0.0) // easy spin while paused
         engine.pause(SystemClock.elapsedRealtime())
         SessionState.update { it.copy(running = false) }
-        notifyText("En pause")
+        notifyText(getString(R.string.svc_paused))
     }
 
     private fun resume() {
@@ -533,7 +535,7 @@ class SessionService : Service() {
             .onFailure { Log.e(TAG, "threshold check failed", it) }
             .getOrNull()
         SessionState.update { it.copy(running = false, finished = true, result = result) }
-        notifyText("Séance terminée : %.1f km".format(summary.distanceM / 1000))
+        notifyText(getString(R.string.svc_session_done_km, summary.distanceM / 1000))
         trainer?.disconnect()
         heartRate?.disconnect()
         cadenceSensor?.disconnect()
@@ -550,7 +552,8 @@ class SessionService : Service() {
         samples: List<app.pouifte.domain.session.Sample>,
     ): SessionResult {
         val profile = app.database.profileDao().getById(profileId)
-        val workout = workoutId?.let { WorkoutCatalog.byId(it) }
+        val lang = applicationContext.currentLang()
+        val workout = workoutId?.let { WorkoutCatalog.byId(it, lang) }
         val current = samples.map { PowerHrSample(it.tS, it.powerW, it.heartRateBpm) }
         val sessionDao = app.database.sessionDao()
         val since = System.currentTimeMillis() - HISTORY_DAYS * 86_400_000L
@@ -565,6 +568,7 @@ class SessionService : Service() {
             workout = workout,
             current = current,
             previous = previous,
+            lang = lang,
         )
         return SessionResult(
             profileId = profileId,
@@ -640,7 +644,7 @@ class SessionService : Service() {
         val manager = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) {
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Séances", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(CHANNEL_ID, getString(R.string.svc_channel_sessions), NotificationManager.IMPORTANCE_LOW),
             )
         }
         val open = PendingIntent.getActivity(
@@ -658,14 +662,14 @@ class SessionService : Service() {
         val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL_ID)
         else @Suppress("DEPRECATION") Notification.Builder(this)
         return builder
-            .setContentTitle("Pouifte — séance en cours")
+            .setContentTitle(getString(R.string.svc_notification_title))
             .setContentText(text)
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setContentIntent(open)
             .setOngoing(true)
-            .addAction(action(ACTION_PAUSE, "Pause"))
-            .addAction(action(ACTION_RESUME, "Reprendre"))
-            .addAction(action(ACTION_END, "Terminer"))
+            .addAction(action(ACTION_PAUSE, getString(R.string.svc_action_pause)))
+            .addAction(action(ACTION_RESUME, getString(R.string.svc_action_resume)))
+            .addAction(action(ACTION_END, getString(R.string.svc_action_end)))
     }
 
     private fun updateNotification() {

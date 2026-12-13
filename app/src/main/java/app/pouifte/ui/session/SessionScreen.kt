@@ -65,6 +65,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import app.pouifte.R
 import app.pouifte.data.RideLayoutPrefs
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
@@ -356,7 +358,7 @@ private fun MapArea(state: SessionUiState, modifier: Modifier, workoutOverlay: B
             ) {
                 Icon(Icons.Default.Pause, null, tint = Color.White)
                 Text(
-                    if (state.autoPaused) "En pause : pédale pour reprendre" else "En pause",
+                    if (state.autoPaused) stringResource(R.string.ride_paused_pedal) else stringResource(R.string.ride_paused),
                     color = Color.White,
                     style = MaterialTheme.typography.titleMedium,
                 )
@@ -412,7 +414,7 @@ private fun PipLayout(state: SessionUiState) {
             modifier = Modifier.align(Alignment.TopCenter),
         ) {
             Text(
-                "Pause",
+                stringResource(R.string.ride_pip_paused),
                 Modifier.background(Scrim.strong, MaterialTheme.shapes.small)
                     .padding(horizontal = Spacing.s, vertical = Spacing.xs),
                 color = Color.White, style = MaterialTheme.typography.labelMedium,
@@ -428,11 +430,11 @@ private fun PipLayout(state: SessionUiState) {
 private fun NumbersBand(state: SessionUiState, modifier: Modifier) {
     Row(modifier.padding(Spacing.s), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
         PowerTile(state, Modifier.weight(1.5f).fillMaxHeight(), heroSize = 76.sp)
-        MetricTile("VITESSE", "%.1f".format(state.speedKmh), "km/h", Color.White, Modifier.weight(1f).fillMaxHeight())
-        MetricTile("CADENCE", state.cadenceRpm?.toString() ?: "—", "rpm", Color.White, Modifier.weight(1f).fillMaxHeight())
+        MetricTile(stringResource(R.string.ride_speed_label), "%.1f".format(state.speedKmh), "km/h", Color.White, Modifier.weight(1f).fillMaxHeight())
+        MetricTile(stringResource(R.string.ride_cadence_label), state.cadenceRpm?.toString() ?: "—", "rpm", Color.White, Modifier.weight(1f).fillMaxHeight())
         HeartRateTile(state, Modifier.weight(1f).fillMaxHeight())
         MetricTile(
-            "PENTE", "%.1f".format(state.gradePercent), "%", Zones.grade(state.gradePercent), Modifier.weight(1f).fillMaxHeight(),
+            stringResource(R.string.ride_grade_label), "%.1f".format(state.gradePercent), "%", Zones.grade(state.gradePercent), Modifier.weight(1f).fillMaxHeight(),
             footnote = "trainer %.1f %%".format(state.trainerGradePercent),
         )
         TripFigures(state, Modifier.weight(1.6f).fillMaxHeight())
@@ -446,13 +448,13 @@ private fun NumbersPanel(state: SessionUiState, modifier: Modifier) {
         LinkPills(state)
         PowerTile(state, Modifier.weight(1.35f).fillMaxWidth())
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            MetricTile("VITESSE", "%.1f".format(state.speedKmh), "km/h", Color.White, Modifier.weight(1f).fillMaxHeight())
-            MetricTile("CADENCE", state.cadenceRpm?.toString() ?: "—", "rpm", Color.White, Modifier.weight(1f).fillMaxHeight())
+            MetricTile(stringResource(R.string.ride_speed_label), "%.1f".format(state.speedKmh), "km/h", Color.White, Modifier.weight(1f).fillMaxHeight())
+            MetricTile(stringResource(R.string.ride_cadence_label), state.cadenceRpm?.toString() ?: "—", "rpm", Color.White, Modifier.weight(1f).fillMaxHeight())
         }
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             HeartRateTile(state, Modifier.weight(1f).fillMaxHeight())
             MetricTile(
-                "PENTE", "%.1f".format(state.gradePercent), "%", Zones.grade(state.gradePercent), Modifier.weight(1f).fillMaxHeight(),
+                stringResource(R.string.ride_grade_label), "%.1f".format(state.gradePercent), "%", Zones.grade(state.gradePercent), Modifier.weight(1f).fillMaxHeight(),
                 footnote = "trainer %.1f %%".format(state.trainerGradePercent),
             )
         }
@@ -467,11 +469,11 @@ private fun NumbersStrip(state: SessionUiState) {
         LinkPills(state)
         Row(Modifier.fillMaxWidth().height(88.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             val powerColor = if (state.ftpW > 0) Zones.power(state.powerW.toDouble() / state.ftpW) else Color.White
-            MetricTile("PUISSANCE", "${state.powerW}", "W", powerColor, Modifier.weight(1.3f))
-            MetricTile("VITESSE", "%.1f".format(state.speedKmh), "km/h", Color.White, Modifier.weight(1f).fillMaxHeight())
-            MetricTile("CADENCE", state.cadenceRpm?.toString() ?: "—", "rpm", Color.White, Modifier.weight(1f))
+            MetricTile(stringResource(R.string.ride_power_label), "${state.powerW}", "W", powerColor, Modifier.weight(1.3f))
+            MetricTile(stringResource(R.string.ride_speed_label), "%.1f".format(state.speedKmh), "km/h", Color.White, Modifier.weight(1f).fillMaxHeight())
+            MetricTile(stringResource(R.string.ride_cadence_label), state.cadenceRpm?.toString() ?: "—", "rpm", Color.White, Modifier.weight(1f))
             HeartRateTile(state, Modifier.weight(1f))
-            MetricTile("PENTE", "%.1f".format(state.gradePercent), "%", Zones.grade(state.gradePercent), Modifier.weight(1f))
+            MetricTile(stringResource(R.string.ride_grade_label), "%.1f".format(state.gradePercent), "%", Zones.grade(state.gradePercent), Modifier.weight(1f))
         }
     }
 }
@@ -485,7 +487,7 @@ private fun PowerTile(state: SessionUiState, modifier: Modifier, heroSize: andro
             .padding(horizontal = Spacing.l, vertical = Spacing.s),
         verticalArrangement = Arrangement.Center,
     ) {
-        Text("PUISSANCE", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.ride_power_label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(verticalAlignment = Alignment.Bottom) {
             AnimatedNumber(
                 "${state.powerW}",
@@ -509,7 +511,7 @@ private fun HeartRateTile(state: SessionUiState, modifier: Modifier) {
         else -> Color.White
     }
     MetricTile(
-        "CARDIO", state.heartRateBpm?.toString() ?: "—", "bpm", color, modifier,
+        stringResource(R.string.ride_hr_label), state.heartRateBpm?.toString() ?: "—", "bpm", color, modifier,
         badge = state.hrZoneLabel,
     )
 }
@@ -586,8 +588,8 @@ private fun TripFigures(state: SessionUiState, modifier: Modifier = Modifier.fil
             .padding(horizontal = Spacing.m, vertical = Spacing.s),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs, Alignment.CenterVertically),
     ) {
-        FigureRow("Séance", "%.2f km · %d min".format(state.sessionKm, state.movingTimeS / 60))
-        FigureRow("Voyage", "%.0f / %.0f km".format(state.tripDoneKm, state.tripTotalKm))
+        FigureRow(stringResource(R.string.ride_trip_session), "%.2f km · %d min".format(state.sessionKm, state.movingTimeS / 60))
+        FigureRow(stringResource(R.string.ride_trip_route), "%.0f / %.0f km".format(state.tripDoneKm, state.tripTotalKm))
         LinearProgressIndicator(
             progress = { fraction },
             Modifier.fillMaxWidth().height(4.dp),
@@ -595,7 +597,7 @@ private fun TripFigures(state: SessionUiState, modifier: Modifier = Modifier.fil
             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
             drawStopIndicator = {},
         )
-        FigureRow("Énergie", "%.0f kcal".format(state.caloriesKcal))
+        FigureRow(stringResource(R.string.ride_trip_energy), "%.0f kcal".format(state.caloriesKcal))
         state.nearestPlace?.let { place ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Place, null, Modifier.size(18.dp), tint = PouifteTheme.colors.route)
@@ -623,15 +625,15 @@ private fun FigureRow(label: String, value: String) {
 private fun LinkPills(state: SessionUiState) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         LinkPill(
-            Icons.Default.PedalBike, "Trainer", linkStatus(state.trainerConnected, state.linkState),
+            Icons.Default.PedalBike, stringResource(R.string.ride_link_trainer), linkStatus(state.trainerConnected, state.linkState),
             state.linkState, required = true, Modifier.weight(1f),
         )
         LinkPill(
-            Icons.Default.Favorite, "Cardio", linkStatus(state.hrConnected, state.hrLinkState),
+            Icons.Default.Favorite, stringResource(R.string.ride_hr_label), linkStatus(state.hrConnected, state.hrLinkState),
             state.hrLinkState, required = false, Modifier.weight(1f),
         )
         LinkPill(
-            Icons.Default.Sync, "Cadence", linkStatus(state.cadenceConnected, state.cadenceLinkState),
+            Icons.Default.Sync, stringResource(R.string.ride_link_cadence), linkStatus(state.cadenceConnected, state.cadenceLinkState),
             state.cadenceLinkState, required = false, Modifier.weight(1f),
         )
     }
@@ -686,28 +688,34 @@ private fun Controls(
         if (state.running) {
             FilledTonalButton(onClick = onPause, Modifier.height(52.dp)) {
                 Icon(Icons.Default.Pause, null)
-                Text("Pause", Modifier.padding(start = Spacing.s))
+                Text(stringResource(R.string.ride_pause_button), Modifier.padding(start = Spacing.s))
             }
         } else {
             Button(onClick = onResume, Modifier.height(52.dp)) {
                 Icon(Icons.Default.PlayArrow, null)
-                Text("Reprendre", Modifier.padding(start = Spacing.s))
+                Text(stringResource(R.string.ride_resume_button), Modifier.padding(start = Spacing.s))
             }
         }
         OutlinedButton(onClick = onEnterPip, Modifier.height(52.dp)) {
             Icon(Icons.Default.PictureInPictureAlt, null)
-            Text("Petite fenêtre", Modifier.padding(start = Spacing.s))
+            Text(stringResource(R.string.ride_pip_button), Modifier.padding(start = Spacing.s))
         }
         if (onToggleImage != null) {
             OutlinedButton(onClick = onToggleImage, Modifier.height(52.dp)) {
                 Icon(Icons.Default.ImageIcon, null)
-                Text(if (imageShown) "Masquer l'image" else "Afficher l'image", Modifier.padding(start = Spacing.s))
+                Text(
+                    if (imageShown) stringResource(R.string.ride_hide_image) else stringResource(R.string.ride_show_image),
+                    Modifier.padding(start = Spacing.s),
+                )
             }
         }
         if (onTogglePanel != null && showLinks) {
             OutlinedButton(onClick = onTogglePanel, Modifier.height(52.dp)) {
                 Icon(if (panelVertical) Icons.Default.ViewAgenda else Icons.Default.ViewSidebar, null)
-                Text(if (panelVertical) "Cartouche" else "Volet", Modifier.padding(start = Spacing.s))
+                Text(
+                    if (panelVertical) stringResource(R.string.ride_panel_side) else stringResource(R.string.ride_panel_bottom),
+                    Modifier.padding(start = Spacing.s),
+                )
             }
         }
         if (showLinks) {
@@ -724,7 +732,7 @@ private fun Controls(
             border = androidx.compose.foundation.BorderStroke(1.5.dp, PouifteTheme.colors.danger),
         ) {
             Icon(Icons.Default.Stop, null)
-            Text("Terminer", Modifier.padding(start = Spacing.s))
+            Text(stringResource(R.string.ride_finish_button), Modifier.padding(start = Spacing.s))
         }
     }
 }
@@ -774,7 +782,7 @@ private fun RouteMap(state: SessionUiState, cyclistHeightFraction: Float = 0.15f
         ) {
             FilledTonalButton(onClick = { exploring = false }, Modifier.height(52.dp)) {
                 Icon(Icons.Default.MyLocation, null)
-                Text("Recentrer", Modifier.padding(start = Spacing.s))
+                Text(stringResource(R.string.ride_recenter_button), Modifier.padding(start = Spacing.s))
             }
         }
     }
@@ -909,7 +917,7 @@ private fun StreetImageStrip(
         if (bitmap != null) {
             Image(
                 bitmap = bitmap,
-                contentDescription = "Image de rue",
+                contentDescription = stringResource(R.string.ride_street_image_cd),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
@@ -917,7 +925,7 @@ private fun StreetImageStrip(
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Default.ImageIcon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
-                    "Image de rue : en attente",
+                    stringResource(R.string.ride_street_waiting),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -928,7 +936,7 @@ private fun StreetImageStrip(
             onClick = onHide,
             Modifier.align(Alignment.TopEnd).padding(Spacing.xs).size(32.dp)
                 .background(Scrim.medium, CircleShape),
-        ) { Icon(Icons.Default.Close, "Masquer l'image", Modifier.size(18.dp), tint = Color.White) }
+        ) { Icon(Icons.Default.Close, stringResource(R.string.ride_hide_image), Modifier.size(18.dp), tint = Color.White) }
         state.imageKmIndex?.let { km ->
             // Caption on a gradient instead of a black band. The attribution is a licence requirement.
             Text(

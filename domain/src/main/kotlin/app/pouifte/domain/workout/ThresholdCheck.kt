@@ -1,5 +1,6 @@
 package app.pouifte.domain.workout
 
+import app.pouifte.domain.i18n.Lang
 import kotlin.math.roundToInt
 
 /** One second of a ride: moving-time second, effective power and heart rate when a strap reports. */
@@ -109,6 +110,7 @@ object ThresholdCheck {
         workout: Workout?,
         current: List<PowerHrSample>,
         previous: List<List<PowerHrSample>>,
+        lang: Lang,
     ): List<ThresholdWarning> {
         val out = ArrayList<ThresholdWarning>()
 
@@ -124,9 +126,7 @@ object ThresholdCheck {
                 out.add(
                     ThresholdWarning(
                         ThresholdIssue.MAX_HR_TOO_LOW, peak, history,
-                        "Au regard de cet entraînement${if (history) " et des précédents" else ""}, il est probable " +
-                            "que ta FC max soit en réalité plus élevée : tu as tenu $peak bpm alors qu'elle est " +
-                            "réglée à $maxHrBpm bpm.",
+                        maxHrMessage(lang, history, peak, maxHrBpm),
                     ),
                 )
             }
@@ -145,8 +145,7 @@ object ThresholdCheck {
             out.add(
                 ThresholdWarning(
                     ThresholdIssue.FTP_TOO_LOW, roundTo5(est), history,
-                    "Au regard de cet entraînement${if (history) " et des précédents" else ""}, il est probable " +
-                        "que ta FTP soit en réalité plus élevée : environ ${roundTo5(est)} W contre $ftpW W réglés.",
+                    ftpLowEstimateMessage(lang, history, roundTo5(est), ftpW),
                 ),
             )
         }
@@ -158,9 +157,7 @@ object ThresholdCheck {
                 out.add(
                     ThresholdWarning(
                         ThresholdIssue.FTP_TOO_LOW, null, false,
-                        "Au regard de cet entraînement, il est probable que ta FTP soit en réalité plus élevée : " +
-                            "tes blocs soutenus à plus de 85 % de la FTP se sont faits à un rythme cardiaque très bas " +
-                            "(ou alors ta FC max est trop haute).",
+                        ftpLowHeartRateMessage(lang),
                     ),
                 )
             }
@@ -168,8 +165,7 @@ object ThresholdCheck {
                 out.add(
                     ThresholdWarning(
                         ThresholdIssue.FTP_TOO_HIGH, null, false,
-                        "Au regard de cet entraînement, il est probable que ta FTP soit en réalité plus basse : " +
-                            "des blocs de plus de 5 min sous la FTP t'ont amené près de ta FC max.",
+                        ftpHighMessage(lang),
                     ),
                 )
             }
@@ -178,6 +174,46 @@ object ThresholdCheck {
     }
 
     private fun roundTo5(w: Int) = (w / 5.0).roundToInt() * 5
+
+    /** Each message is built whole in one language; nothing is concatenated across languages. */
+
+    private fun maxHrMessage(lang: Lang, history: Boolean, heldBpm: Int, setBpm: Int): String = when (lang) {
+        Lang.FR ->
+            "Au regard de cet entraînement${if (history) " et des précédents" else ""}, il est probable " +
+                "que ta FC max soit en réalité plus élevée : tu as tenu $heldBpm bpm alors qu'elle est " +
+                "réglée à $setBpm bpm."
+        Lang.EN ->
+            "Based on this workout${if (history) " and previous ones" else ""}, your max heart rate is probably " +
+                "higher: you held $heldBpm bpm while it is set to $setBpm bpm."
+    }
+
+    private fun ftpLowEstimateMessage(lang: Lang, history: Boolean, suggestedW: Int, setW: Int): String = when (lang) {
+        Lang.FR ->
+            "Au regard de cet entraînement${if (history) " et des précédents" else ""}, il est probable " +
+                "que ta FTP soit en réalité plus élevée : environ $suggestedW W contre $setW W réglés."
+        Lang.EN ->
+            "Based on this workout${if (history) " and previous ones" else ""}, your FTP is probably higher: " +
+                "about $suggestedW W versus $setW W set."
+    }
+
+    private fun ftpLowHeartRateMessage(lang: Lang): String = when (lang) {
+        Lang.FR ->
+            "Au regard de cet entraînement, il est probable que ta FTP soit en réalité plus élevée : " +
+                "tes blocs soutenus à plus de 85 % de la FTP se sont faits à un rythme cardiaque très bas " +
+                "(ou alors ta FC max est trop haute)."
+        Lang.EN ->
+            "Based on this workout, your FTP is probably higher: your sustained blocks above 85 % of your FTP " +
+                "were ridden at a very low heart rate (or your max heart rate is set too high)."
+    }
+
+    private fun ftpHighMessage(lang: Lang): String = when (lang) {
+        Lang.FR ->
+            "Au regard de cet entraînement, il est probable que ta FTP soit en réalité plus basse : " +
+                "des blocs de plus de 5 min sous la FTP t'ont amené près de ta FC max."
+        Lang.EN ->
+            "Based on this workout, your FTP is probably lower: blocks of more than 5 min below your FTP " +
+                "brought you close to your max heart rate."
+    }
 
     private data class Block(val fraction: Double, val hrRatio: Double, val powerRatio: Double)
 

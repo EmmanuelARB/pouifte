@@ -19,10 +19,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.pouifte.R
 import app.pouifte.domain.workout.StepKind
 import app.pouifte.ui.theme.Numerals
 import app.pouifte.ui.theme.PouifteTheme
@@ -93,7 +95,7 @@ fun WorkoutPanel(
         Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
             if (position == null) {
                 Text(
-                    if (done) "Entraînement terminé : roule librement" else workout.name,
+                    if (done) stringResource(R.string.workout_done) else workout.name,
                     style = MaterialTheme.typography.headlineSmall,
                 )
             } else {
@@ -102,15 +104,19 @@ fun WorkoutPanel(
                     Column {
                         Text(position.step.label, style = MaterialTheme.typography.headlineSmall)
                         Text(
-                            "reste ${mmss(position.stepRemainingS)} · total ${mmss(position.totalRemainingS)}",
+                            stringResource(R.string.workout_step_remaining, mmss(position.stepRemainingS), mmss(position.totalRemainingS)),
                             style = Numerals.m, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
                 val power: @Composable (Alignment.Horizontal) -> Unit = { align ->
                     Column(horizontalAlignment = align) {
-                        Text(if (position.targetW > 0) "cible ${position.targetW} W" else "effort libre", style = Numerals.l, color = color)
-                        Text("réel $powerW W", style = Numerals.m, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            if (position.targetW > 0) stringResource(R.string.workout_target_w, position.targetW)
+                            else stringResource(R.string.workout_free_effort),
+                            style = Numerals.l, color = color,
+                        )
+                        Text(stringResource(R.string.workout_actual_w, powerW), style = Numerals.m, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 if (vertical) {
@@ -125,9 +131,9 @@ fun WorkoutPanel(
                 position.step.cadence?.let { range -> CadenceLine(range, cadenceRpm) }
                 position.next?.let { next ->
                     val label = if (next.kind == StepKind.COOLDOWN) next.label
-                    else if ((position.nextTargetW ?: 0) <= 0) "${next.label} · libre"
-                    else "${next.label} · ${position.nextTargetW} W"
-                    Text("ensuite : $label", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    else if ((position.nextTargetW ?: 0) <= 0) stringResource(R.string.workout_next_free, next.label)
+                    else stringResource(R.string.workout_next_target, next.label, position.nextTargetW ?: 0)
+                    Text(stringResource(R.string.workout_next, label), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             WorkoutChart(workout, height = if (vertical) 90.dp else 56.dp, elapsedS = elapsedS)
@@ -139,14 +145,20 @@ fun WorkoutPanel(
 /** Cadence asked by the step against the real one: green inside the range, orange with an arrow outside. */
 @Composable
 private fun CadenceLine(range: IntRange, cadenceRpm: Int?) {
-    val (hint, color) = when {
-        cadenceRpm == null -> "" to MaterialTheme.colorScheme.onSurfaceVariant
-        cadenceRpm < range.first -> "  ↑ accélère" to PouifteTheme.colors.cadenceOff
-        cadenceRpm > range.last -> "  ↓ ralentis" to PouifteTheme.colors.cadenceOff
-        else -> "  ✓" to PouifteTheme.colors.cadenceOk
+    val color = when {
+        cadenceRpm == null -> MaterialTheme.colorScheme.onSurfaceVariant
+        cadenceRpm < range.first -> PouifteTheme.colors.cadenceOff
+        cadenceRpm > range.last -> PouifteTheme.colors.cadenceOff
+        else -> PouifteTheme.colors.cadenceOk
+    }
+    val text = when {
+        cadenceRpm == null -> stringResource(R.string.workout_cadence_none, range.first, range.last, "—")
+        cadenceRpm < range.first -> stringResource(R.string.workout_cadence_low, range.first, range.last, cadenceRpm)
+        cadenceRpm > range.last -> stringResource(R.string.workout_cadence_high, range.first, range.last, cadenceRpm)
+        else -> stringResource(R.string.workout_cadence_ok, range.first, range.last, cadenceRpm)
     }
     Text(
-        "cadence ${range.first}–${range.last} rpm · réelle ${cadenceRpm ?: "—"}$hint",
+        text,
         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold), color = color,
     )
 }
@@ -177,7 +189,7 @@ fun StepCountdown(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            if (nextW > 0) "Passage à $nextW W dans" else "Effort libre dans",
+            if (nextW > 0) stringResource(R.string.workout_countdown_watts, nextW) else stringResource(R.string.workout_countdown_free),
             color = MaterialTheme.colorScheme.onSurface,
             style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.headlineMedium,
         )

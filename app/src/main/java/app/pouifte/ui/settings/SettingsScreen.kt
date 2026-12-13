@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.pouifte.R
 import app.pouifte.data.SettingsStore
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.rememberScrollState
@@ -47,6 +48,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import app.pouifte.data.KeysStore
@@ -65,7 +67,7 @@ fun SettingsScreen(
 ) {
     Scaffold(
         topBar = {
-            PouifteTopBar(title = "Réglages", onBack = onBack)
+            PouifteTopBar(title = stringResource(R.string.settings_title), onBack = onBack)
         },
     ) { padding ->
         CenteredContent(Modifier.padding(padding)) {
@@ -73,7 +75,7 @@ fun SettingsScreen(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(Spacing.l),
                 verticalArrangement = Arrangement.spacedBy(Spacing.l),
             ) {
-                SettingsCard("Pas des images de rue") {
+                SettingsCard(stringResource(R.string.settings_street_images_step)) {
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                         val choices = SettingsStore.IMAGE_STEP_CHOICES_KM
                         choices.forEachIndexed { index, km ->
@@ -85,17 +87,15 @@ fun SettingsScreen(
                         }
                     }
                     Text(
-                        "Une image tous les ${stepLabel(imageStepKm)}. " +
-                            "Pris en compte à la préparation d'un voyage : les voyages déjà prêts gardent leur pas.",
+                        stringResource(R.string.settings_street_images_step_help, stepLabel(imageStepKm)),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
 
-                SettingsCard("Clés API") {
+                SettingsCard(stringResource(R.string.settings_api_keys)) {
                     Text(
-                        "Nécessaires pour préparer un voyage (itinéraire et images de rue). " +
-                            "Stockées uniquement sur cette tablette.",
+                        stringResource(R.string.settings_api_keys_help),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -103,34 +103,27 @@ fun SettingsScreen(
                     var mapillary by remember { mutableStateOf(initialKeys.mapillaryToken) }
                     var saved by remember { mutableStateOf(false) }
                     KeyField(
-                        label = "OpenRouteService (clé API)",
+                        label = stringResource(R.string.settings_ors_label),
                         value = ors,
                         onValueChange = { ors = it; saved = false },
-                        helpTitle = "Obtenir une clé OpenRouteService",
-                        help = "1. Crée un compte gratuit sur openrouteservice.org.\n" +
-                            "2. Ouvre le Dashboard, puis « Request a token ».\n" +
-                            "3. Choisis le type « Free » et donne-lui un nom (ex. Pouifte).\n" +
-                            "4. Copie la clé affichée et colle-la ici.\n" +
-                            "Quota gratuit : environ 2 000 requêtes par jour.",
+                        helpTitle = stringResource(R.string.settings_ors_help_title),
+                        help = stringResource(R.string.settings_ors_help),
                         url = "https://openrouteservice.org/dev/#/signup",
                     )
                     KeyField(
-                        label = "Mapillary (client token)",
+                        label = stringResource(R.string.settings_mapillary_label),
                         value = mapillary,
                         onValueChange = { mapillary = it; saved = false },
-                        helpTitle = "Obtenir un token Mapillary",
-                        help = "1. Crée un compte gratuit sur mapillary.com.\n" +
-                            "2. Va dans Paramètres → Développeurs, puis « Register application ».\n" +
-                            "3. Donne un nom à l'application et coche l'accès en lecture (read).\n" +
-                            "4. Copie le « Client Token » (il commence par MLY|) et colle-le ici.",
+                        helpTitle = stringResource(R.string.settings_mapillary_help_title),
+                        help = stringResource(R.string.settings_mapillary_help),
                         url = "https://www.mapillary.com/dashboard/developers",
                     )
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
                         Button(
                             onClick = { onSaveKeys(ors, mapillary); saved = true },
                             enabled = ors.isNotBlank() && mapillary.isNotBlank(),
-                        ) { Text("Enregistrer") }
-                        if (saved) Text("Clés enregistrées", style = MaterialTheme.typography.bodyMedium)
+                        ) { Text(stringResource(R.string.settings_save)) }
+                        if (saved) Text(stringResource(R.string.settings_keys_saved), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
@@ -183,7 +176,7 @@ private fun KeyField(
                 IconButton(onClick = { visible = !visible }) {
                     Icon(
                         if (visible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                        contentDescription = if (visible) "Masquer" else "Afficher",
+                        contentDescription = if (visible) stringResource(R.string.settings_hide) else stringResource(R.string.settings_show),
                     )
                 }
                 TooltipBox(
@@ -192,14 +185,14 @@ private fun KeyField(
                         RichTooltip(
                             title = { Text(helpTitle) },
                             action = {
-                                TextButton(onClick = { uriHandler.openUri(url) }) { Text("Ouvrir le site") }
+                                TextButton(onClick = { uriHandler.openUri(url) }) { Text(stringResource(R.string.settings_open_site)) }
                             },
                         ) { Text(help) }
                     },
                     state = tooltip,
                 ) {
                     IconButton(onClick = { scope.launch { tooltip.show() } }) {
-                        Icon(Icons.Outlined.Info, contentDescription = "Comment l'obtenir ?")
+                        Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.settings_help_cd))
                     }
                 }
             }

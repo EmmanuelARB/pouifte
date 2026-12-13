@@ -37,8 +37,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.pouifte.R
 import app.pouifte.session.SessionUiState
 import app.pouifte.ui.components.CenteredContent
 import app.pouifte.ui.theme.DarkSurface
@@ -63,10 +65,9 @@ fun WakeUpScreen(
                 Modifier.fillMaxSize().padding(Spacing.xl),
                 verticalArrangement = Arrangement.spacedBy(Spacing.l),
             ) {
-                Text("Réveille tes appareils", style = MaterialTheme.typography.headlineLarge)
+                Text(stringResource(R.string.wake_title), style = MaterialTheme.typography.headlineLarge)
                 Text(
-                    "Pédale quelques tours pour réveiller le home trainer et le capteur de rotation, " +
-                        "et mets ta ceinture cardiaque.",
+                    stringResource(R.string.wake_body),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -75,22 +76,22 @@ fun WakeUpScreen(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.l),
                 ) {
                     DeviceCard(
-                        Icons.Default.PedalBike, "Home trainer", state.trainerConnected, state.linkState,
+                        Icons.Default.PedalBike, stringResource(R.string.wake_device_trainer), state.trainerConnected, state.linkState,
                         required = true, Modifier.weight(1f).fillMaxHeight(),
                     )
                     DeviceCard(
-                        Icons.Default.Favorite, "Capteur cardiaque", state.hrConnected,
-                        state.hrLinkState.removePrefix("Cardio : "), required = false, Modifier.weight(1f).fillMaxHeight(),
+                        Icons.Default.Favorite, stringResource(R.string.wake_device_hr), state.hrConnected,
+                        state.hrLinkState.substringAfter(": ", state.hrLinkState), required = false, Modifier.weight(1f).fillMaxHeight(),
                     )
                     DeviceCard(
-                        Icons.Default.Sync, "Capteur de rotation", state.cadenceConnected,
-                        state.cadenceLinkState.removePrefix("Cadence : "), required = false, Modifier.weight(1f).fillMaxHeight(),
+                        Icons.Default.Sync, stringResource(R.string.wake_device_cadence), state.cadenceConnected,
+                        state.cadenceLinkState.substringAfter(": ", state.cadenceLinkState), required = false, Modifier.weight(1f).fillMaxHeight(),
                     )
                 }
                 Spacer(Modifier.weight(1f))
                 if (!state.trainerConnected) {
                     Text(
-                        "Le home trainer est nécessaire pour commencer.",
+                        stringResource(R.string.wake_trainer_needed),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -100,10 +101,10 @@ fun WakeUpScreen(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.m),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    OutlinedButton(onClick = onCancel, Modifier.height(56.dp)) { Text("Annuler") }
+                    OutlinedButton(onClick = onCancel, Modifier.height(56.dp)) { Text(stringResource(R.string.wake_cancel)) }
                     OutlinedButton(onClick = onRescan, Modifier.height(56.dp)) {
                         Icon(Icons.Default.Refresh, null, Modifier.size(20.dp))
-                        Text("Relancer la recherche", Modifier.padding(start = Spacing.s))
+                        Text(stringResource(R.string.wake_rescan), Modifier.padding(start = Spacing.s))
                     }
                     Button(
                         onClick = onBegin,
@@ -111,7 +112,9 @@ fun WakeUpScreen(
                         modifier = Modifier.weight(1f).height(64.dp),
                     ) {
                         Text(
-                            if (state.hrConnected && state.cadenceConnected) "Commencer" else "Commencer quand même",
+                            stringResource(
+                                if (state.hrConnected && state.cadenceConnected) R.string.wake_begin else R.string.wake_begin_anyway,
+                            ),
                             style = MaterialTheme.typography.titleLarge,
                         )
                     }
@@ -161,7 +164,7 @@ private fun DeviceCard(
             style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center,
         )
         if (!required) {
-            Text("facultatif", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.wake_optional), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Row(
             Modifier.padding(top = Spacing.m),

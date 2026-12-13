@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TripPrepareService: preparation progress, notifications, error messages. -->
+<resources>
+    <string name="prep_notification_initial">Preparing the trip…</string>
+    <string name="prep_progress_starting">starting</string>
+    <string name="prep_error_no_keys">API keys missing: enter them in Settings.</string>
+    <string name="prep_error_no_waypoints">Trip without waypoints.</string>
+    <string name="prep_error_interrupted">Preparation interrupted (%1$s). %2$d tiles kept: relaunch it to resume.</string>
+    <string name="prep_phase_routing">Computing the route…</string>
+    <string name="prep_phase_corridor">Map corridor…</string>
+    <string name="prep_phase_plan">Download plan…</string>
+    <string name="prep_phase_tiles">Offline map: %1$d / %2$d tiles</string>
+    <string name="prep_phase_places">Towns along the route…</string>
+    <string name="prep_phase_images">Street images: %1$d / %2$d km</string>
+    <string name="prep_phase_done">Done.</string>
+    <string name="prep_done_notification">“%1$s” ready: %2$.0f km, %3$d tiles.</string>
+    <string name="prep_channel_name">Trip preparation</string>
+</resources>

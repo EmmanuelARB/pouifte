@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SessionService: session notifications, status and error messages. -->
+<resources>
+    <string name="svc_connecting_to_trainer">Connecting to the trainer…</string>
+    <string name="svc_trip_or_profile_missing">Trip or profile not found, or map not prepared.</string>
+    <string name="svc_workout_needs_ftp">Workout unavailable: enter your FTP in the profile.</string>
+    <string name="svc_link_searching_trainer">Searching for the trainer…</string>
+    <string name="svc_notify_trip_finished">Finish reached! End the session whenever you like.</string>
+    <string name="svc_notify_workout_done">Workout done, you can keep riding freely.</string>
+    <string name="svc_paused">Paused</string>
+    <string name="svc_session_done_km">Session done: %1$.1f km</string>
+    <string name="svc_channel_sessions">Sessions</string>
+    <string name="svc_notification_title">Pouifte — session in progress</string>
+    <string name="svc_action_pause">Pause</string>
+    <string name="svc_action_resume">Resume</string>
+    <string name="svc_action_end">End</string>
+</resources>

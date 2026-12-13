@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_street_images_step">Street image spacing</string>
+    <string name="settings_street_images_step_help">One image every %1$s. Applied when preparing a trip: trips that are already prepared keep their spacing.</string>
+    <string name="settings_api_keys">API keys</string>
+    <string name="settings_api_keys_help">Needed to prepare a trip (routing and street images). Stored only on this tablet.</string>
+    <string name="settings_ors_label">OpenRouteService (API key)</string>
+    <string name="settings_ors_help_title">Get an OpenRouteService key</string>
+    <string name="settings_ors_help">1. Create a free account on openrouteservice.org.\n2. Open the Dashboard, then “Request a token”.\n3. Choose the “Free” type and give it a name (e.g. Pouifte).\n4. Copy the displayed key and paste it here.\nFree quota: about 2,000 requests per day.</string>
+    <string name="settings_mapillary_label">Mapillary (client token)</string>
+    <string name="settings_mapillary_help_title">Get a Mapillary token</string>
+    <string name="settings_mapillary_help">1. Create a free account on mapillary.com.\n2. Go to Settings → Developers, then “Register application”.\n3. Name the application and check read access (read).\n4. Copy the “Client Token” (it starts with MLY|) and paste it here.</string>
+    <string name="settings_save">Save</string>
+    <string name="settings_keys_saved">Keys saved</string>
+    <string name="settings_hide">Hide</string>
+    <string name="settings_show">Show</string>
+    <string name="settings_help_cd">How to get it?</string>
+    <string name="settings_open_site">Open website</string>
+</resources>

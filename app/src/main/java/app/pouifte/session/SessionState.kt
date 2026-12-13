@@ -76,9 +76,9 @@ data class SessionUiState(
     /** Filled when the ride ends, just before [finished]. */
     val result: SessionResult? = null,
 ) {
-    val trainerConnected get() = linkState.startsWith("Prêt")
-    val hrConnected get() = hrLinkState == "Cardio : prêt"
-    val cadenceConnected get() = cadenceLinkState == "Cadence : prêt" || cadenceLinkState.endsWith(" rpm")
+    val trainerConnected get() = linkState.startsWith("Prêt") || linkState.startsWith("Ready")
+    val hrConnected get() = hrLinkState.endsWith("prêt") || hrLinkState.endsWith("ready")
+    val cadenceConnected get() = (cadenceLinkState.endsWith("prêt") || cadenceLinkState.endsWith("ready")) || cadenceLinkState.endsWith(" rpm")
 }
 
 /** Process-wide session state: one session at a time, by design. */

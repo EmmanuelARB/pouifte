@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import app.pouifte.R
+import app.pouifte.data.AppLanguage
 import app.pouifte.data.ProfileEntity
 
 /** Profile picker: who is riding? One tap to select, edit to change body or bike. */
@@ -80,22 +81,22 @@ fun ProfilesScreen(
                 title = stringResource(R.string.app_name),
                 actions = {
                     IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Default.Settings, contentDescription = "Réglages")
+                        Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.profiles_settings))
                     }
                 },
             )
         },
         floatingActionButton = {
             FloatingActionButton(onClick = { editing = ProfileEntity(name = "", riderMassKg = 75.0, riderHeightM = 1.75, createdAtMs = System.currentTimeMillis()) }) {
-                Icon(Icons.Default.Add, contentDescription = "Nouveau profil")
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.profiles_new_profile))
             }
         },
     ) { padding ->
         if (state.profiles.isEmpty()) {
             EmptyState(
                 icon = Icons.Default.Person,
-                title = "Aucun profil",
-                message = "Crée le premier cycliste de la famille avec le bouton +.",
+                title = stringResource(R.string.profiles_empty_title),
+                message = stringResource(R.string.profiles_empty_message),
                 modifier = Modifier.padding(padding),
             )
         } else {
@@ -122,12 +123,12 @@ fun ProfilesScreen(
     deleting?.let { profile ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Supprimer ${profile.name} ?") },
-            text = { Text("Ses voyages seront supprimés. Ses séances passées seront conservées.") },
+            title = { Text(stringResource(R.string.profiles_delete_title, profile.name)) },
+            text = { Text(stringResource(R.string.profiles_delete_message)) },
             confirmButton = {
-                TextButton(onClick = { onDelete(profile); deleting = null }) { Text("Supprimer") }
+                TextButton(onClick = { onDelete(profile); deleting = null }) { Text(stringResource(R.string.profiles_delete)) }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Annuler") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.profiles_cancel)) } },
         )
     }
 }
@@ -166,29 +167,29 @@ private fun ProfileCard(
                     )
                     if (selected) {
                         Text(
-                            "Dernier utilisé",
+                            stringResource(R.string.profiles_last_used),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
                     }
                 }
                 IconButton(onClick = onEdit) {
-                    Icon(Icons.Default.Edit, contentDescription = "Modifier")
+                    Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.profiles_edit))
                 }
                 IconButton(onClick = onDelete) {
-                    Icon(Icons.Default.Delete, contentDescription = "Supprimer")
+                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.profiles_delete))
                 }
             }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.s),
                 verticalArrangement = Arrangement.spacedBy(Spacing.s),
             ) {
-                InfoChip("Poids", "%.0f kg".format(profile.riderMassKg))
-                InfoChip("Taille", "%.2f m".format(profile.riderHeightM))
-                InfoChip("Vélo", "%.0f kg".format(profile.bikeMassKg))
-                InfoChip("Difficulté", "%d %%".format(profile.difficultyPercent))
-                if (profile.maxHeartRateBpm > 0) InfoChip("FC max", "${profile.maxHeartRateBpm} bpm")
-                if (profile.ftpW > 0) InfoChip("FTP", "${profile.ftpW} W")
+                InfoChip(stringResource(R.string.profiles_weight), "%.0f kg".format(profile.riderMassKg))
+                InfoChip(stringResource(R.string.profiles_height), "%.2f m".format(profile.riderHeightM))
+                InfoChip(stringResource(R.string.profiles_bike), "%.0f kg".format(profile.bikeMassKg))
+                InfoChip(stringResource(R.string.profiles_difficulty), "%d %%".format(profile.difficultyPercent))
+                if (profile.maxHeartRateBpm > 0) InfoChip(stringResource(R.string.profiles_max_hr), "${profile.maxHeartRateBpm} bpm")
+                if (profile.ftpW > 0) InfoChip(stringResource(R.string.profiles_ftp), "${profile.ftpW} W")
             }
         }
     }
@@ -209,8 +210,10 @@ private fun ProfileDialog(
     var maxHr by remember { mutableStateOf(initial.maxHeartRateBpm.takeIf { it > 0 }?.toString() ?: "") }
     var ftp by remember { mutableStateOf(initial.ftpW.takeIf { it > 0 }?.toString() ?: "") }
     var female by remember { mutableStateOf(initial.riderFemale) }
+    var language by remember { mutableStateOf(AppLanguage.normalize(initial.language)) }
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
+    val nameRequiredError = stringResource(R.string.profiles_error_name_required)
     val scope = rememberCoroutineScope()
 
     fun commit() {
@@ -223,10 +226,11 @@ private fun ProfileDialog(
             difficultyPercent = difficulty.toIntOrNull() ?: -1,
             maxHeartRateBpm = maxHr.trim().toIntOrNull() ?: 0,
             riderFemale = female,
+            language = language,
             ftpW = ftp.trim().toIntOrNull() ?: 0,
         )
         if (profile.name.isBlank()) {
-            error = "Nom obligatoire"
+            error = nameRequiredError
             return
         }
         saving = true
@@ -242,48 +246,68 @@ private fun ProfileDialog(
         // Wider than the platform default so the fields can sit in two aligned columns.
         properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(0.92f),
-        title = { Text(if (initial.id == 0L) "Nouveau profil" else "Modifier ${initial.name}") },
+        title = { Text(if (initial.id == 0L) stringResource(R.string.profiles_new_profile) else stringResource(R.string.profiles_edit_title, initial.name)) },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(Spacing.m),
             ) {
                 OutlinedTextField(
-                    name, { name = it }, label = { Text("Nom") }, singleLine = true,
+                    name, { name = it }, label = { Text(stringResource(R.string.profiles_name_label)) }, singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 FieldRow(
-                    { UnitField(mass, { mass = it }, "Poids", "kg", it) },
-                    { UnitField(height, { height = it }, "Taille", "m", it) },
+                    { UnitField(mass, { mass = it }, stringResource(R.string.profiles_weight), "kg", it) },
+                    { UnitField(height, { height = it }, stringResource(R.string.profiles_height), "m", it) },
                 )
                 FieldRow(
-                    { UnitField(bikeMass, { bikeMass = it }, "Vélo", "kg", it) },
-                    { UnitField(difficulty, { difficulty = it }, "Difficulté", "%", it) },
+                    { UnitField(bikeMass, { bikeMass = it }, stringResource(R.string.profiles_bike), "kg", it) },
+                    { UnitField(difficulty, { difficulty = it }, stringResource(R.string.profiles_difficulty), "%", it) },
                 )
                 FieldRow(
-                    { UnitField(maxHr, { maxHr = it }, "FC max", "bpm", it, hint = "Pour les zones cardio") },
-                    { UnitField(ftp, { ftp = it }, "FTP", "W", it, hint = "Pour les entraînements") },
+                    { UnitField(maxHr, { maxHr = it }, stringResource(R.string.profiles_max_hr), "bpm", it, hint = stringResource(R.string.profiles_hint_max_hr)) },
+                    { UnitField(ftp, { ftp = it }, stringResource(R.string.profiles_ftp), "W", it, hint = stringResource(R.string.profiles_hint_ftp)) },
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                    Text("Cycliste 3D", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.profiles_rider_3d), style = MaterialTheme.typography.labelLarge)
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                         SegmentedButton(
                             selected = !female,
                             onClick = { female = false },
                             shape = SegmentedButtonDefaults.itemShape(0, 2),
-                        ) { Text("Homme") }
+                        ) { Text(stringResource(R.string.profiles_male)) }
                         SegmentedButton(
                             selected = female,
                             onClick = { female = true },
                             shape = SegmentedButtonDefaults.itemShape(1, 2),
-                        ) { Text("Femme") }
+                        ) { Text(stringResource(R.string.profiles_female)) }
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    Text(stringResource(R.string.profiles_language), style = MaterialTheme.typography.labelLarge)
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        AppLanguage.CHOICES.forEachIndexed { index, choice ->
+                            SegmentedButton(
+                                selected = language == choice,
+                                onClick = { language = choice },
+                                shape = SegmentedButtonDefaults.itemShape(index, AppLanguage.CHOICES.size),
+                            ) {
+                                Text(
+                                    when (choice) {
+                                        AppLanguage.FRENCH -> stringResource(R.string.profiles_language_fr)
+                                        AppLanguage.ENGLISH -> stringResource(R.string.profiles_language_en)
+                                        else -> stringResource(R.string.profiles_language_system)
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
                 if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error)
             }
         },
-        confirmButton = { TextButton(onClick = { commit() }) { Text("Enregistrer") } },
-        dismissButton = { TextButton(onClick = onClose) { Text("Annuler") } },
+        confirmButton = { TextButton(onClick = { commit() }) { Text(stringResource(R.string.profiles_save)) } },
+        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.profiles_cancel)) } },
     )
 }
 

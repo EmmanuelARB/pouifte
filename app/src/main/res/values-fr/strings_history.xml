@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_date_full_pattern">EEEE d MMMM yyyy · HH:mm</string>
+    <string name="history_delete_dialog_title">Supprimer cette séance ?</string>
+    <string name="history_delete_dialog_message">Les mesures et le fichier FIT seront effacés. La progression du voyage ne change pas.</string>
+    <string name="history_delete">Supprimer</string>
+    <string name="history_cancel">Annuler</string>
+    <string name="history_session">Séance</string>
+    <string name="history_title">Historique — %1$s</string>
+    <string name="history_delete_session_cd">Supprimer la séance</string>
+    <string name="history_share_fit_cd">Partager le FIT</string>
+    <string name="history_empty_title">Aucune séance</string>
+    <string name="history_empty_message">Tes séances apparaîtront ici après ta première sortie.</string>
+    <string name="history_avg_watts">W moy</string>
+    <string name="history_stat_distance">Distance</string>
+    <string name="history_stat_duration">Durée</string>
+    <string name="history_stat_power_avg">Puissance moy</string>
+    <string name="history_stat_power_max">Puissance max</string>
+    <string name="history_stat_energy">Énergie</string>
+    <string name="history_stat_elevation">Dénivelé</string>
+    <string name="history_stat_hr_avg">Cardio moy</string>
+    <string name="history_stat_hr_max">Cardio max</string>
+    <string name="history_stat_hr">Cardio</string>
+    <string name="history_no_sensor">pas de capteur</string>
+    <string name="history_chart_power">Puissance (W)</string>
+    <string name="history_chart_hr">Cardio (bpm)</string>
+    <string name="history_chart_cadence">Cadence (rpm)</string>
+    <string name="history_share_fit_button">Partager le fichier FIT (%1$d Ko)</string>
+    <string name="history_zones_title">Temps par zone cardio</string>
+    <string name="history_share_chooser">Partager la séance</string>
+    <plurals name="history_month_sessions">
+        <item quantity="one">%1$d séance · %2$.1f km · %3$s</item>
+        <item quantity="other">%1$d séances · %2$.1f km · %3$s</item>
+    </plurals>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profiles_error_mass">Weight must be between 20 and 250 kg</string>
+    <string name="profiles_error_height">Height must be between 1.0 and 2.3 m</string>
+    <string name="profiles_error_bike">Bike weight must be between 3 and 40 kg</string>
+    <string name="profiles_error_difficulty">Difficulty must be between 0 and 200 %</string>
+    <string name="profiles_error_power_correction">Power correction must be between 0.5 and 1.5</string>
+    <string name="profiles_error_max_hr">Max HR: leave empty, or between 100 and 230 bpm</string>
+    <string name="profiles_error_ftp">FTP: leave empty, or between 50 and 600 W</string>
+</resources>

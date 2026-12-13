@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -43,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import app.pouifte.R
 import app.pouifte.data.LowZoomFill
 import app.pouifte.data.TripEntity
 import app.pouifte.data.TripStatus
@@ -87,11 +89,11 @@ fun TripPreviewScreen(
 ) {
     Scaffold(
         topBar = {
-            PouifteTopBar(title = data?.trip?.name ?: "Voyage", onBack = onBack)
+            PouifteTopBar(title = data?.trip?.name ?: stringResource(R.string.preview_title), onBack = onBack)
         },
     ) { padding ->
         if (data == null) {
-            Text("Chargement…", Modifier.padding(padding).padding(24.dp))
+            Text(stringResource(R.string.preview_loading), Modifier.padding(padding).padding(24.dp))
             return@Scaffold
         }
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
@@ -127,35 +129,35 @@ private fun Details(data: TripPreviewData, onRide: (TripEntity) -> Unit, onWorko
         if (!finished) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { onRide(data.trip) }, Modifier.weight(1f)) {
-                    Text(if (s.doneKm > 0.05) "Reprendre" else "Rouler")
+                    Text(if (s.doneKm > 0.05) stringResource(R.string.preview_resume) else stringResource(R.string.preview_ride))
                 }
                 androidx.compose.material3.OutlinedButton(onClick = { onWorkout(data.trip) }, Modifier.weight(1f)) {
-                    Text("Entraînement")
+                    Text(stringResource(R.string.preview_workout))
                 }
             }
         } else {
-            Text("Voyage terminé.", style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.preview_finished), style = MaterialTheme.typography.bodyLarge)
         }
 
         ElevationChart(s)
 
-        Stat("Reste", "%.0f km".format(s.remainingKm))
-        Stat("Dénivelé positif", "%.0f m (%.0f faits, %.0f à faire)".format(s.ascentTotalM, s.ascentDoneM, s.ascentRemainingM))
-        Stat("Dénivelé négatif", "%.0f m".format(s.descentTotalM))
-        Stat("Altitude", "min %.0f · max %.0f · ici %.0f m".format(s.minAltM, s.maxAltM, s.currentAltM))
-        Stat("Pente max", "%.1f %% au km %.0f".format(s.steepestGradePercent, s.steepestAtKm))
+        Stat(stringResource(R.string.preview_remaining), "%.0f km".format(s.remainingKm))
+        Stat(stringResource(R.string.preview_ascent_up), stringResource(R.string.preview_ascent_up_value, s.ascentTotalM, s.ascentDoneM, s.ascentRemainingM))
+        Stat(stringResource(R.string.preview_ascent_down), "%.0f m".format(s.descentTotalM))
+        Stat(stringResource(R.string.preview_altitude), stringResource(R.string.preview_altitude_value, s.minAltM, s.maxAltM, s.currentAltM))
+        Stat(stringResource(R.string.preview_max_grade), stringResource(R.string.preview_max_grade_value, s.steepestGradePercent, s.steepestAtKm))
         if (s.sessionCount > 0) {
-            Stat("Séances", "%d · %s · %.0f km".format(s.sessionCount, duration(s.rideTimeS), s.rideKm))
-            s.avgSpeedKmh?.let { Stat("Vitesse moyenne", "%.1f km/h".format(it)) }
-            s.etaRemainingS?.let { Stat("Reste à pédaler", "environ ${duration(it)} à ce rythme") }
+            Stat(stringResource(R.string.preview_sessions), "%d · %s · %.0f km".format(s.sessionCount, duration(s.rideTimeS), s.rideKm))
+            s.avgSpeedKmh?.let { Stat(stringResource(R.string.preview_avg_speed), "%.1f km/h".format(it)) }
+            s.etaRemainingS?.let { Stat(stringResource(R.string.preview_eta_remaining), stringResource(R.string.preview_eta_value, duration(it))) }
         } else {
-            Stat("Séances", "aucune pour l'instant")
+            Stat(stringResource(R.string.preview_sessions), stringResource(R.string.preview_no_sessions))
         }
 
         if (s.nextPlaces.isNotEmpty()) {
-            Text("Prochaines villes", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.preview_next_places), style = MaterialTheme.typography.titleSmall)
             s.nextPlaces.forEach { p ->
-                Stat(p.name, "dans %.0f km".format(p.progressM / 1000 - s.doneKm))
+                Stat(p.name, stringResource(R.string.preview_in_km, p.progressM / 1000 - s.doneKm))
             }
         }
 

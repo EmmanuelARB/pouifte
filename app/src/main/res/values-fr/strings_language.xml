@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profiles_language">Langue</string>
+    <string name="profiles_language_system">Système</string>
+    <string name="profiles_language_fr">Français</string>
+    <string name="profiles_language_en">English</string>
+</resources>

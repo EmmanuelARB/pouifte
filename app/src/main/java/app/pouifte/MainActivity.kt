@@ -16,6 +16,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import app.pouifte.data.AppLanguage
 import app.pouifte.data.KeysStore
 import app.pouifte.data.LowZoomFill
 import app.pouifte.data.ProfileEntity
@@ -40,7 +41,9 @@ import app.pouifte.ui.trips.TripPreviewData
 import app.pouifte.ui.trips.TripPreviewScreen
 import app.pouifte.ui.trips.computeTripStats
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
@@ -102,6 +105,17 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun PouifteNav() {
         val navController = rememberNavController()
+        // The interface language is a profile setting: follow the last used profile (the one just
+        // selected, or the one edited). "system" hands the choice back to Android.
+        LaunchedEffect(Unit) {
+            kotlinx.coroutines.flow.combine(
+                profileRepository.observeProfiles,
+                profileRepository.observeLastProfileId,
+            ) { profiles, lastId -> profiles.firstOrNull { it.id == lastId }?.language }
+                .map { AppLanguage.normalize(it) }
+                .distinctUntilChanged()
+                .collect { AppLanguage.apply(this@MainActivity, it) }
+        }
         NavHost(navController, startDestination = "profiles") {
             composable("profiles") {
                 val profilesViewModel: ProfilesViewModel =

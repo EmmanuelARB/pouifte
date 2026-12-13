@@ -14,7 +14,7 @@ class PouifteApp : Application() {
     // Through the factory: it carries the schema migrations (v1 -> v2 added heart rate columns).
     val database by lazy { PouifteDatabase.build(this) }
     val settings by lazy { SettingsStore(this) }
-    val profileRepository by lazy { ProfileRepository(database.profileDao(), settings) }
+    val profileRepository by lazy { ProfileRepository(database.profileDao(), settings, this) }
     val tripRepository by lazy { TripRepository(database.tripDao(), database.waypointDao(), TripFiles(this)) }
     val keysStore by lazy { KeysStore(this) }
     val sessionStateFlow get() = app.pouifte.session.SessionState.flow

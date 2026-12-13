@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profiles_error_mass">Le poids doit être entre 20 et 250 kg</string>
+    <string name="profiles_error_height">La taille doit être entre 1,0 et 2,3 m</string>
+    <string name="profiles_error_bike">Le poids du vélo doit être entre 3 et 40 kg</string>
+    <string name="profiles_error_difficulty">Difficulté entre 0 et 200 %</string>
+    <string name="profiles_error_power_correction">Correction de puissance entre 0,5 et 1,5</string>
+    <string name="profiles_error_max_hr">FC max : laisse vide, ou entre 100 et 230 bpm</string>
+    <string name="profiles_error_ftp">FTP : laisse vide, ou entre 50 et 600 W</string>
+</resources>

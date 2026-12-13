@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="newtrip_title">New trip</string>
+    <string name="newtrip_departure">Start</string>
+    <string name="newtrip_arrival">Finish</string>
+    <string name="newtrip_search_departure">Search the start</string>
+    <string name="newtrip_search_arrival">Search the finish</string>
+    <string name="newtrip_hint_choose_departure">Choose the start first.</string>
+    <string name="newtrip_choose_arrival">Pick the finish, then search for it.</string>
+    <string name="newtrip_cancel">Cancel</string>
+    <string name="newtrip_create">Create trip</string>
+    <string name="newtrip_change">Change</string>
+    <string name="newtrip_field_search_label">%1$s (search)</string>
+    <string name="newtrip_searching">Searching…</string>
+    <string name="newtrip_search_error">Search failed: %1$s</string>
+</resources>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profiles_settings">Réglages</string>
+    <string name="profiles_new_profile">Nouveau profil</string>
+    <string name="profiles_empty_title">Aucun profil</string>
+    <string name="profiles_empty_message">Crée le premier cycliste de la famille avec le bouton +.</string>
+    <string name="profiles_delete_title">Supprimer %1$s ?</string>
+    <string name="profiles_delete_message">Ses voyages seront supprimés. Ses séances passées seront conservées.</string>
+    <string name="profiles_delete">Supprimer</string>
+    <string name="profiles_cancel">Annuler</string>
+    <string name="profiles_last_used">Dernier utilisé</string>
+    <string name="profiles_edit">Modifier</string>
+    <string name="profiles_weight">Poids</string>
+    <string name="profiles_height">Taille</string>
+    <string name="profiles_bike">Vélo</string>
+    <string name="profiles_difficulty">Difficulté</string>
+    <string name="profiles_max_hr">FC max</string>
+    <string name="profiles_ftp">FTP</string>
+    <string name="profiles_name_label">Nom</string>
+    <string name="profiles_error_name_required">Nom obligatoire</string>
+    <string name="profiles_edit_title">Modifier %1$s</string>
+    <string name="profiles_hint_max_hr">Pour les zones cardio</string>
+    <string name="profiles_hint_ftp">Pour les entraînements</string>
+    <string name="profiles_rider_3d">Cycliste 3D</string>
+    <string name="profiles_male">Homme</string>
+    <string name="profiles_female">Femme</string>
+    <string name="profiles_save">Enregistrer</string>
+</resources>

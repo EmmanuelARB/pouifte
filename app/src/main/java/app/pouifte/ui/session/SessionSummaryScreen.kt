@@ -33,8 +33,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.pouifte.R
 import app.pouifte.domain.workout.ThresholdIssue
 import app.pouifte.session.SessionUiState
 import app.pouifte.ui.components.CenteredContent
@@ -72,9 +74,14 @@ fun SessionSummaryScreen(
                         Icon(Icons.Default.EmojiEvents, null, Modifier.size(40.dp), tint = PouifteTheme.colors.accent)
                     }
                     Column {
-                        Text(if (state.discarded) "Séance ignorée" else "Séance terminée", style = MaterialTheme.typography.headlineLarge)
                         Text(
-                            if (state.discarded) "Moins de 5 min et de 1 km : rien n'est enregistré." else "Bravo, belle sortie !",
+                            stringResource(if (state.discarded) R.string.summary_title_discarded else R.string.summary_title_done),
+                            style = MaterialTheme.typography.headlineLarge,
+                        )
+                        Text(
+                            stringResource(
+                                if (state.discarded) R.string.summary_discarded_note else R.string.summary_well_done,
+                            ),
                             style = MaterialTheme.typography.titleMedium,
                             color = PouifteTheme.colors.accent,
                         )
@@ -82,22 +89,23 @@ fun SessionSummaryScreen(
                 }
                 if (result != null) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
-                        StatTile("Distance", "%.1f".format(result.distanceKm), Modifier.weight(1f), unit = "km")
-                        StatTile("Durée", clock(result.movingTimeS), Modifier.weight(1f))
+                        StatTile(stringResource(R.string.summary_stat_distance), "%.1f".format(result.distanceKm), Modifier.weight(1f), unit = "km")
+                        StatTile(stringResource(R.string.summary_stat_duration), clock(result.movingTimeS), Modifier.weight(1f))
                         StatTile(
-                            "Puissance moyenne", "${result.avgPowerW}", Modifier.weight(1f),
+                            stringResource(R.string.summary_stat_avg_power), "${result.avgPowerW}", Modifier.weight(1f),
                             unit = "W", valueColor = PouifteTheme.colors.power,
                         )
                     }
                     result.charts?.let { c ->
                         val colors = PouifteTheme.colors
                         ChartCard(
-                            if (c.targetW != null) "Puissance réelle vs cible (W)" else "Puissance (W)",
+                            stringResource(if (c.targetW != null) R.string.summary_power_vs_target_chart else R.string.summary_power_chart),
                             c.powerW, colors.power,
-                            reference = c.targetW, referenceColor = colors.accent, referenceLabel = "cible de l'entraînement",
+                            reference = c.targetW, referenceColor = colors.accent,
+                            referenceLabel = stringResource(R.string.summary_chart_target_legend),
                         )
-                        ChartCard("Cardio (bpm)", c.heartRateBpm, colors.heartRate)
-                        ChartCard("Cadence (rpm)", c.cadenceRpm, colors.cadenceOk)
+                        ChartCard(stringResource(R.string.summary_hr_chart), c.heartRateBpm, colors.heartRate)
+                        ChartCard(stringResource(R.string.summary_cadence_chart), c.cadenceRpm, colors.cadenceOk)
                     }
                     result.ftpTest?.let { t ->
                         Card(
@@ -106,19 +114,26 @@ fun SessionSummaryScreen(
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                         ) {
                             Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                                Text("Résultat du test FTP", style = MaterialTheme.typography.titleMedium)
-                                Text("Puissance moyenne sur 20 min : ${t.avgPowerW} W", style = MaterialTheme.typography.bodyLarge)
-                                Text("FTP = 95 % : ${t.ftpW} W", style = Numerals.m, color = PouifteTheme.colors.accent)
+                                Text(stringResource(R.string.summary_ftp_test_title), style = MaterialTheme.typography.titleMedium)
+                                Text(stringResource(R.string.summary_ftp_20min, t.avgPowerW), style = MaterialTheme.typography.bodyLarge)
+                                Text(stringResource(R.string.summary_ftp_95, t.ftpW), style = Numerals.m, color = PouifteTheme.colors.accent)
                                 Button(
                                     onClick = { onApply(result.profileId, ThresholdIssue.FTP_TOO_LOW, t.ftpW); testApplied = true },
                                     enabled = !testApplied,
-                                ) { Text(if (testApplied) "FTP enregistrée" else "Enregistrer ${t.ftpW} W dans le profil") }
+                                ) {
+                                    Text(
+                                        stringResource(
+                                            if (testApplied) R.string.summary_ftp_saved else R.string.summary_save_ftp,
+                                            t.ftpW,
+                                        ),
+                                    )
+                                }
                             }
                         }
                     }
                     if (result.ftpTestIncomplete) {
                         Text(
-                            "Test FTP non concluant : les 20 minutes d'effort n'ont pas été menées jusqu'au bout.",
+                            stringResource(R.string.summary_ftp_incomplete),
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodyLarge,
                         )
@@ -132,26 +147,35 @@ fun SessionSummaryScreen(
                             Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                                     Icon(Icons.Default.Warning, null, tint = PouifteTheme.colors.onWarningContainer)
-                                    Text("Attention", fontWeight = FontWeight.Bold, color = PouifteTheme.colors.onWarningContainer, style = MaterialTheme.typography.titleMedium)
+                                    Text(stringResource(R.string.summary_warning_title), fontWeight = FontWeight.Bold, color = PouifteTheme.colors.onWarningContainer, style = MaterialTheme.typography.titleMedium)
                                 }
                                 Text(w.message, color = PouifteTheme.colors.onWarningContainer, style = MaterialTheme.typography.bodyLarge)
                                 val value = w.suggestedValue
                                 if (value != null) {
                                     val done = w.issue in applied
-                                    val label = if (w.issue == ThresholdIssue.MAX_HR_TOO_LOW) "FC max $value bpm" else "FTP $value W"
+                                    val label = if (w.issue == ThresholdIssue.MAX_HR_TOO_LOW) {
+                                        stringResource(R.string.summary_max_hr_label, value)
+                                    } else {
+                                        stringResource(R.string.summary_ftp_label, value)
+                                    }
                                     OutlinedButton(
                                         onClick = { onApply(result.profileId, w.issue, value); applied = applied + w.issue },
                                         enabled = !done,
                                         colors = ButtonDefaults.outlinedButtonColors(contentColor = PouifteTheme.colors.onWarningContainer),
                                         border = BorderStroke(1.dp, PouifteTheme.colors.onWarningContainer.copy(alpha = 0.6f)),
-                                    ) { Text(if (done) "Enregistré" else "Mettre à jour : $label") }
+                                    ) {
+                                        Text(
+                                            if (done) stringResource(R.string.summary_saved)
+                                            else stringResource(R.string.summary_update, label),
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
                 Button(onClick = onClose, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-                    Text("Fermer", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.summary_close), style = MaterialTheme.typography.titleMedium)
                 }
             }
         }
