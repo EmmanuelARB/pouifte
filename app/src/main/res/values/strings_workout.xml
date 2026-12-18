@@ -2,6 +2,10 @@
 <resources>
     <!-- Workout picker and ride panel (training mode). -->
     <string name="workout_title">Training</string>
+    <string name="workout_difficulty_easy">Easy</string>
+    <string name="workout_difficulty_normal">Normal</string>
+    <string name="workout_difficulty_hard">Hard</string>
+    <string name="workout_difficulty_power">Power targets: %1$d%% of the normal level.</string>
     <string name="workout_need_ftp">Set your FTP in your profile (pencil on the profile list): the power targets are percentages of it. You can also measure it with the FTP test below.</string>
     <string name="workout_ftp_info">FTP %1$d W · the trainer holds the requested watts, your on-screen speed follows your actual watts and the profile slope.</string>
     <string name="workout_duration_chip">%1$d min</string>

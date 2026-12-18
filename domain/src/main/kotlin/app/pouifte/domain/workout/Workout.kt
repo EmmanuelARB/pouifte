@@ -5,6 +5,18 @@ import kotlin.math.roundToInt
 
 enum class StepKind { WARMUP, WORK, RECOVERY, COOLDOWN }
 
+/** Global power multiplier chosen before starting a workout. Normal keeps the catalogue targets. */
+enum class WorkoutDifficulty(val key: String, val powerFactor: Double) {
+    EASY("easy", 0.8),
+    NORMAL("normal", 1.0),
+    HARD("hard", 1.2);
+
+    companion object {
+        fun fromKey(key: String?): WorkoutDifficulty =
+            entries.firstOrNull { it.key == key } ?: NORMAL
+    }
+}
+
 /** One block of a workout; the target power moves linearly from [startFraction] to [endFraction] of the FTP. */
 data class WorkoutStep(
     val label: String,
@@ -39,6 +51,8 @@ data class Workout(
     val steps: List<WorkoutStep>,
     /** Language the texts of this workout (name, step labels) are written in. */
     val lang: Lang,
+    /** Power level applied to every step; catalogue workouts start at [WorkoutDifficulty.NORMAL]. */
+    val difficulty: WorkoutDifficulty = WorkoutDifficulty.NORMAL,
 ) {
     val isFtpTest: Boolean get() = style == WorkoutStyle.FTP_TEST
     val durationS: Int = steps.sumOf { it.durationS }
@@ -47,6 +61,21 @@ data class Workout(
     /** Average intensity as a fraction of the FTP, weighted by time (ramps use their mean). */
     val averageFraction: Double
         get() = steps.sumOf { it.durationS * (it.startFraction + it.endFraction) / 2 } / durationS
+
+    /** Returns the same workout at another power level, preserving durations, cadence and free efforts. */
+    fun withDifficulty(difficulty: WorkoutDifficulty): Workout {
+        if (difficulty == this.difficulty) return this
+        val factor = difficulty.powerFactor / this.difficulty.powerFactor
+        return copy(
+            steps = steps.map { step ->
+                step.copy(
+                    startFraction = step.startFraction * factor,
+                    endFraction = step.endFraction * factor,
+                )
+            },
+            difficulty = difficulty,
+        )
+    }
 }
 
 /** Where the rider is in a workout at a given moment. */

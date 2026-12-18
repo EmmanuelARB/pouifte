@@ -61,65 +61,68 @@ enum class WorkoutStyle(val key: String) {
         }
     }
 
-    /** One-sentence description of the style, in [lang]. */
-    fun description(lang: Lang): String = when (lang) {
+    /** One-sentence description of the style, in [lang], with power percentages scaled by [difficulty]. */
+    fun description(lang: Lang, difficulty: WorkoutDifficulty = WorkoutDifficulty.NORMAL): String = when (lang) {
         Lang.FR -> when (this) {
-            ENDURANCE -> "Un seul effort facile et régulier, à 65 % de la FTP et 85–95 rpm."
-            TEMPO -> "Longs blocs soutenus à 90 % de la FTP et 85–95 rpm, coupés de courtes récupérations."
-            INTERVALS -> "30 s à fond (130 %) à 105–115 rpm puis 30 s tranquille, en séries de 8 minutes."
-            INTENSE -> "Blocs de 3 min à 115 % de la FTP et 90–100 rpm avec 3 min de récupération."
-            RAMP -> "La puissance monte en continu de 55 % à 105 % de la FTP, à 85–95 rpm."
-            PYRAMID -> "Efforts de plus en plus longs puis de plus en plus courts, à 105 % et 90–100 rpm."
+            ENDURANCE -> "Un seul effort facile et régulier, à ${workoutPercent(0.65, difficulty)} de la FTP et 85–95 rpm."
+            TEMPO -> "Longs blocs soutenus à ${workoutPercent(0.90, difficulty)} de la FTP et 85–95 rpm, coupés de courtes récupérations."
+            INTERVALS -> "30 s à fond (${workoutPercent(1.30, difficulty)}) à 105–115 rpm puis 30 s tranquille, en séries de 8 minutes."
+            INTENSE -> "Blocs de 3 min à ${workoutPercent(1.15, difficulty)} de la FTP et 90–100 rpm avec 3 min de récupération."
+            RAMP -> "La puissance monte en continu de ${workoutPercent(0.55, difficulty)} à ${workoutPercent(1.05, difficulty)} de la FTP, à 85–95 rpm."
+            PYRAMID -> "Efforts de plus en plus longs puis de plus en plus courts, à ${workoutPercent(1.05, difficulty)} et 90–100 rpm."
             FTP_TEST ->
                 "Échauffement, puis 20 min à fond sur le plat (le trainer ne tient pas de cible, tu gères ton effort) : " +
                     "FTP = 95 % de ta puissance moyenne."
         }
         Lang.EN -> when (this) {
-            ENDURANCE -> "One single easy and steady effort, at 65 % of your FTP and 85–95 rpm."
-            TEMPO -> "Long sustained blocks at 90 % of your FTP and 85–95 rpm, broken up by short recoveries."
-            INTERVALS -> "30 s all-out (130 %) at 105–115 rpm, then 30 s easy, in 8-minute sets."
-            INTENSE -> "3 min blocks at 115 % of your FTP and 90–100 rpm, with 3 min of recovery."
-            RAMP -> "The power climbs continuously from 55 % to 105 % of your FTP, at 85–95 rpm."
-            PYRAMID -> "Efforts getting longer and longer, then shorter and shorter, at 105 % and 90–100 rpm."
+            ENDURANCE -> "One single easy and steady effort, at ${workoutPercent(0.65, difficulty)} of your FTP and 85–95 rpm."
+            TEMPO -> "Long sustained blocks at ${workoutPercent(0.90, difficulty)} of your FTP and 85–95 rpm, broken up by short recoveries."
+            INTERVALS -> "30 s all-out (${workoutPercent(1.30, difficulty)}) at 105–115 rpm, then 30 s easy, in 8-minute sets."
+            INTENSE -> "3 min blocks at ${workoutPercent(1.15, difficulty)} of your FTP and 90–100 rpm, with 3 min of recovery."
+            RAMP -> "The power climbs continuously from ${workoutPercent(0.55, difficulty)} to ${workoutPercent(1.05, difficulty)} of your FTP, at 85–95 rpm."
+            PYRAMID -> "Efforts getting longer and longer, then shorter and shorter, at ${workoutPercent(1.05, difficulty)} and 90–100 rpm."
             FTP_TEST ->
                 "Warm-up, then 20 min all-out on the flat (the trainer holds no target, you pace your own effort): " +
                     "FTP = 95 % of your average power."
         }
         Lang.ES -> when (this) {
-            ENDURANCE -> "Un único esfuerzo fácil y constante, al 65 % de tu FTP y a 85–95 rpm."
-            TEMPO -> "Bloques largos y sostenidos al 90 % de tu FTP y a 85–95 rpm, separados por recuperaciones cortas."
-            INTERVALS -> "30 s a tope (130 %) a 105–115 rpm y luego 30 s suave, en series de 8 minutos."
-            INTENSE -> "Bloques de 3 min al 115 % de tu FTP y a 90–100 rpm, con 3 min de recuperación."
-            RAMP -> "La potencia sube de forma continua del 55 % al 105 % de tu FTP, a 85–95 rpm."
-            PYRAMID -> "Esfuerzos cada vez más largos y luego cada vez más cortos, al 105 % y a 90–100 rpm."
+            ENDURANCE -> "Un único esfuerzo fácil y constante, al ${workoutPercent(0.65, difficulty)} de tu FTP y a 85–95 rpm."
+            TEMPO -> "Bloques largos y sostenidos al ${workoutPercent(0.90, difficulty)} de tu FTP y a 85–95 rpm, separados por recuperaciones cortas."
+            INTERVALS -> "30 s a tope (${workoutPercent(1.30, difficulty)}) a 105–115 rpm y luego 30 s suave, en series de 8 minutos."
+            INTENSE -> "Bloques de 3 min al ${workoutPercent(1.15, difficulty)} de tu FTP y a 90–100 rpm, con 3 min de recuperación."
+            RAMP -> "La potencia sube de forma continua del ${workoutPercent(0.55, difficulty)} al ${workoutPercent(1.05, difficulty)} de tu FTP, a 85–95 rpm."
+            PYRAMID -> "Esfuerzos cada vez más largos y luego cada vez más cortos, al ${workoutPercent(1.05, difficulty)} y a 90–100 rpm."
             FTP_TEST ->
                 "Calentamiento y luego 20 min a tope en llano (el rodillo no mantiene ningún objetivo, tú dosificas tu esfuerzo): " +
                     "FTP = 95 % de tu potencia media."
         }
         Lang.DE -> when (this) {
-            ENDURANCE -> "Eine einzige lockere, gleichmäßige Belastung bei 65 % deiner FTP und 85–95 rpm."
-            TEMPO -> "Lange, anhaltende Blöcke bei 90 % deiner FTP und 85–95 rpm, unterbrochen von kurzen Erholungsphasen."
-            INTERVALS -> "30 s Vollgas (130 %) bei 105–115 rpm, dann 30 s locker, in Sätzen von 8 Minuten."
-            INTENSE -> "3-Minuten-Blöcke bei 115 % deiner FTP und 90–100 rpm, mit 3 Minuten Erholung."
-            RAMP -> "Die Leistung steigt kontinuierlich von 55 % auf 105 % deiner FTP, bei 85–95 rpm."
-            PYRAMID -> "Belastungen, die immer länger und dann immer kürzer werden, bei 105 % und 90–100 rpm."
+            ENDURANCE -> "Eine einzige lockere, gleichmäßige Belastung bei ${workoutPercent(0.65, difficulty)} deiner FTP und 85–95 rpm."
+            TEMPO -> "Lange, anhaltende Blöcke bei ${workoutPercent(0.90, difficulty)} deiner FTP und 85–95 rpm, unterbrochen von kurzen Erholungsphasen."
+            INTERVALS -> "30 s Vollgas (${workoutPercent(1.30, difficulty)}) bei 105–115 rpm, dann 30 s locker, in Sätzen von 8 Minuten."
+            INTENSE -> "3-Minuten-Blöcke bei ${workoutPercent(1.15, difficulty)} deiner FTP und 90–100 rpm, mit 3 Minuten Erholung."
+            RAMP -> "Die Leistung steigt kontinuierlich von ${workoutPercent(0.55, difficulty)} auf ${workoutPercent(1.05, difficulty)} deiner FTP, bei 85–95 rpm."
+            PYRAMID -> "Belastungen, die immer länger und dann immer kürzer werden, bei ${workoutPercent(1.05, difficulty)} und 90–100 rpm."
             FTP_TEST ->
                 "Aufwärmen, dann 20 min Vollgas auf flacher Strecke (der Trainer hält kein Ziel, du teilst deine Kraft selbst ein): " +
                     "FTP = 95 % deiner Durchschnittsleistung."
         }
         Lang.IT -> when (this) {
-            ENDURANCE -> "Un unico sforzo facile e costante, al 65 % della tua FTP e a 85–95 rpm."
-            TEMPO -> "Lunghi blocchi sostenuti al 90 % della tua FTP e a 85–95 rpm, interrotti da brevi recuperi."
-            INTERVALS -> "30 s al massimo (130 %) a 105–115 rpm, poi 30 s leggeri, in serie da 8 minuti."
-            INTENSE -> "Blocchi da 3 min al 115 % della tua FTP e a 90–100 rpm, con 3 min di recupero."
-            RAMP -> "La potenza sale in modo continuo dal 55 % al 105 % della tua FTP, a 85–95 rpm."
-            PYRAMID -> "Sforzi sempre più lunghi, poi sempre più brevi, al 105 % e a 90–100 rpm."
+            ENDURANCE -> "Un unico sforzo facile e costante, al ${workoutPercent(0.65, difficulty)} della tua FTP e a 85–95 rpm."
+            TEMPO -> "Lunghi blocchi sostenuti al ${workoutPercent(0.90, difficulty)} della tua FTP e a 85–95 rpm, interrotti da brevi recuperi."
+            INTERVALS -> "30 s al massimo (${workoutPercent(1.30, difficulty)}) a 105–115 rpm, poi 30 s leggeri, in serie da 8 minuti."
+            INTENSE -> "Blocchi da 3 min al ${workoutPercent(1.15, difficulty)} della tua FTP e a 90–100 rpm, con 3 min di recupero."
+            RAMP -> "La potenza sale in modo continuo dal ${workoutPercent(0.55, difficulty)} al ${workoutPercent(1.05, difficulty)} della tua FTP, a 85–95 rpm."
+            PYRAMID -> "Sforzi sempre più lunghi, poi sempre più brevi, al ${workoutPercent(1.05, difficulty)} e a 90–100 rpm."
             FTP_TEST ->
                 "Riscaldamento, poi 20 min al massimo in piano (il rullo non mantiene alcun obiettivo, gestisci tu lo sforzo): " +
                     "FTP = 95 % della tua potenza media."
         }
     }
 }
+
+private fun workoutPercent(fraction: Double, difficulty: WorkoutDifficulty): String =
+    "${(fraction * difficulty.powerFactor * 100).roundToInt()} %"
 
 /**
  * The workouts offered: every [WorkoutStyle] at every [DURATIONS_MIN]. The total duration includes

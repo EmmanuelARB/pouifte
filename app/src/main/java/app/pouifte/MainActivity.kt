@@ -36,6 +36,7 @@ import app.pouifte.ui.trips.TripsScreen
 import app.pouifte.ui.trips.TripsViewModel
 import app.pouifte.ui.trips.SessionTotals
 import app.pouifte.domain.workout.ThresholdIssue
+import app.pouifte.domain.workout.WorkoutDifficulty
 import app.pouifte.ui.workout.WorkoutPickerScreen
 import app.pouifte.ui.trips.TripPreviewData
 import app.pouifte.ui.trips.TripPreviewScreen
@@ -141,22 +142,27 @@ class MainActivity : ComponentActivity() {
                 )
             }
             composable(
-                "session/{tripId}/{profileId}?workout={workout}",
+                "session/{tripId}/{profileId}?workout={workout}&difficulty={difficulty}",
                 arguments = listOf(
                     androidx.navigation.navArgument("workout") {
                         type = androidx.navigation.NavType.StringType
                         defaultValue = ""
                     },
+                    androidx.navigation.navArgument("difficulty") {
+                        type = androidx.navigation.NavType.StringType
+                        defaultValue = WorkoutDifficulty.NORMAL.key
+                    },
                 ),
             ) { entry ->
                 val navWorkout = entry.arguments?.getString("workout").orEmpty()
+                val navDifficulty = WorkoutDifficulty.fromKey(entry.arguments?.getString("difficulty"))
                 val navTripId = entry.arguments?.getString("tripId")?.toLongOrNull() ?: return@composable
                 val navProfileId = entry.arguments?.getString("profileId")?.toLongOrNull() ?: return@composable
                 val permissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
                     androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
                 ) { grants ->
                     if (grants.values.all { it }) {
-                        SessionService.start(this@MainActivity, navTripId, navProfileId, navWorkout)
+                        SessionService.start(this@MainActivity, navTripId, navProfileId, navWorkout, navDifficulty)
                     }
                 }
                 // Specification: the screen stays on during a ride.
@@ -179,8 +185,9 @@ class MainActivity : ComponentActivity() {
                         // Context.checkSelfPermission (API 23+) avoids pulling androidx.core in.
                         checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED
                     }
-                    if (needed.isEmpty()) SessionService.start(this@MainActivity, navTripId, navProfileId, navWorkout)
-                    else permissionLauncher.launch(needed.toTypedArray())
+                    if (needed.isEmpty()) {
+                        SessionService.start(this@MainActivity, navTripId, navProfileId, navWorkout, navDifficulty)
+                    } else permissionLauncher.launch(needed.toTypedArray())
                 }
                 SessionScreen(
                     state = sessionState,
@@ -222,7 +229,9 @@ class MainActivity : ComponentActivity() {
                     ftpW = profilesState.profiles.firstOrNull { it.id == wProfileId }?.ftpW ?: 0,
                     onBack = { navController.popBackStack() },
                     onStart = { workout ->
-                        navController.navigate("session/$wTripId/$wProfileId?workout=${workout.id}")
+                        navController.navigate(
+                            "session/$wTripId/$wProfileId?workout=${workout.id}&difficulty=${workout.difficulty.key}",
+                        )
                     },
                 )
             }

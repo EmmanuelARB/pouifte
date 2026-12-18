@@ -39,6 +39,7 @@ import app.pouifte.domain.session.SessionConfig
 import app.pouifte.domain.workout.PowerHrSample
 import app.pouifte.domain.workout.ThresholdCheck
 import app.pouifte.domain.workout.WorkoutCatalog
+import app.pouifte.domain.workout.WorkoutDifficulty
 import app.pouifte.session.RideCharts
 import app.pouifte.session.SessionResult
 import app.pouifte.ui.currentLang
@@ -81,6 +82,7 @@ class SessionService : Service() {
     // Training mode (ERG): the trainer is held at target watts instead of simulating the grade.
     private var workoutRunner: WorkoutRunner? = null
     private var workoutId: String? = null
+    private var workoutDifficulty = WorkoutDifficulty.NORMAL
     private var workoutOver = false
     private var lastTargetW = -1
     private var lastTargetSentMs = 0L
@@ -115,6 +117,7 @@ class SessionService : Service() {
                 tripId = intent.getLongExtra(EXTRA_TRIP_ID, 0L)
                 profileId = intent.getLongExtra(EXTRA_PROFILE_ID, 0L)
                 workoutId = intent.getStringExtra(EXTRA_WORKOUT_ID)?.takeIf { it.isNotEmpty() }
+                workoutDifficulty = WorkoutDifficulty.fromKey(intent.getStringExtra(EXTRA_WORKOUT_DIFFICULTY))
                 if (tripId <= 0L || profileId <= 0L) {
                     stopSelf()
                     return START_NOT_STICKY
@@ -160,6 +163,7 @@ class SessionService : Service() {
         lastTargetW = -1
         workoutId?.let { id ->
             val workout = WorkoutCatalog.byId(id, applicationContext.currentLang())
+                ?.withDifficulty(workoutDifficulty)
             if (workout == null || (profile.ftpW <= 0 && !workout.isFtpTest)) {
                 notifyFailure(getString(R.string.svc_workout_needs_ftp))
                 stopSelf()
@@ -555,7 +559,8 @@ class SessionService : Service() {
     ): SessionResult {
         val profile = app.database.profileDao().getById(profileId)
         val lang = applicationContext.currentLang()
-        val workout = workoutId?.let { WorkoutCatalog.byId(it, lang) }
+        val workout = workoutRunner?.workout
+            ?: workoutId?.let { WorkoutCatalog.byId(it, lang)?.withDifficulty(workoutDifficulty) }
         val current = samples.map { PowerHrSample(it.tS, it.powerW, it.heartRateBpm) }
         val sessionDao = app.database.sessionDao()
         val since = System.currentTimeMillis() - HISTORY_DAYS * 86_400_000L
@@ -725,14 +730,22 @@ class SessionService : Service() {
         const val EXTRA_TRIP_ID = "tripId"
         const val EXTRA_PROFILE_ID = "profileId"
         const val EXTRA_WORKOUT_ID = "workoutId"
+        const val EXTRA_WORKOUT_DIFFICULTY = "workoutDifficulty"
 
-        fun start(context: Context, tripId: Long, profileId: Long, workoutId: String? = null) {
+        fun start(
+            context: Context,
+            tripId: Long,
+            profileId: Long,
+            workoutId: String? = null,
+            workoutDifficulty: WorkoutDifficulty = WorkoutDifficulty.NORMAL,
+        ) {
             context.startForegroundService(
                 Intent(context, SessionService::class.java)
                     .setAction(ACTION_START)
                     .putExtra(EXTRA_TRIP_ID, tripId)
                     .putExtra(EXTRA_PROFILE_ID, profileId)
-                    .putExtra(EXTRA_WORKOUT_ID, workoutId ?: ""),
+                    .putExtra(EXTRA_WORKOUT_ID, workoutId ?: "")
+                    .putExtra(EXTRA_WORKOUT_DIFFICULTY, workoutDifficulty.key),
             )
         }
 

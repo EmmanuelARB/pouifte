@@ -2,6 +2,10 @@
 <resources>
     <!-- Workout picker and ride panel (training mode). -->
     <string name="workout_title">Training</string>
+    <string name="workout_difficulty_easy">Leicht</string>
+    <string name="workout_difficulty_normal">Normal</string>
+    <string name="workout_difficulty_hard">Schwer</string>
+    <string name="workout_difficulty_power">Leistung: %1$d %% des normalen Niveaus.</string>
     <string name="workout_need_ftp">Lege deine FTP in deinem Profil fest (Stift in der Profilliste): Die Leistungsziele sind Prozentwerte davon. Du kannst sie auch mit dem FTP-Test unten messen.</string>
     <string name="workout_ftp_info">FTP %1$d W · der Trainer hält die geforderten Watt, deine Geschwindigkeit auf dem Bildschirm folgt deinen tatsächlichen Watt und der Steigung des Profils.</string>
     <string name="workout_duration_chip">%1$d min</string>

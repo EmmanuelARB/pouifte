@@ -2,6 +2,10 @@
 <resources>
     <!-- Workout picker and ride panel (training mode). -->
     <string name="workout_title">Allenamento</string>
+    <string name="workout_difficulty_easy">Facile</string>
+    <string name="workout_difficulty_normal">Normale</string>
+    <string name="workout_difficulty_hard">Difficile</string>
+    <string name="workout_difficulty_power">Potenza: %1$d %% del livello normale.</string>
     <string name="workout_need_ftp">Imposta la tua FTP nel profilo (matita nell\'elenco dei profili): gli obiettivi di potenza sono percentuali di essa. Puoi anche misurarla con il test FTP qui sotto.</string>
     <string name="workout_ftp_info">FTP %1$d W · il rullo mantiene i watt richiesti, la tua velocità sullo schermo segue i tuoi watt reali e la pendenza del profilo.</string>
     <string name="workout_duration_chip">%1$d min</string>

@@ -45,7 +45,9 @@ fun WorkoutChart(workout: Workout, modifier: Modifier = Modifier, height: Dp = 5
     val cursor = MaterialTheme.colorScheme.onSurface
     Canvas(modifier.fillMaxWidth().height(height).background(plot, MaterialTheme.shapes.extraSmall)) {
         val total = workout.durationS.toFloat()
-        val maxFraction = 1.4f
+        // Keep the usual scale, but do not clip the hardest intervals at 120 % difficulty.
+        val maxFraction = workout.steps.maxOf { maxOf(it.startFraction, it.endFraction) }
+            .toFloat().coerceAtLeast(1.4f)
         var x = 0f
         for (step in workout.steps) {
             val w = size.width * step.durationS / total

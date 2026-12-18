@@ -128,4 +128,81 @@ class WorkoutTest {
         assertEquals("Fractionné · 45 min", WorkoutCatalog.build(WorkoutStyle.INTERVALS, 45, Lang.FR).name)
         assertEquals("Intervals · 45 min", WorkoutCatalog.build(WorkoutStyle.INTERVALS, 45, Lang.EN).name)
     }
+
+    @Test
+    fun difficultyScalesEveryPowerAndKeepsTheStructure() {
+        val normal = WorkoutCatalog.build(WorkoutStyle.INTERVALS, 45, Lang.FR)
+        for (difficulty in WorkoutDifficulty.entries) {
+            val scaled = normal.withDifficulty(difficulty)
+            assertEquals(difficulty, scaled.difficulty)
+            assertEquals(normal.durationS, scaled.durationS)
+            assertEquals(normal.steps.size, scaled.steps.size)
+            for ((original, adjusted) in normal.steps.zip(scaled.steps)) {
+                assertEquals(original.label, adjusted.label)
+                assertEquals(original.kind, adjusted.kind)
+                assertEquals(original.durationS, adjusted.durationS)
+                assertEquals(original.cadence, adjusted.cadence)
+                assertEquals(original.free, adjusted.free)
+                assertEquals(original.startFraction * difficulty.powerFactor, adjusted.startFraction, 0.000001)
+                assertEquals(original.endFraction * difficulty.powerFactor, adjusted.endFraction, 0.000001)
+            }
+        }
+    }
+
+    @Test
+    fun difficultyChangesRunnerTargetsAndCanBeChangedBack() {
+        val normal = WorkoutCatalog.build(WorkoutStyle.ENDURANCE, 30, Lang.FR)
+        val easy = normal.withDifficulty(WorkoutDifficulty.EASY)
+        val hard = normal.withDifficulty(WorkoutDifficulty.HARD)
+
+        assertEquals(130, WorkoutRunner(normal, 200).at(400.0)!!.targetW)
+        assertEquals(105, WorkoutRunner(easy, 200).at(400.0)!!.targetW)
+        assertEquals(155, WorkoutRunner(hard, 200).at(400.0)!!.targetW)
+        assertEquals(105, WorkoutRunner(easy, 200).at(0.0)!!.nextTargetW)
+        val backToNormal = easy.withDifficulty(WorkoutDifficulty.NORMAL)
+        val hardFromEasy = easy.withDifficulty(WorkoutDifficulty.HARD)
+        assertEquals(normal.averageFraction, backToNormal.averageFraction, 0.000001)
+        assertEquals(hard.averageFraction, hardFromEasy.averageFraction, 0.000001)
+        assertEquals(WorkoutDifficulty.NORMAL, backToNormal.difficulty)
+        assertEquals(WorkoutDifficulty.HARD, hardFromEasy.difficulty)
+    }
+
+    @Test
+    fun difficultyKeepsFreeEffortsFree() {
+        val test = WorkoutCatalog.ftpTest(Lang.FR).withDifficulty(WorkoutDifficulty.HARD)
+        val effortStart = test.steps.takeWhile { !it.free }.sumOf { it.durationS }
+        val runner = WorkoutRunner(test, 200)
+        assertEquals(0, runner.at(effortStart + 10.0)!!.targetW)
+        assertTrue(test.steps.first().startFraction > WorkoutCatalog.ftpTest(Lang.FR).steps.first().startFraction)
+    }
+
+    @Test
+    fun descriptionsScaleTheirPowerPercentages() {
+        assertEquals(
+            "Un seul effort facile et régulier, à 65 % de la FTP et 85–95 rpm.",
+            WorkoutStyle.ENDURANCE.description(Lang.FR),
+        )
+        assertEquals(
+            "Un seul effort facile et régulier, à 52 % de la FTP et 85–95 rpm.",
+            WorkoutStyle.ENDURANCE.description(Lang.FR, WorkoutDifficulty.EASY),
+        )
+        assertEquals(
+            "Un seul effort facile et régulier, à 78 % de la FTP et 85–95 rpm.",
+            WorkoutStyle.ENDURANCE.description(Lang.FR, WorkoutDifficulty.HARD),
+        )
+        assertTrue(WorkoutStyle.INTERVALS.description(Lang.FR, WorkoutDifficulty.HARD).contains("156 %"))
+        assertTrue(WorkoutStyle.RAMP.description(Lang.EN, WorkoutDifficulty.EASY).contains("from 44 % to 84 %"))
+        assertEquals(
+            WorkoutStyle.FTP_TEST.description(Lang.FR),
+            WorkoutStyle.FTP_TEST.description(Lang.FR, WorkoutDifficulty.HARD),
+        )
+    }
+
+    @Test
+    fun unknownDifficultyFallsBackToNormal() {
+        assertEquals(WorkoutDifficulty.NORMAL, WorkoutDifficulty.fromKey(null))
+        assertEquals(WorkoutDifficulty.NORMAL, WorkoutDifficulty.fromKey("unknown"))
+        assertEquals(WorkoutDifficulty.EASY, WorkoutDifficulty.fromKey("easy"))
+        assertEquals(WorkoutDifficulty.HARD, WorkoutDifficulty.fromKey("hard"))
+    }
 }

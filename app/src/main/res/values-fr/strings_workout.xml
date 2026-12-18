@@ -2,6 +2,10 @@
 <resources>
     <!-- Sélection d'entraînement et panneau de course. -->
     <string name="workout_title">Entraînement</string>
+    <string name="workout_difficulty_easy">Facile</string>
+    <string name="workout_difficulty_normal">Normal</string>
+    <string name="workout_difficulty_hard">Difficile</string>
+    <string name="workout_difficulty_power">Puissances : %1$d %% du niveau normal.</string>
     <string name="workout_need_ftp">Renseigne ta FTP dans ton profil (crayon sur la liste des profils) : les puissances cibles en sont des pourcentages. Tu peux aussi la mesurer avec le test FTP ci-dessous.</string>
     <string name="workout_ftp_info">FTP %1$d W · le home trainer tient les watts demandés, ta vitesse à l\'écran suit tes watts réels et la pente du tracé.</string>
     <string name="workout_duration_chip">%1$d min</string>

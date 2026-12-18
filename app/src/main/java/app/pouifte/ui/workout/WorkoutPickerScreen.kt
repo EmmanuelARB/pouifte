@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -36,6 +37,7 @@ import app.pouifte.R
 import app.pouifte.domain.workout.StepKind
 import app.pouifte.domain.workout.Workout
 import app.pouifte.domain.workout.WorkoutCatalog
+import app.pouifte.domain.workout.WorkoutDifficulty
 import app.pouifte.domain.workout.WorkoutStyle
 import app.pouifte.ui.rememberLang
 
@@ -49,6 +51,7 @@ fun WorkoutPickerScreen(
 ) {
     var minutes by remember { mutableIntStateOf(30) }
     var ftpTestMode by remember { mutableStateOf(false) }
+    var difficulty by remember { mutableStateOf(WorkoutDifficulty.NORMAL) }
     val lang = rememberLang()
     Scaffold(
         topBar = {
@@ -64,7 +67,12 @@ fun WorkoutPickerScreen(
             } else {
                 Text(stringResource(R.string.workout_ftp_info, ftpW))
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.workout_difficulty_power, (difficulty.powerFactor * 100).toInt()),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 WorkoutCatalog.DURATIONS_MIN.forEach { m ->
                     FilterChip(
                         selected = !ftpTestMode && m == minutes,
@@ -73,6 +81,14 @@ fun WorkoutPickerScreen(
                     )
                 }
                 FilterChip(selected = ftpTestMode, onClick = { ftpTestMode = true }, label = { Text(stringResource(R.string.workout_ftp_test_chip)) })
+                Spacer(Modifier.weight(1f))
+                WorkoutDifficulty.entries.forEach { level ->
+                    FilterChip(
+                        selected = difficulty == level,
+                        onClick = { difficulty = level },
+                        label = { Text(workoutDifficultyLabel(level)) },
+                    )
+                }
             }
             if (!ftpTestMode) Text(
                 if (minutes == 15) stringResource(R.string.workout_duration_15)
@@ -81,7 +97,7 @@ fun WorkoutPickerScreen(
             )
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (ftpTestMode) item(key = "ftp-test") {
-                    val test = remember(lang) { WorkoutCatalog.ftpTest(lang) }
+                    val test = remember(lang, difficulty) { WorkoutCatalog.ftpTest(lang).withDifficulty(difficulty) }
                     Card(Modifier.fillMaxWidth().clickable { onStart(test) }) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("${WorkoutStyle.FTP_TEST.label(lang)} · ${test.totalMin} min", fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -96,7 +112,9 @@ fun WorkoutPickerScreen(
                     }
                 }
                 items(if (ftpTestMode) emptyList() else WorkoutCatalog.GRID_STYLES, key = { it.key }) { style ->
-                    val workout = remember(style, minutes, lang) { WorkoutCatalog.build(style, minutes, lang) }
+                    val workout = remember(style, minutes, lang, difficulty) {
+                        WorkoutCatalog.build(style, minutes, lang).withDifficulty(difficulty)
+                    }
                     val avgW = (workout.averageFraction * ftpW).toInt()
                     val kj = avgW * workout.durationS / 1000
                     Card(
@@ -104,7 +122,10 @@ fun WorkoutPickerScreen(
                     ) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(style.label(lang), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            Text(style.description(lang), style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                style.description(lang, difficulty),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
                             WorkoutChart(workout)
                             val efforts = workout.steps.count { it.kind == StepKind.WORK }
                             val effortsText = pluralStringResource(R.plurals.workout_effort_blocks, efforts, efforts)
@@ -121,3 +142,12 @@ fun WorkoutPickerScreen(
         }
     }
 }
+
+@Composable
+private fun workoutDifficultyLabel(difficulty: WorkoutDifficulty): String = stringResource(
+    when (difficulty) {
+        WorkoutDifficulty.EASY -> R.string.workout_difficulty_easy
+        WorkoutDifficulty.NORMAL -> R.string.workout_difficulty_normal
+        WorkoutDifficulty.HARD -> R.string.workout_difficulty_hard
+    },
+)
