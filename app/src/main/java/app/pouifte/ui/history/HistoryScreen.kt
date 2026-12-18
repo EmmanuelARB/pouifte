@@ -294,7 +294,7 @@ private fun SessionDetailPane(detail: SessionDetail, context: Context) {
     val formatters = rememberHistoryFormatters()
     val lang = rememberLang()
     val session = detail.session
-    val maxHr = detail.samples.mapNotNull { it.heartRateBpm }.maxOrNull()
+    var selectedSampleIndex by remember(session.id) { mutableStateOf<Int?>(null) }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.l),
         verticalArrangement = Arrangement.spacedBy(Spacing.m),
@@ -326,17 +326,44 @@ private fun SessionDetailPane(detail: SessionDetail, context: Context) {
             }
         }
 
-        if (detail.samples.isNotEmpty()) {
-            ChartCard(stringResource(R.string.history_chart_power), detail.samples.map { it.powerW.toFloat() }, PouifteTheme.colors.power)
-            if (maxHr != null) {
-                // Skipping the absent values: a strap that syncs late must not drag the scale to 0.
-                val heartRates = detail.samples.mapNotNull { it.heartRateBpm?.toFloat() }
-                if (heartRates.size >= 2) ChartCard(stringResource(R.string.history_chart_hr), heartRates, PouifteTheme.colors.heartRate)
+        if (detail.samples.size >= 2) {
+            selectedSampleIndex?.let { index ->
+                detail.samples.getOrNull(index)?.let { sample ->
+                    val elapsed = "%d:%02d".format(sample.tS / 60, sample.tS % 60)
+                    val clock = formatters.time.format(
+                        Instant.ofEpochMilli(session.startedAtMs + sample.tS * 1000L),
+                    )
+                    Text(
+                        "%s · %s · %s".format(stringResource(R.string.history_stat_duration), elapsed, clock),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            val onSampleSelected: (Int) -> Unit = { selectedSampleIndex = it }
+            ChartCard(
+                stringResource(R.string.history_chart_power),
+                detail.samples.map { it.powerW.toFloat() },
+                PouifteTheme.colors.power,
+                selectedIndex = selectedSampleIndex,
+                onSelectedIndexChange = onSampleSelected,
+            )
+            // Keep one slot per second: NaN leaves a gap instead of shifting the shared time axis.
+            val heartRates = detail.samples.map { it.heartRateBpm?.toFloat() ?: Float.NaN }
+            if (heartRates.count { !it.isNaN() } >= 2) {
+                ChartCard(
+                    stringResource(R.string.history_chart_hr), heartRates, PouifteTheme.colors.heartRate,
+                    selectedIndex = selectedSampleIndex, onSelectedIndexChange = onSampleSelected,
+                )
+            }
+            val cadences = detail.samples.map { it.cadenceRpm?.toFloat() ?: Float.NaN }
+            if (cadences.count { !it.isNaN() } >= 2) {
+                ChartCard(
+                    stringResource(R.string.history_chart_cadence), cadences, PouifteTheme.colors.cadenceOk,
+                    selectedIndex = selectedSampleIndex, onSelectedIndexChange = onSampleSelected,
+                )
             }
         }
-
-        val cadences = detail.samples.mapNotNull { it.cadenceRpm?.toFloat() }
-        if (cadences.size >= 2) ChartCard(stringResource(R.string.history_chart_cadence), cadences, PouifteTheme.colors.cadenceOk)
 
         if (detail.zoneSeconds.isNotEmpty()) ZonesCard(detail.zoneSeconds)
 
